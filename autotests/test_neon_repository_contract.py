@@ -35,7 +35,9 @@ class QtRepositoryContracts(unittest.TestCase):
         self.assertIn("image: ubuntu:26.04", self.syntax)
         self.assertNotIn("neon_try()", self.syntax)
         checkout = self.syntax.index("uses: actions/checkout@")
-        self.assertIn("install -y --no-install-recommends git qt6-declarative-dev-tools", self.syntax[:checkout])
+        packages = re.search(r"^\s*apt-get install -y --no-install-recommends ([^\n]+)$", self.syntax[:checkout], re.M)
+        self.assertIsNotNone(packages)
+        self.assertTrue({"ca-certificates", "git", "qt6-declarative-dev-tools"} <= set(packages[1].split()))
 
     def test_apt_retry_policy_precedes_the_first_update(self):
         for body in (self.build, self.syntax):

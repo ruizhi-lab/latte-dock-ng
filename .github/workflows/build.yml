@@ -265,8 +265,8 @@ jobs:
         run: |
           echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries
           apt-get update --error-on=any
-          # Git is needed before checkout for the tracked QML inventory.
-          apt-get install -y --no-install-recommends git qt6-declarative-dev-tools
+          # Checkout needs Git and trusted CA roots for its HTTPS fetch.
+          apt-get install -y --no-install-recommends ca-certificates git qt6-declarative-dev-tools
 
       - uses: actions/checkout@v5
 
