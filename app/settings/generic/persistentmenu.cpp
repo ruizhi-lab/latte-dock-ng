@@ -29,12 +29,8 @@ void PersistentMenu::setVisible(bool visible)
 void
 PersistentMenu::closeEvent(QCloseEvent *e)
 {
-    // QMenuPrivate::hideMenu() closes the popup with QWidget::close(). Since Qt 6.2 a native popup
-    // closes through QWindow::close() (checked in the Qt 6.2.4 and later sources; Qt 5.15 hides the
-    // widget directly). The close event reaches the widget first. If it is accepted, Qt calls
-    // setVisible(false), and once the window's close is accepted it hides the widget itself, so
-    // a refused setVisible(false) does not keep the popup open. Ignoring the close event stops
-    // the close before that point.
+    // Qt can hide the native popup after its close event is accepted, even if setVisible(false)
+    // was refused. Ignore the close event to keep the popup open during an item release.
     if (m_keepOpenForRelease) {
         e->ignore();
         return;
@@ -66,7 +62,7 @@ void PersistentMenu::mouseReleaseEvent(QMouseEvent *e)
     // Cancel and a click outside the menu are not affected, and the flag cannot outlive the
     // release even when QMenu does not close the popup at all.
     // Failure mode without the veto: the popup closes at once, the editor commits without OK,
-    // and the tick is lost (Qt 6.11.3 reproduction in docs/modernization-results/R7j.md).
+    // and the checked state is lost.
     const QAction *action = actionAt(e->pos());
     m_keepOpenForRelease = (action != nullptr);
 

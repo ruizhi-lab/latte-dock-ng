@@ -89,17 +89,6 @@ Item {
                 }
             }
 
-            /*    Label{
-                Layout.columnSpan: 3
-                Layout.fillWidth: false
-                Layout.alignment: Qt.AlignRight
-                Layout.maximumWidth: zoomLevel.width + zoomLevelText.width + panelLabel.width
-                horizontalAlignment: Text.AlignRight
-                text: i18n("in panel placement, themes that have set a <b>specific</b> panel transparent work better")
-                wrapMode: Text.WordWrap
-                font.italic: true
-                enabled: parent.panelConfigEnabled
-            }*/
 
             /////
             //spacer to set a minimumWidth for sliders

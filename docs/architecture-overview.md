@@ -3,7 +3,7 @@
 This map describes the boundaries of the current implementation.
 [AGENTS.md](../AGENTS.md) defines the architecture charter and coding rules;
 local comments and tests define detailed behavior. Update this map when a
-component boundary changes; keep workaround histories beside their implementation.
+component boundary changes and keep workaround rationale beside the relevant code.
 
 ## Components and entry points
 
@@ -41,8 +41,11 @@ a standalone QML runner is not an equivalent test of that host-dependent module.
 The separate `latte-dock-ng-preview` process contains window preview rendering.
 `PreviewProcess` mediates its protocol and failure fallback; preserve serial
 validation, bounded traffic and watchdog behavior described in its source.
-The saved task hover action enables previews. The helper falls back to the title
-tooltip on failure. Repeated failures disable previews for the affected task
+The dock owns task identity and activation. The helper owns capture and its
+layer-shell overlay. The helper positions that surface through LayerShellQt
+margins so KWin can apply moves across process boundaries. The saved task
+hover action enables previews. The dock falls back to the title tooltip
+when the helper fails. Repeated failures disable previews for the affected task
 applet until its preview controller is recreated. `latte-dock-ng-add-launcher` is a
 separate D-Bus client helper rather than another dock runtime.
 

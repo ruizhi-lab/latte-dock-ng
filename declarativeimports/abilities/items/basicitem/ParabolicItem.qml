@@ -58,12 +58,6 @@ Item{
     readonly property alias titleTooltipVisualParent: _titleTooltipVisualParent
 
     readonly property string bothAxisZoomEvent: parabolicItem + "_zoom"
-    /* Rectangle{
-            anchors.fill: parent
-            border.width: 1
-            border.color: "green"
-            color: "transparent"
-        }*/
 
     Behavior on zoom {
         NumberAnimation{

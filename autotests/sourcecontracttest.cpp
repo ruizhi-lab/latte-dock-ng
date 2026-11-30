@@ -3367,8 +3367,7 @@ void SourceContractTest::genericLayoutSyncLatteViewsToScreensIteratesSnapshots()
     //! syncLatteViewsToScreens() calls addView() and reconsiderScreen(). Both can append to
     //! m_containments or take entries out of m_latteViews, and a range-for over either live
     //! container is then undefined behavior, so the two mutating loops walk copies and
-    //! re-check each entry before use. This is a text lock: the dock behavior needs a Corona
-    //! and a screen, and the desktop retest in docs/modernization-results/R7b.md covers that.
+    //! re-check each entry before use. Runtime verification requires a Corona and a screen.
     QFile layoutCpp(QStringLiteral(LATTE_SOURCE_DIR "/app/layout/genericlayout.cpp"));
     QVERIFY(layoutCpp.open(QFile::ReadOnly));
     const QString source = QString::fromUtf8(layoutCpp.readAll());

@@ -476,12 +476,6 @@ AbilityItem.BasicItem {
         }
     }
 
-    ////// Values Changes /////
-    //restore scales when there is no zoom factor for that item or
-    //the mouse is out of the ListView
-    // onItemIndexChanged: {
-    //  }
-
     onAppNameChanged: updateAudioStreams()
     onAppIdChanged: updateAudioStreams()
     onLauncherNameChanged: updateAudioStreams()

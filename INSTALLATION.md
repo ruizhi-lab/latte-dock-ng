@@ -67,9 +67,13 @@ mix. Debian and Ubuntu rename the runtime packages (`libplasma7` to
 unsatisfiable `libplasmaquick7` or `libplasma7` dependency, remove Latte with
 `sudo apt remove latte-dock-ng`, run `sudo apt full-upgrade`, reboot, and
 reinstall after the APT repository has a package built for the new soname.
-A user-local source install is not updated by any package manager: after a
-Plasma soname bump, rerun `./install.sh --user <build type>` and check that no
-stale library remains with `ldd ~/.local/bin/latte-dock-ng | grep "not found"`.
+After a Plasma soname bump, rebuild user-local installations with the same
+build type and check the resulting binary for missing libraries:
+
+```bash
+ldd ~/.local/bin/latte-dock-ng                          # Release
+ldd ~/.local/opt/latte-dock-ng-dev/bin/latte-dock-ng    # Debug
+```
 A distribution package install also leaves a preserved
 `~/.config/autostart/org.kde.latte-dock.desktop` behind; if its `Exec=` still
 points at the removed `/usr/bin/latte-dock-ng`, the user-local build will not
@@ -332,7 +336,7 @@ bash install.sh --help
 bash install.sh Debug                  # debug build
 bash install.sh --no-clean             # skip pre-install cleanup
 bash install.sh --clean --purge-user-data
-bash install.sh --user Debug           # install to ~/.local for testing
+bash install.sh --user Debug           # install to ~/.local/opt/latte-dock-ng-dev
 bash install.sh --jobs 2               # cap at 2 parallel compile jobs
 ```
 

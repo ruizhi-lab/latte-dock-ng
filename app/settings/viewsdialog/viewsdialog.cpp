@@ -86,7 +86,6 @@ void ViewsDialog::accept()
 void ViewsDialog::onOk()
 {
     qCDebug(latteSettings) << Q_FUNC_INFO;
-//    m_handler->save();
     close();
 }
 

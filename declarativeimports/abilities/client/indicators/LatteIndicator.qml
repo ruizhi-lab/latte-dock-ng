@@ -61,13 +61,6 @@ LatteComponents.IndicatorItem{
     readonly property int glowApplyTo: indicator.configuration.glowApplyTo
     readonly property real glowOpacity: indicator.configuration.glowOpacity
 
-    /*Rectangle{
-        anchors.fill: parent
-        border.width: 1
-        border.color: "yellow"
-        color: "transparent"
-        opacity:0.6
-    }*/
 
     function colorBrightness(color) {
         return colorBrightnessFromRGB(color.r * 255, color.g * 255, color.b * 255);

@@ -127,7 +127,6 @@ Item {
                 text: i18n("Filters")
                // Layout.fillWidth: true
                 Layout.alignment: Qt.AlignHCenter
-               // anchors.centerIn: parent
                 font.bold: true
                 font.italic: true
             }

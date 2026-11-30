@@ -61,5 +61,4 @@ Item {
         shadowSolidColor: "#ff080808"
     }
 
-    //function inCurrentLayout();
 }

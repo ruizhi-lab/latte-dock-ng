@@ -5,11 +5,10 @@ its package repositories. RPM repository setup details are in
 [`third-party-rpm-repositories.md`](third-party-rpm-repositories.md); Debian
 and Ubuntu APT setup is in [`debian-apt-repository.md`](debian-apt-repository.md).
 
-Debian stable and the current Fedora stable are priority support targets
-because of their large user bases. CI pins their concrete releases (currently
-Debian 13 and Fedora 45; the Fedora release is `FEDORA_VERSION` in
-`docker/Dockerfile.fedora`); update the container and package metadata when
-either distribution publishes its next stable release. Mageia CI follows Cauldron
+Debian stable and Fedora are priority support targets. The Build workflow
+defines the distro verification matrix. Its Fedora image uses the
+`FEDORA_VERSION` argument in `docker/Dockerfile.fedora`. Review the container
+and package metadata when advancing a distro target. Mageia CI follows Cauldron
 because issue [#61](https://github.com/ruizhi-lab/latte-dock-ng/issues/61)
 reports a taskbar failure on Mageia 11, so Mageia 10 is not the validation
 target.
@@ -101,12 +100,10 @@ release rather than silently skipping the overlay update.
 
 ## Repository publication after the tag
 
-- **Fedora COPR:** the configured GitHub tag webhook requests a rebuild and
-  package installation on the Fedora VM has succeeded. The current rpkg
-  build used `0.0.git.<count>.<hash>` because the stock rpkg macro did not
-  recognize the project's `vX.Y.Z` tags. The spec now uses custom macros to
-  map those tags and suffix later commits. Verify a COPR build after this
-  change before treating version handling as confirmed.
+- **Fedora, openSUSE Tumbleweed and Mageia COPR:** the GitHub tag webhook
+  requests a rebuild. Check each chroot's build and RPM version before using
+  it. The [COPR guide](third-party-rpm-repositories.md) describes the version
+  macros and rebuild procedure.
 - **Debian and Ubuntu APT:** the release workflow publishes the Debian 13
   package to `trixie`, the Debian testing package to `testing`, and the
   Ubuntu-native package to `ubuntu`. Ubuntu 26.04 has older Qt dependencies
@@ -114,10 +111,6 @@ release rather than silently skipping the overlay update.
   distro. The APT signing key is stored only in GitHub
   Actions secrets. The initial repository seed and GitHub Pages deployment
   succeeded; future releases use the same automatic publication job.
-- **openSUSE Tumbleweed and Mageia:** the COPR project is configured for these
-  chroots. Confirm each distribution's build status on the COPR page before
-  treating it as installable. GitHub Release RPMs remain available as a
-  fallback until both their builds and version handling are verified.
 
 The Mageia release package build and container validation target Cauldron,
 the development branch for Mageia 11. Mageia 10 stable is not a release
@@ -125,14 +118,8 @@ validation target.
 
 ## GitHub Actions versions
 
-JavaScript actions in `.github/workflows/` must target Node.js 24. On
-2026-10-28 every job of the `Build` run
-[`40683601580`](https://github.com/ruizhi-lab/latte-dock-ng/actions/runs/40683601580)
-carried the annotation "Node.js 20 is deprecated" for `actions/checkout@v4`,
-`actions/upload-artifact@v4` and `actions/download-artifact@v4`, and the
-`Automatic Release` run for `actions/github-script@v7`: the runner forced them
-onto Node 24. The workflows now use the oldest major of each action that runs on
-Node 24, so that as little as possible besides the runtime changes:
+JavaScript actions in `.github/workflows/` use Node.js 24. The current
+workflow pins and their compatibility constraints are listed below.
 
 | Action | Version | Newer majors not taken, and why |
 | --- | --- | --- |
@@ -143,15 +130,6 @@ Node 24, so that as little as possible besides the runtime changes:
 | `actions/upload-pages-artifact` | `v5` | Wraps `actions/upload-artifact@v7`, which runs on Node 24; `v4` wraps `v4.6.2` |
 | `actions/deploy-pages` | `v5` | Node 24 |
 | `softprops/action-gh-release` | `v3` | Node 24; `v2.6.2` is the last Node 20 line |
-
-The declared inputs and outputs of each action are identical between the old
-and the new version, except that `actions/upload-pages-artifact@v5` adds the
-optional `include-hidden-files`; every `with:` key in the workflows is therefore
-still valid. `build.yml` and `auto-release.yml` run on every push to `main` and
-confirm the new versions. `release.yml` (tag push or manual dispatch) and
-`publish-apt.yml` (manual dispatch) use the same versions plus the Pages and
-release actions and have not run with them yet: read the job annotations of the
-first release or publication run after this change.
 
 Before bumping an action again, read the release notes between the versions,
 compare its `action.yml` inputs and outputs with the `with:` keys in use, and
@@ -174,19 +152,18 @@ release-candidate retest, pass the exact candidate version explicitly, for examp
 
 ```bash
 LATTE_RELEASE_VERSION=1.2.56 bash install.sh --user --jobs 8 Debug
-~/.local/bin/latte-dock-ng --version
+~/.local/bin/latte-dock-ng-dev --version
 ```
 
-Use the running executable's path when checking the About window: a user-local
-Debug binary can shadow a correctly versioned system release. Rebuild with the
-intended candidate version rather than changing source defaults or inferring a
-release from a moving tag. Local code changes still require their own validation;
-a matching version string alone does not make a Debug build a published release.
+When checking the About window, verify the running executable belongs to the
+installation under test. Rebuild with the exact candidate version when testing
+a local checkout.
 
 ## Version handling
 
 Do not manually bump package spec versions for each release. The COPR spec
 uses the latest `vX.Y.Z` tag to derive the version and commit metadata for
 post-release snapshots. Its source archive and extraction directory share
-that computed version. The application version in `CMakeLists.txt` and
-`default.nix` remains the release source of truth.
+that computed version. The matching versions in `CMakeLists.txt` and
+`default.nix` are the source-build defaults. A manual release candidate uses
+the Build workflow's `release_version` input.

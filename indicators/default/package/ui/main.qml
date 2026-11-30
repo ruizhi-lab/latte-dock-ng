@@ -115,12 +115,6 @@ LatteComponents.IndicatorItem{
     readonly property real dotSpacing: dynamicWindowDotsEnabled ? Math.max(2, Math.round(size * 0.4)) : 0
     readonly property real lineDotReserve: extraDotsCount * (size + dotSpacing) + glowMargins
 
-    /*Rectangle{
-        anchors.fill: parent
-        border.width: 1
-        border.color: "blue"
-        color: "transparent"
-    }*/
 
     function colorBrightness(color) {
         return colorBrightnessFromRGB(color.r * 255, color.g * 255, color.b * 255);

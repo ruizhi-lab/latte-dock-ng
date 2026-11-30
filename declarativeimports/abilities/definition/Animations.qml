@@ -35,21 +35,15 @@ Item {
         count: 0
         events: []
 
-        //function addEvent(event);
-        //function removeEvent(event);
     }
     property AnimationsTypes.Tracker needLength: AnimationsTypes.Tracker{
         count: 0
         events: []
 
-        //function addEvent(event);
-        //function removeEvent(event);
     }
     property AnimationsTypes.Tracker needThickness: AnimationsTypes.Tracker{
         count: 0
         events: []
 
-        //function addEvent(event);
-        //function removeEvent(event);
     }
 }

@@ -18,12 +18,6 @@ KSvg.FrameSvgItem {
     property Item containment
     property Item viewLayout
 
-    /*  Rectangle{
-        anchors.fill: parent
-        color: "transparent"
-        border.color: "blue"
-        border.width: 1
-    }*/
 
     Component.onDestruction: {
         console.log("latte view qml source deleting...");

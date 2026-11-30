@@ -1,6 +1,6 @@
 # <img src="logo.png" width="48"/> Latte Dock NG
 
-> **Fork notice**: This is an unofficial fork of [KDE Latte Dock](https://github.com/KDE/latte-dock) maintained by Ruizhi Zhong, targeting **KDE Plasma 6.3+ on Wayland only**. Development happens on Plasma 6.5+ / Qt 6.11; Plasma 6.3 (Debian 13 trixie) is verified as the minimum supported version. X11 support has been intentionally removed.
+> **Fork notice**: This is an unofficial fork of [KDE Latte Dock](https://github.com/KDE/latte-dock) maintained by Ruizhi Zhong, targeting **KDE Plasma 6.3+ on Wayland only**. Debian 13 (trixie) exercises the minimum supported Plasma series. X11 support has been intentionally removed.
 
 Latte Dock NG is a Wayland-first dock for KDE Plasma 6.3+ that provides an elegant and intuitive experience for your tasks and widgets. It animates its contents using a parabolic zoom effect and stays out of the way when not needed.
 
@@ -33,66 +33,19 @@ Installation
 
 ### Requirements
 
-Runtime requirements:
+Run Latte Dock NG in a KDE Plasma 6.3 or newer Wayland session with Qt 6.7 or
+newer and the KCMUtils, Kirigami and NewStuff QML modules.
 
-- **Plasma >= 6.3.0** (developed and fully verified on Plasma 6.5+)
-- **Qt >= 6.7**
-- **KCMUtils, Kirigami and NewStuff QML modules**
-- **Wayland session (X11 is not supported in this fork)**
-
-Source build requirements:
-
-**Build tools:**
-```
- bash, git, cmake >= 3.20, extra-cmake-modules, make or Ninja,
- pkg-config, gettext, and a C++20-capable compiler (GCC 10+ / Clang 12+)
-```
-
-**development packages for:**
-```
- Qt6Core >= 6.7.0
- Qt6Gui >= 6.7.0
- Qt6DBus >= 6.7.0
- Qt6Qml >= 6.7.0
- Qt6Quick >= 6.7.0
- Qt6Widgets >= 6.7.0
- Qt6WaylandClient >= 6.7.0
-
- Plasma >= 6.3.0
- PlasmaQuick >= 6.3.0
- PlasmaActivities >= 6.3.0
- KWayland >= 6.3.0
- PlasmaActivitiesStats >= 6.3.0
- LibTaskManager >= 6.3.0
-
- KF6Config >= 6.10.0
- KF6CoreAddons >= 6.10.0
- KF6GuiAddons >= 6.10.0
- KF6DBusAddons >= 6.10.0
- KF6Declarative >= 6.10.0
- KF6Package >= 6.10.0
- KF6XmlGui >= 6.10.0
- KF6IconThemes >= 6.10.0
- KF6KIO >= 6.10.0
- KF6I18n >= 6.10.0
- KF6Notifications >= 6.10.0
- KF6NewStuff >= 6.10.0
- KF6Archive >= 6.10.0
- KF6GlobalAccel >= 6.10.0
- KF6Crash >= 6.10.0
- KF6WindowSystem >= 6.10.0
- KF6Svg >= 6.10.0
-
- PlasmaWaylandProtocols >= 1.10.0
- Wayland::Client
- LayerShellQt >= 6.3.0
-```
+Source builds use CMake 3.20 or newer, a C++20 compiler and KDE Frameworks
+6.10 or newer. The [root CMake configuration](CMakeLists.txt) defines the
+dependency floors and package checks. See the [installation guide](INSTALLATION.md)
+for distribution-specific development packages.
 
 ### Repository installation (recommended)
 
 Repositories provide package-manager upgrades and resolve dependencies automatically:
 
-- **Fedora 44:** [Fedora COPR](https://copr.fedorainfracloud.org/coprs/ruizhi-lab/latte-dock-ng/).
+- **Fedora:** [Fedora COPR](https://copr.fedorainfracloud.org/coprs/ruizhi-lab/latte-dock-ng/).
 - **Debian 13 / testing and Ubuntu 26.04:** [signed APT repository](https://ruizhi-lab.github.io/latte-dock-ng/).
 - **Gentoo:** [ruizhi-overlay](https://github.com/ruizhi-lab/gentoo-overlay).
 - **openSUSE Tumbleweed / Mageia Cauldron:** distribution-specific repositories on the COPR project page.
@@ -111,12 +64,9 @@ Download packages for your distribution from
 - **Fedora / openSUSE Tumbleweed / Mageia Cauldron:** use the RPM named for your distribution.
 - **Arch Linux:** `pkg.tar.zst`.
 
-Debian 13 ships `libPlasma.so.6`, Debian testing and Ubuntu ship `.so.7`, and
-Plasma 6.8 (Fedora 44, openSUSE Tumbleweed, Arch) ships `.so.8`. Select packages
-for your target distribution rather than mixing these ABI versions, and see
-[Upgrading Plasma across a libplasma soname
-bump](INSTALLATION.md#upgrading-plasma-across-a-libplasma-soname-bump) when a
-Plasma upgrade reports a missing `libPlasma.so.N` dependency.
+Match the package to your distribution and installed Plasma ABI. For a missing
+`libPlasma.so.N` after an upgrade, see the [libplasma upgrade
+procedure](INSTALLATION.md#upgrading-plasma-across-a-libplasma-soname-bump).
 All release packages target amd64/x86_64. NixOS uses the flake instead of a
 standalone release package. openSUSE Leap with Plasma 5 is unsupported.
 

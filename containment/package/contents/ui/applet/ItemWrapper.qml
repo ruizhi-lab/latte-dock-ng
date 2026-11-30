@@ -216,36 +216,6 @@ Item{
 
     // property int pHeight: applet ? applet.Layout.preferredHeight : -10
 
-    /*function debugLayouts(){
-        if(applet && applet.pluginName==="org.kde.plasma.systemtray"){
-            console.log("---------- "+ applet.pluginName +" ----------");
-            console.log("MinW "+applet.Layout.minimumWidth);
-            console.log("PW "+applet.Layout.preferredWidth);
-            console.log("MaxW "+applet.Layout.maximumWidth);
-            console.log("FillW "+applet.Layout.fillWidth);
-            console.log("-----");
-            console.log("MinH "+applet.Layout.minimumHeight);
-            console.log("PH "+applet.Layout.preferredHeight);
-            console.log("MaxH "+applet.Layout.maximumHeight);
-            console.log("FillH "+applet.Layout.fillHeight);
-            console.log("-----");
-            console.log("Real Applet Width: "+applet.width);
-            console.log("Real Applet Height: "+applet.height);
-            console.log("-----");
-            console.log("Real Wrapper Width: "+wrapper.width);
-            console.log("Real Wrapper Height: "+wrapper.height);
-            console.log("-----");
-            console.log("Can be hovered: " + parabolicEffectIsSupported);
-            console.log("Icon size: " + appletItem.metrics.iconSize);
-            console.log("Thick Margins: " + appletItem.metrics.totals.thicknessEdges);
-            console.log("Intern. Margins: " + (appletItem.metrics.padding.length * 2));
-            console.log("Intern. Margins: " + (appletItem.metrics.margin.length * 2));
-            console.log("Max hovered criteria: " + (appletItem.metrics.iconSize + metrics.totals.thicknessEdges));
-            console.log("-----");
-            console.log("LayoutLength: " + layoutLength);
-            console.log("LayoutThickness: " + layoutThickness);
-        }
-    }*/
 
     onAppletLengthChanged: {
         if(zoomScale === 1) {

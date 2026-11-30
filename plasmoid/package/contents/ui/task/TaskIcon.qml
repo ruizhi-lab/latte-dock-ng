@@ -128,8 +128,7 @@ Item {
         states: [
             State{
                 name: "*"
-                //! since qt 5.14 default state can not use "when" property
-                //! it breaks restoring transitions otherwise
+                // Keep the base state unconditional so transitions can restore its values.
 
                 AnchorChanges{
                     target: taskIconItem;
@@ -493,8 +492,7 @@ Item {
     states: [
         State{
             name: "*"
-            //! since qt 5.14 default state can not use "when" property
-            //! it breaks restoring transitions otherwise
+            // Keep the base state unconditional so transitions can restore its values.
         },
 
         State{

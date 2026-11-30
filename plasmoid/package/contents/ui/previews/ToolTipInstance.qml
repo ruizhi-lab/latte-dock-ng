@@ -305,12 +305,6 @@ Column {
 
                 anchors.fill: parent
 
-                // TODO: When could this really be the case? A not-launcher-task always has a window!?
-                // if there's no window associated with this task, we might still be able to raise the player
-                //                MouseArea {
-                //                    id: raisePlayerArea
-                //                    anchors.fill: parent
-
                 //                    visible: !isWin || !windows[0] && canRaise
                 //                    onClicked: playerData.Raise()
                 //                }

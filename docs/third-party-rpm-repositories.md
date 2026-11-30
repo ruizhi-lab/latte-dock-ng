@@ -48,11 +48,9 @@ sudo dnf install latte-dock-ng
 For Mageia and openSUSE, use the distribution-specific repository setup
 instructions on the [COPR project page](https://copr.fedorainfracloud.org/coprs/ruizhi-lab/latte-dock-ng/).
 Confirm that the selected distribution's latest build succeeded before
-installing. The currently published COPR build used `0.0.git.<count>.<hash>`.
-The spec now derives versions from project release tags, but needs a successful
-COPR rebuild to verify the fix. Until then, use the GitHub Release RPM if you
-need a version aligned with a release. openSUSE users should use Tumbleweed
-only, not Leap.
+installing. Compare its package version with the GitHub Release if you need a
+specific release. On openSUSE, use the Tumbleweed chroot.
+
 
 ## Plasma soname rebuilds
 
@@ -90,8 +88,7 @@ installed on the newer Plasma. The next release tag rebuilds them.
 
 ## Release version maintenance
 
-Update the canonical application version in `CMakeLists.txt` and
-`default.nix` as described in the release workflow. The custom rpkg macros in
+The release tag supplies the RPM version. The custom rpkg macros in
 `rpkg.macros` map the latest project `vX.Y.Z` tag to its `X.Y.Z` RPM version.
 Commits after that tag receive a
 `.git.<count>.<hash>` suffix; a build exactly on the release tag has the

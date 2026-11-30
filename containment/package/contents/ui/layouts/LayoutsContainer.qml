@@ -319,12 +319,6 @@ Item{
         }
     }
 
-    /*Rectangle {
-        anchors.fill: _mainLayout
-        color: "transparent"
-        border.width: 1
-        border.color: "black"
-    }*/
 
     AppletsContainer {
         id: _mainLayout

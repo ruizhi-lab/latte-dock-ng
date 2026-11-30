@@ -8,9 +8,7 @@ comparable builds before attributing a change to the implementation.
 
 ## Comparable artifacts
 
-1. A is the pre-change revision for the selected batch, initially the recorded
-   main baseline. B is that revision plus only the selected slice. Later batches
-   use the already validated preceding revision as A, not an unrelated old build.
+1. A is the validated pre-change revision. B adds only the change being measured.
 2. Record full revisions/diff identity, compiler and flags, Qt/Plasma/compositor,
    kernel/GPU driver, screen geometry/scales/refresh rates, power profile and
    configuration fingerprint. Do not publish personal configuration contents.
@@ -30,9 +28,8 @@ comparable builds before attributing a change to the implementation.
    Logging every frame or adding counters can change timing and allocations.
    Test seams/counters must be bounded and inactive in normal use.
 7. Launch the process under test with the full session environment
-   (`systemd-run --user` in a remote VM; see the testing guide). R5 found that an
-   SSH launch with a shorter `XDG_CONFIG_DIRS` than the session made an idle dock
-   look like a 20 % CPU consumer through a KSycoca rewrite loop. Record the load
+   (`systemd-run --user` in a remote VM). A mismatch in `XDG_CONFIG_DIRS` can
+   trigger a KSycoca rewrite loop and inflate idle CPU readings. Record the load
    average and whether `~/.cache/ksycoca6_*` changes during every idle window,
    and treat a window in which it does as invalid. `scripts/measure-process-family.py`
    performs that check itself: a window overlapping a cache rewrite is reported
@@ -42,9 +39,8 @@ comparable builds before attributing a change to the implementation.
 
 ## Scenario matrix
 
-P0 selects representative scenarios; an implementation must run its relevant
-rows and the common interaction checks. Keep window/task/applet counts fixed
-across A/B and record operations explicitly rather than calling a run "normal".
+Run the scenarios relevant to the change and the common interaction checks.
+Keep window, task and applet counts fixed across A/B and record the operations.
 
 | Scenario | Reproducible operation | What to observe |
 | --- | --- | --- |

@@ -395,7 +395,6 @@ PlasmoidItem {
     Connections {
         target: root.plasmoid.configuration
 
-        // onLaunchersChanged: tasksModel.launcherList = plasmoid.configuration.launchers
         function onGroupingAppIdBlacklistChanged() { tasksModel.groupingAppIdBlacklist = root.plasmoid.configuration.groupingAppIdBlacklist; }
         function onGroupingLauncherUrlBlacklistChanged() { tasksModel.groupingLauncherUrlBlacklist = root.plasmoid.configuration.groupingLauncherUrlBlacklist; }
     }
@@ -1287,12 +1286,6 @@ PlasmoidItem {
             }
         }
 
-        /* Rectangle {
-            anchors.fill: scrollableList
-            color: "transparent"
-            border.width: 1
-            border.color: "blue"
-        } */
 
         TasksLayout.ScrollEdgeHover {
             // Share task and parabolic MouseAreas' ancestor without adding an

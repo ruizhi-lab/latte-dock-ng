@@ -255,7 +255,6 @@ Item {
         anchors.horizontalCenter: mainItem.horizontalCenter
         anchors.bottom: mainColumn.bottom
         anchors.bottomMargin: mainColumn.height / 12
-      //  anchors.verticalCenterOffset:  (mainColumn.height / 4)
 
         width: 0.85 * mainItem.width
         text: i18n("For the disabled settings, use the Latte Dock NG Settings window")

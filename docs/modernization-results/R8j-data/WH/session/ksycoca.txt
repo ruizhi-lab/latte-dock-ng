@@ -1,1 +1,0 @@
-kbuildsycoca6 --noincremental: status 0

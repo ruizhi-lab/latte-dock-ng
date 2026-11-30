@@ -36,7 +36,6 @@ PC3.Page {
     readonly property int pendingUninstallDelay: 200
 
     width: Math.max(heading.paintedWidth, Kirigami.Units.iconSizes.enormous * 3 + Kirigami.Units.smallSpacing * 4 + Kirigami.Units.gridUnit * 2)
-  //  height: 800//Screen.height
     opacity: draggingWidget ? 0.3 : 1
     // WidgetExplorerView publishes the root inputs before the root is created,
     // but they stay nullable (the window can be re-pointed at another dock).
@@ -303,7 +302,6 @@ PC3.Page {
         // is created.
         active: main.visible && main.viewConfig && main.latteView && main.containmentFromView
         sourceComponent: PlasmaShell.WidgetExplorer {
-            //id:widgetExplorer
              //view: desktop
             // Plasma's private WidgetExplorer type omits this property from
             // its qmltypes, although the runtime accepts a Plasma containment.
@@ -495,7 +493,6 @@ PC3.Page {
 
     PC3.ScrollView {
         anchors.fill: parent
-        //anchors.rightMargin: - main.sidePanel.margins.right
 
         // hide the flickering by fading in nicely
         opacity: setModelTimer.running ? 0 : 1

@@ -11,7 +11,8 @@ assets:
 - `ubuntu`: package built natively on Ubuntu 26.04
 
 The public repository URL is `https://ruizhi-lab.github.io/latte-dock-ng/`.
-It is not available until the maintainer completes the one-time setup below.
+For the signing key, suite selection and package installation, see
+[Debian and Ubuntu installation](../INSTALLATION.md#debian-and-ubuntu).
 
 ## One-time setup
 
@@ -35,8 +36,8 @@ It is not available until the maintainer completes the one-time setup below.
      the dedicated key was deliberately created without one
 
 3. Run **Actions → Publish APT Repository → Run workflow**. Set
-   `release_tag` to an existing release tag, for example `v1.2.54`. This seeds
-   `gh-pages` with the DEBs and signed indexes from that release.
+   `release_tag` to an existing release tag with packages for all three
+   suites. This seeds `gh-pages` with the DEBs and signed indexes.
 
 4. Open **Settings → Pages** and set **Build and deployment → Source** to
    **GitHub Actions**. The publisher deploys a Pages artifact after updating
@@ -56,47 +57,3 @@ preflight blocks the main validation run. The tagged release publishes the
 same DEB artifacts that passed package installation and APT preflight; a
 failed deployment blocks GitHub Release creation. The workflow can also be
 run manually with an existing release tag to republish or seed the repository.
-
-## User installation (after Pages is live)
-
-Install the repository key and choose the suite matching the OS:
-
-```bash
-sudo install -d -m 0755 /etc/apt/keyrings
-curl -fsSL https://ruizhi-lab.github.io/latte-dock-ng/latte-dock-ng-archive-keyring.gpg \
-  | sudo tee /etc/apt/keyrings/latte-dock-ng.gpg >/dev/null
-sudo chmod 0644 /etc/apt/keyrings/latte-dock-ng.gpg
-```
-
-Debian 13:
-
-```bash
-echo 'deb [arch=amd64 signed-by=/etc/apt/keyrings/latte-dock-ng.gpg] https://ruizhi-lab.github.io/latte-dock-ng trixie main' \
-  | sudo tee /etc/apt/sources.list.d/latte-dock-ng.list
-```
-
-Debian testing:
-
-```bash
-echo 'deb [arch=amd64 signed-by=/etc/apt/keyrings/latte-dock-ng.gpg] https://ruizhi-lab.github.io/latte-dock-ng testing main' \
-  | sudo tee /etc/apt/sources.list.d/latte-dock-ng.list
-```
-
-Ubuntu 26.04+ (the `ubuntu` suite uses the package built and install-checked
-natively on Ubuntu 26.04):
-
-```bash
-echo 'deb [arch=amd64 signed-by=/etc/apt/keyrings/latte-dock-ng.gpg] https://ruizhi-lab.github.io/latte-dock-ng ubuntu main' \
-  | sudo tee /etc/apt/sources.list.d/latte-dock-ng.list
-```
-
-Then install or upgrade:
-
-```bash
-sudo apt update
-sudo apt install latte-dock-ng
-```
-
-Do not configure more than one of these suites on the same machine. The
-packages target KDE Plasma 6.3+ on Wayland and amd64; Ubuntu support starts at
-26.04 as verified by CI.

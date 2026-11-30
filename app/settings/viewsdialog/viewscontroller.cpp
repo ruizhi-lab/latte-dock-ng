@@ -85,7 +85,6 @@ QTableView *Views::view() const
 void Views::init()
 {
     m_view->setModel(m_proxyModel);
-    //m_view->setHorizontalHeader(m_headerView);
     m_view->verticalHeader()->setVisible(false);
     m_view->setSortingEnabled(true);
 

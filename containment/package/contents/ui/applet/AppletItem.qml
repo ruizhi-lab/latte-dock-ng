@@ -1719,12 +1719,6 @@ Item {
         id: _communicator
     }
 
-    /*  Rectangle{
-        anchors.fill: parent
-        color: "transparent"
-        border.color: "green"
-        border.width: 1
-    }*/
 
 
     //! Main Applet Shown Area

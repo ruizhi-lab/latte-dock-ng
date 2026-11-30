@@ -283,11 +283,6 @@ Loader {
                         PlasmaComponents.Label {
                             id: advancedLbl
                             Layout.alignment: Qt.AlignRight
-                            //  opacity: dialog.basicLevel ? basicOpacity : 1
-
-                            //! TODO: the term here is not accurate because the expert settings mode
-                            //! is used currently. In the future this term will be rethought if
-                            //! it must remain or be changed
                             text: i18nc("advanced settings", "Advanced")
 
                             readonly property real textColorBrightness: colorBrightness(dialog.tC)

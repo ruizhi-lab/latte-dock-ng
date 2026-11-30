@@ -118,7 +118,6 @@ void GenericDialog::showInlineMessage(const QString &msg, const KMessageWidget::
     messagewidget->setWordWrap(unwrappedWidth > size().width());
 
     // for some reason this is not smoooth so it is disabled
-    //messagewidget->animatedShow();
 
     if (hideInterval > 0) {
         QTimer *hidetimer = new QTimer(messagewidget);

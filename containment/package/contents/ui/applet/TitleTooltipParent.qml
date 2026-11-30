@@ -26,7 +26,6 @@ Item{
     property Item parabolic: null
     //border.width: 1
     //border.color: "green"
-    //color: "transparent"
 
     Connections {
         target: appletItem.layouts

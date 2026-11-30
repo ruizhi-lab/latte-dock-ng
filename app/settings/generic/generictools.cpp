@@ -580,7 +580,6 @@ QRect drawScreen(QPainter *painter, const QStyleOption &option, bool drawMultipl
     painter->drawLine(basex, basey, basex + 8, basey);
 
     // debug screen maximum available rect
-    //painter->drawRect(screenMaximumRect);
 
     painter->restore();
 

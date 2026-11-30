@@ -321,7 +321,6 @@ PlasmaExtras.Menu {
 
         loadDynamicLaunchActions(launcherUrlForPin());
         loadMyViewActions();
-        // backend.ungrabMouse(visualParent);
         openRelative();
         //! Hiding previews needs a delay to avoid race conditions while opening context menus.
         windowsPreviewCheckerToNotShowTimer.start();

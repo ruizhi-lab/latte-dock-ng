@@ -36,10 +36,7 @@ FIXTURE_DIR = ROOT / "autotests/clazy"
 FIXTURE_FLAGS_SOURCE = ROOT / "app/lattecorona.cpp"
 
 # Checks with zero findings on the production tree whose fixture fires under the
-# production flags, in alphabetical order. See docs/modernization-results/R2c.md
-# for the inventory and for the zero-finding checks that stay out because the project
-# flags make them unreachable (foreach, qstring-comparison-to-implicit-char) or
-# no trigger could be found for them (qstring-left).
+# production flags, in alphabetical order.
 GATED_CHECKS: tuple[str, ...] = (
     "auto-unexpected-qstringbuilder",
     "child-event-qobject-cast",

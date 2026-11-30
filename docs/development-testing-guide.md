@@ -21,8 +21,7 @@ The current suite covers:
 - scheme color parsing
 - window-system helper logic
 - selected settings delegates and widgets
-- source-level UI/runtime regression contracts (170+ checks across the GCC
-  and Clang suites) covering widget-specific special handling: digital clock
+- source-level UI/runtime regression contracts covering digital clock
   sizing, systray guards, volume/appmenu popups, separator/spacer behavior,
   drag-and-drop, and scroll/wheel actions
 - install, uninstall, Docker, and packaging contracts
@@ -50,18 +49,14 @@ ctest --preset gcc-debug
 Use `gcc-release`, `clang-debug` or `clang-release` to select the other
 compiler/configuration. `CMakeUserPresets.json` is intentionally ignored for
 machine-local choices. The project presets require CMake 3.20 schema-v2
-support. Keep CMake 3.20 as the source compatibility floor. The Debian 13.7
-container separately verifies its packaged minimum stack: CMake 3.31.6, Qt
-6.8.2, KDE Frameworks 6.13 and Plasma 6.3.6. Gentoo, Arch and Fedora checks
-record their current stable versions as forward-compatibility evidence.
+support. The source dependency floors are set in the root `CMakeLists.txt`.
+Distro verification images exercise the dependency versions supplied by
+their distributions.
 
 The clang-tidy gate runs an explicit set of checks over the production sources
-that the clazy gate selects. The authoritative list is `GATED_CHECKS` in
-`scripts/test-clang-tidy.py`, mirrored exactly in `.clang-tidy`; the
-[T1](modernization-results/T1.md), [T2](modernization-results/T2.md) and
-[T3](modernization-results/T3.md) and [T4a](modernization-results/T4a.md) records
-explain the promoted checks and excluded candidates. It starts one clang-tidy
-process per source, from a database that holds only the selected commands.
+selected by the clazy gate. The authoritative list is `GATED_CHECKS` in
+`scripts/test-clang-tidy.py`, mirrored in `.clang-tidy`. The runner starts one
+clang-tidy process per source using a filtered compilation database.
 Each check has a disposable fixture in
 `autotests/clang-tidy/`, which the runner must see rejected as an error under the
 production flags, and the runner compares `clang-tidy --list-checks` with the
@@ -87,9 +82,7 @@ What the gate covers and how it proves itself:
 
 - The checks are named in `GATED_CHECKS`, never by level, and the runner asks
   clazy which checks it enabled because clazy ignores an unknown name silently.
-  Only checks with zero findings on the tree are listed; the others are tracked
-  as `R2c-<check>` slices in
-  [the R2c report](modernization-results/R2c.md).
+  The gate includes checks with zero findings on the production tree.
 - Each gated check has a fixture, `autotests/clazy/<check>.cpp`, that the runner
   compiles with the flags of `app/lattecorona.cpp` and must see rejected by that
   check. The fixtures run before the production sources, so a clean result means
@@ -112,9 +105,8 @@ python3 scripts/test-clazy.py --build-dir build/modernization/clang-debug \
 To gate another check, fix all of its findings in one slice, confirm that the
 inventory reports zero, add `autotests/clazy/<check>.cpp` with the smallest
 violation that compiles under the production flags, and add the name to
-`GATED_CHECKS` in alphabetical order. Do not add a level wildcard. A host
-without clazy can run the gate in the Ubuntu 24.04 container recipe recorded in
-the R2c report.
+`GATED_CHECKS` in alphabetical order. Do not add a level wildcard. Use the Clang
+Debug job in `.github/workflows/build.yml` for the CI tool setup.
 
 ## Deep QML lint and baseline review
 
@@ -123,10 +115,9 @@ The latter records raw JSON chunks, stderr, complete file coverage and process
 exit codes under the selected build directory. It checks each generated Latte
 `qmldir` against its declared plugin library and typeinfo file, and compares
 diagnostics with the reviewed baseline when fingerprints match.
-Both checks use the same Git-tracked QML inventory, excluding archived run
-evidence under `docs/modernization-results/`; explicit syntax-check file
-arguments remain available. Git is also required by the inventory autotest,
-which creates an isolated temporary repository.
+Both checks use the same Git-tracked QML inventory from
+`scripts/qmllint-files.sh`. The syntax check also accepts explicit file arguments.
+The inventory autotest uses Git to create an isolated temporary repository.
 
 ```bash
 bash scripts/qmllint.sh
@@ -136,8 +127,8 @@ python3 scripts/qmllint-baseline.py compare \
     --current build/modernization/gcc-debug/qmllint-baseline/current.json
 ```
 
-The full category inventory, dynamic-interface exceptions, promotion criteria
-and review workflow are in [qmllint-backlog-plan.md](qmllint-backlog-plan.md).
+The [QML lint baseline review](qmllint-backlog-plan.md) describes
+dynamic-interface exceptions and promotion criteria.
 Do not copy a current report over the baseline to clear a failed comparison.
 Inspect the environment fingerprint and additions/removals first. Standalone
 lint cannot validate `org.kde.latte.private.app`, whose plugin resolves symbols
@@ -172,6 +163,20 @@ After tests pass, verify the regular user install path:
 ```bash
 ./install.sh --user --jobs 8
 ```
+
+## Isolated Window Preview Retest
+
+Use the [Runtime Retest Workflow](#runtime-retest-workflow) for the desktop
+session. Confirm the default hover action keeps previews disabled. Enable
+**Preview Windows** and test single-window, grouped and minimized tasks,
+rapid hover changes, the four dock edges, and screen changes. Check placement
+during auto-hide and parabolic zoom. Close a previewed window and quit the
+dock with a preview visible. Check that helper termination or capture failure
+restores the title tooltip and leaves the dock responsive.
+
+Run `previewprocessunittest` for the asynchronous transport and
+`sourcecontracttest` for the QML integration and layer-shell positioning
+contracts. Check compositor placement on the desktop.
 
 ## Present Windows Retest (Wayland)
 
@@ -212,24 +217,17 @@ where the launcher executes `~/.local/bin/latte-dock-ng-dev --replace` with the
 wanted flags. For a test
 that includes a logout, add `-p PartOf=graphical-session.target` and
 `-p After=graphical-session.target` as the Runtime Retest Workflow does:
-without them the end of the session does not stop the unit. Importing
-only the display and bus variables into an SSH launch is not enough: the
-[R5 report](modernization-results/R5.md) traced the 20 % idle CPU that P0
-measured in this VM to such a launch. `dev-env.sh` prepends `kdedefaults:/etc/xdg`
-to a set `XDG_CONFIG_DIRS`, keeping its value behind it. An unset or empty variable
-takes the value that `systemctl --user show-environment` reports for
-`XDG_CONFIG_DIRS`, exactly as reported, and stays unset when the user manager
-reports none. Before that rule, an unset variable became `kdedefaults:/etc/xdg`
-alone, which lacks the session's `/usr/share/kde-settings/kde-profile/default/xdg`;
-the Dock and the session daemons then rewrote the shared KSycoca database against
-each other at least 2.7 times per second, every rewrite rebuilding the hosted app
-dashboard's models (the Dock used 18 % of a core, plasmashell 22 % and KWin 26 %).
-`autotests/installscriptbehavior.py` renders the generated file and checks the
-three outcomes with a fake user manager. The VM numbers above were measured before
-that rule existed and the rule has not been measured in the VM. A launch that
-imports `XDG_CONFIG_DIRS` too, or goes through `systemd-run --user`, idles at 0.00 %.
-Check a suspicious idle reading before trusting it: the VM's load average stays
-near 1.0 and `stat -c %y ~/.cache/ksycoca6_*` changes from one second to the next.
+without them the end of the session does not stop the unit.
+
+The generated `dev-env.sh` prepends `$HOME/.config/kdedefaults:/etc/xdg`
+to an existing `XDG_CONFIG_DIRS`. For an empty or unset variable, it uses the value
+reported by the systemd user manager and leaves it unset if the user manager
+supplies none. Starting the dock with different configuration roots from the
+Plasma session can trigger repeated rewrites of the shared KSycoca database
+and rebuild hosted application models. Check the session environment and the
+modification times of `~/.cache/ksycoca6_*` if idle CPU usage is unexpectedly
+high. `autotests/installscriptbehavior.py` covers the generated environment
+rules.
 
 When a tool cannot use `systemd-run`, pass through the reported `DISPLAY`,
 `WAYLAND_DISPLAY`, `XDG_SESSION_TYPE`, `XDG_RUNTIME_DIR`,
@@ -599,14 +597,16 @@ python3 autotests/coverageestimate.py
 ```
 
 Report this estimate after each test commit. It is not a line or branch coverage metric, but it is useful for tracking which production compilation units now have direct regression coverage.
-# Sanitizer checks
+
+## Sanitizer checks
 
 The opt-in `gcc-asan-ubsan` preset uses a separate build directory and applies
 AddressSanitizer and UndefinedBehaviorSanitizer to first-party C++ targets,
 including project plugins and helper binaries. It leaves normal Debug/Release
 and install presets unchanged. The focused preset builds the application host
-plus `dataunittest`, `coreunittest`, and `previewprocessunittest`; it runs those
-tests and the offscreen `privateapphostsmoketest`. This compiles and links the
+plus `blockhidingeventstest`, `dataunittest`, `coreunittest` and
+`previewprocessunittest`. It runs those tests and the offscreen
+`privateapphostsmoketest`. This compiles and links the
 application plugins under sanitizers, and instruments the fake preview helper
 through the test target dependency without changing the production process
 boundary. The private.app host smoke disables only ASan's ODR detector for
@@ -628,7 +628,7 @@ install or launch this instrumented build as the user-mode dock. Record any
 third-party findings with the exact target and stack before considering a
 narrow suppression.
 
-# Nix development and tests
+## Nix development and tests
 
 `nix develop` exposes the release derivation's build dependencies plus GCC,
 Clang, Make, D-Bus and Python for local verification. Its preset build remains
