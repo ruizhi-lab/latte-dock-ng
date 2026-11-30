@@ -98,6 +98,7 @@ services:
       dockerfile: Dockerfile.nixos
       args:
         BASE_IMAGE: ${LATTE_NIXOS_IMAGE:-docker.m.daocloud.io/nixos/nix}
+        NIX_VERSION: ${LATTE_NIX_VERSION:-2.36.0}
         NIXPKGS_CHANNEL_URL: https://mirrors.tuna.tsinghua.edu.cn/nix-channels/nixpkgs-unstable
     environment:
       NIX_CONFIG: >-

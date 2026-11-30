@@ -177,10 +177,12 @@ case "$1" in
         mkdir -p "$staged/share/latte/indicators"
         cp -R "$source_dir"/indicators/default "$source_dir"/indicators/org.kde.latte.plasmatabstyle "$staged/share/latte/indicators/"
         ;;
-    --build) ;;
+    --build) printf '%s\\n' "$@" > .test-build-args ;;
     *)
         for arg in "$@"; do
             case "$arg" in
+                -DVERSION=*|-UVERSION) printf '%s' "$arg" > .test-version ;;
+                -DCMAKE_BUILD_TYPE=*) printf '%s' "${arg#*=}" > .test-build-type ;;
                 -DCMAKE_INSTALL_PREFIX=*) printf '%s' "${arg#*=}" > .test-prefix ;;
                 -DKDE_INSTALL_QMLDIR=*) printf '%s' "${arg#*=}" > .test-qml-dir ;;
             esac
@@ -199,6 +201,40 @@ esac
         environment, PATH=f"{install_tools}:{os.environ['PATH']}",
         LATTE_TEST_INSTALL_SOURCE=str(install_source),
     )
+
+    # Run the public system entry points with fake package databases. The
+    # guard must stop both scripts before a build, sudo, or any removal.
+    (install_source / "scripts").mkdir()
+    guard = repo / "scripts/check-system-package.sh"
+    fake_package_db = test_root / "portage"
+    (install_source / "scripts" / guard.name).write_text(
+        guard.read_text().replace("/var/db/pkg/kde-misc/", f"{fake_package_db}/")
+    )
+    package_queries = {
+        "dpkg-query": ("-W", "-S", "dpkg"),
+        "rpm": ("-q", "-qf", "RPM"),
+        "pacman": ("-Q", "-Qo", "pacman"),
+    }
+    for tool in package_queries:
+        query = install_tools / tool
+        query.write_text(
+            '#!/bin/bash\n'
+            '[[ "${0##*/} $1" == "$LATTE_TEST_OWNER_QUERY" ]] || exit 1\n'
+            'if [[ "${0##*/} $1" == "dpkg-query -W" ]]; then printf installed; fi\n'
+        )
+        query.chmod(0o755)
+
+    for tool, (package_flag, owner_flag, manager) in package_queries.items():
+        for flag in (package_flag, owner_flag):
+            for script, arguments in (("install.sh", []), ("uninstall.sh", ["--dry-run"])):
+                blocked = subprocess.run(
+                    ["bash", str(install_source / script), "--system", *arguments],
+                    env=dict(install_environment, LATTE_TEST_OWNER_QUERY=f"{tool} {flag}"),
+                    capture_output=True, text=True,
+                )
+                assert blocked.returncode == 1, blocked
+                assert f"{manager} manages the system Latte Dock NG installation." in blocked.stderr, blocked
+    assert not (install_source / "build").exists()
 
     indicators = prefix / "share/latte/indicators"
     downloaded = indicators / "org.example.downloaded/metadata.json"
@@ -263,6 +299,20 @@ esac
     assert obsolete.exists()
     subprocess.run(release_install, env=install_environment, check=True, stdout=subprocess.DEVNULL)
     assert not obsolete.exists()
+
+    install_build = test_root / "install-build"
+    assert "--clean-first" not in (install_build / ".test-build-args").read_text().splitlines()
+    subprocess.run(
+        [*release_install, "--clean-build", "RelWithDebInfo"],
+        env=dict(install_environment, LATTE_RELEASE_VERSION="9.8.7"),
+        check=True, stdout=subprocess.DEVNULL,
+    )
+    assert "--clean-first" in (install_build / ".test-build-args").read_text().splitlines()
+    assert (install_build / ".test-version").read_text() == "-DVERSION=9.8.7"
+    assert (install_build / ".test-build-type").read_text() == "RelWithDebInfo"
+    subprocess.run(release_install, env=install_environment, check=True, stdout=subprocess.DEVNULL)
+    assert (install_build / ".test-version").read_text() == "-UVERSION"
+    assert (install_build / ".test-build-type").read_text() == "Release"
 
     seed_indicators()
     subprocess.run(

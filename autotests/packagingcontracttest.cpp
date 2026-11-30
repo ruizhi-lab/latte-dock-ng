@@ -243,10 +243,12 @@ void PackagingContractTest::distroInstallPackagingContractsStayInSync()
     QFile buildWorkflow(QStringLiteral(LATTE_SOURCE_DIR "/.github/workflows/build.yml"));
     QVERIFY(buildWorkflow.open(QFile::ReadOnly));
     const QString buildWorkflowSource = QString::fromUtf8(buildWorkflow.readAll());
-    QCOMPARE(buildWorkflowSource.count(QStringLiteral("use_mirrors=false")), 2);
+    QCOMPARE(buildWorkflowSource.count(QStringLiteral("use_mirrors=false")), 1);
     QCOMPARE(buildWorkflowSource.count(QStringLiteral("use_mirrors=true")), 0);
-    QCOMPARE(buildWorkflowSource.count(QStringLiteral("--build-arg \"USE_MIRRORS=${use_mirrors}\"")), 2);
+    QCOMPARE(buildWorkflowSource.count(QStringLiteral("--build-arg \"USE_MIRRORS=${use_mirrors}\"")), 1);
     QVERIFY(!buildWorkflowSource.contains(QStringLiteral("--build-arg USE_MIRRORS=${{ matrix.distro == 'opensuse' }}")));
+    QCOMPARE(buildWorkflowSource.count(QStringLiteral("docker build --pull --no-cache")), 1);
+    QCOMPARE(buildWorkflowSource.count(QStringLiteral("latte-package-${{ matrix.distro }}")), 3);
     QVERIFY(buildWorkflowSource.contains(QStringLiteral("name: Retain validated release package")));
     QVERIFY(buildWorkflowSource.contains(QStringLiteral("retention-days: 90")));
     QVERIFY(buildWorkflowSource.contains(QStringLiteral("nixos-release-check:")));

@@ -17,6 +17,7 @@ l10n_branch=""
 preclean_install="true"
 purge_user_data="false"
 install_mode="auto"   # auto | user | system
+clean_build="false"
 build_jobs=""         # empty = auto-detect from available memory
 build_dir_override="${LATTE_BUILD_DIR:-}"
 
@@ -84,7 +85,8 @@ Build options:
   Debug | Release | RelWithDebInfo | MinSizeRel
   --enable-make-unique
   --translations | --translations-stable
-  --clean | --no-clean      (default: --clean)
+  --clean | --no-clean      Control pre-install cleanup (default: --clean)
+  --clean-build             Recompile from scratch (default: incremental)
   --purge-user-data         Wipe user config/cache on clean
   --build-dir <path>        Build outside the source tree (or set LATTE_BUILD_DIR)
   --jobs N | -jN | --jobs=N Cap parallel compile jobs (default: auto-detect from memory).
@@ -117,6 +119,7 @@ while (($# > 0)); do
         --enable-make-unique) enable_make_unique="ON" ;;
         --clean)              preclean_install="true" ;;
         --no-clean)           preclean_install="false" ;;
+        --clean-build)        clean_build="true" ;;
         --purge-user-data)    purge_user_data="true" ;;
         --translations)       l10n_auto_translations="ON"; l10n_branch="trunk" ;;
         --translations-stable) l10n_auto_translations="ON"; l10n_branch="stable" ;;
@@ -197,12 +200,8 @@ if [[ "$install_mode" == "user" ]]; then
     sudo_cmd=()   # Never need sudo for user-local install
 else
     install_prefix="/usr"
-    for package_db in /var/db/pkg/kde-misc/latte-dock-ng-*/CONTENTS; do
-        if [[ -f "$package_db" ]]; then
-            echo "Error: Portage manages the system Latte Dock NG installation." >&2
-            exit 1
-        fi
-    done
+    source "${script_dir}/scripts/check-system-package.sh"
+    require_unmanaged_latte_install
     build_dir="${script_dir}/build"
     kde_install_qmldir=""   # Use cmake/KDE defaults for system install
 
@@ -277,12 +276,12 @@ if [[ -z "$build_jobs" ]]; then
     detect_build_jobs
 fi
 
-if [[ -n "$build_jobs" ]]; then
-    echo "Info: capping parallel compile jobs at ${build_jobs}"
-    cmake --build . --parallel "${build_jobs}" --clean-first
-else
-    cmake --build . --parallel --clean-first
+build_args=(--parallel "${build_jobs}")
+if [[ "$clean_build" == "true" ]]; then
+    build_args+=(--clean-first)
 fi
+echo "Info: capping parallel compile jobs at ${build_jobs}"
+cmake --build . "${build_args[@]}"
 
 # ── Helper functions ──────────────────────────────────────────────────────────
 run_as_root() {
@@ -483,6 +482,9 @@ if [[ "$install_mode" == "user" ]]; then
 fi
 exec {install_lock}< "$lock_dir"
 flock --exclusive "$install_lock"
+if [[ "$install_mode" == "system" ]]; then
+    require_unmanaged_latte_install
+fi
 
 if [[ "$preclean_install" == "true" ]]; then
     cleanup_cmd=(bash "${script_dir}/uninstall.sh" "--${install_mode}" --keep-install)

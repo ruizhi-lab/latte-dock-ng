@@ -1,5 +1,6 @@
 ARG BASE_IMAGE=nixos/nix
-FROM ${BASE_IMAGE}:latest
+ARG NIX_VERSION=2.36.0
+FROM ${BASE_IMAGE}:${NIX_VERSION}
 
 ARG NIXPKGS_CHANNEL_URL=https://nixos.org/channels/nixos-unstable
 

@@ -48,7 +48,9 @@ matches the UI; review the visible descriptions as well.
    on the maintainer's Gentoo system; Build does not provision a second Gentoo
    environment. The signed APT preflight verifies signatures and indexes
    without publishing.
-   Docker jobs pull current base images and rebuild dependencies without cache.
+   Each distro job pulls its base image and builds one verification image
+   without cache. Source install/uninstall and native package checks use
+   separate containers created from that same image.
 4. Require tag version to match the validated source version. After every gate
    passes, Build retains the seven packages and a candidate
    record containing the version, source SHA, Build run ID and package SHA256

@@ -349,77 +349,11 @@ jobs:
       - name: Lint QML sources
         run: ./scripts/qmllint.sh
 
-  install-verify:
-    needs: [release-input]
-    env:
-      LATTE_RELEASE_VERSION: ${{ needs.release-input.outputs.version }}
-    name: Install verify (${{ matrix.distro }})
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - distro: arch
-            dockerfile: Dockerfile.arch
-            verifier: verify-install.sh
-          - distro: fedora
-            dockerfile: Dockerfile.fedora
-            verifier: verify-install.sh
-          - distro: opensuse
-            dockerfile: Dockerfile.opensuse
-            verifier: verify-install.sh
-          - distro: ubuntu
-            dockerfile: Dockerfile.ubuntu
-            verifier: verify-install.sh
-          - distro: mageia
-            dockerfile: Dockerfile.mageia
-            verifier: verify-install.sh
-            mageia_version: cauldron
-          - distro: debian13
-            dockerfile: Dockerfile.debian
-            verifier: verify-install.sh
-            build_args: DEBIAN_BASE=trixie
-          - distro: debian-testing
-            dockerfile: Dockerfile.debian-testing
-            verifier: verify-install.sh
-
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Build ${{ matrix.distro }} verification image
-        run: |
-          set -euo pipefail
-          build_args=()
-          use_mirrors=false
-          if [ -n "${{ matrix.build_args }}" ]; then
-            build_args+=(--build-arg "${{ matrix.build_args }}")
-          fi
-          if [ -n "${{ matrix.mageia_version }}" ]; then
-            build_args+=(--build-arg "MAGEIA_VERSION=${{ matrix.mageia_version }}")
-          fi
-          build_command=(docker build --pull --no-cache --progress=plain --file "docker/${{ matrix.dockerfile }}")
-          build_command+=(--build-arg "USE_MIRRORS=${use_mirrors}" "${build_args[@]}" --tag "latte-verify-${{ matrix.distro }}" docker)
-          if [ -n "${{ matrix.mageia_version }}" ]; then
-            bash scripts/retry-mageia-mirror-build.sh "${build_command[@]}"
-          else
-            "${build_command[@]}"
-          fi
-
-      - name: Verify build and installation
-        run: |
-          docker run --rm \
-            --volume "${{ github.workspace }}:/src:ro" \
-            --tmpfs /build:exec \
-            --workdir /build \
-            --env LATTE_RELEASE_VERSION="$LATTE_RELEASE_VERSION" \
-            latte-verify-${{ matrix.distro }} \
-            bash /src/docker/${{ matrix.verifier }} "${{ matrix.distro }}"
-
   package-install-verify:
     needs: [release-input]
     env:
       LATTE_RELEASE_VERSION: ${{ needs.release-input.outputs.version }}
-    name: Package install verify (${{ matrix.distro }})
+    name: Source and package install verify (${{ matrix.distro }})
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -476,6 +410,16 @@ jobs:
           else
             "${build_command[@]}"
           fi
+
+      - name: Verify build and installation
+        run: |
+          docker run --rm \
+            --volume "${{ github.workspace }}:/src:ro" \
+            --tmpfs /build:exec \
+            --workdir /build \
+            --env LATTE_RELEASE_VERSION="$LATTE_RELEASE_VERSION" \
+            latte-package-${{ matrix.distro }} \
+            bash /src/docker/verify-install.sh "${{ matrix.distro }}"
 
       - name: Build and install native package
         run: |
@@ -544,6 +488,16 @@ jobs:
               test "${reported_version##* }" = "$VERSION"
               rm -rf -- "$version_check_root"
               test -f /usr/share/applications/org.kde.latte-dock.desktop
+              if bash /src/install.sh --system > /tmp/source-install-guard.log 2>&1 ||
+                ! grep -Fq "manages the system Latte Dock NG installation" /tmp/source-install-guard.log; then
+                cat /tmp/source-install-guard.log >&2
+                exit 1
+              fi
+              if bash /src/uninstall.sh --system --dry-run > /tmp/source-uninstall-guard.log 2>&1 ||
+                ! grep -Fq "manages the system Latte Dock NG installation" /tmp/source-uninstall-guard.log; then
+                cat /tmp/source-uninstall-guard.log >&2
+                exit 1
+              fi
               echo "NATIVE_PACKAGE_INSTALL_OK: $VERSION installed"
             '
 
@@ -565,7 +519,7 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Install Nix
-        uses: cachix/install-nix-action@v30
+        uses: cachix/install-nix-action@v32.1.0
 
       - name: Check flake
         run: nix flake check --impure --print-build-logs
@@ -627,7 +581,7 @@ jobs:
   release-candidate-metadata:
     name: Bind validated packages to version and source
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
-    needs: [release-input, build, qml-lint, install-verify, package-install-verify, nixos-release-check, apt-repository-preflight]
+    needs: [release-input, build, qml-lint, package-install-verify, nixos-release-check, apt-repository-preflight]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5

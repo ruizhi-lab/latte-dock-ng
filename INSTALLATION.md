@@ -329,12 +329,17 @@ cmake --build . --parallel $(nproc)   # may OOM on small systems
 sudo cmake --install .
 ```
 
+Source installations under `/usr` require any package-managed Latte Dock NG
+installation to be removed using its package manager first. Source installs
+under the user prefix can coexist with a system package.
+
 ### Install script options
 
 ```bash
 bash install.sh --help
 bash install.sh Debug                  # debug build
 bash install.sh --no-clean             # skip pre-install cleanup
+bash install.sh --clean-build          # rebuild from scratch instead of incrementally
 bash install.sh --clean --purge-user-data
 bash install.sh --user Debug           # install to ~/.local/opt/latte-dock-ng-dev
 bash install.sh --jobs 2               # cap at 2 parallel compile jobs
@@ -345,6 +350,10 @@ bash install.sh --jobs 2               # cap at 2 parallel compile jobs
 ```bash
 bash uninstall.sh
 ```
+
+Use the package manager to remove a package-managed system installation.
+The source uninstall script checks package ownership before removing files
+from `/usr`.
 
 Uninstall script options:
 
@@ -455,6 +464,7 @@ The GitHub Actions package job additionally builds and installs the native
 
 `nixos` follows a different pipeline, since there's no apt/cmake step: it
 builds `default.nix` with `nix-build`, then installs and uninstalls it with
-`nix-env` instead of `install.sh`/`uninstall.sh`. `Dockerfile.nixos` points
-at `nixos-unstable` explicitly and refreshes it at build time, rather than
-relying on whatever channel ships with the base image.
+`nix-env` instead of the source install scripts. The local Nix image defaults
+to `nixos/nix:2.36.0`. Set `LATTE_NIX_VERSION` to verify a different tag with
+Compose. The Dockerfile explicitly refreshes the `nixos-unstable` channel at
+build time.

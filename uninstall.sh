@@ -101,15 +101,6 @@ if [[ "$install_mode" == "user" ]]; then
     sudo_cmd=()
 else
     install_prefix="/usr"
-    if [[ "$keep_install" != "true" ]]; then
-        for package_db in /var/db/pkg/kde-misc/latte-dock-ng-*/CONTENTS; do
-            if [[ -f "$package_db" ]]; then
-                echo "Error: Portage manages the system Latte Dock NG installation." >&2
-                exit 1
-            fi
-        done
-    fi
-
     if [[ "${EUID}" -ne 0 ]]; then
         sudo_cmd=(sudo)
     else
@@ -241,6 +232,11 @@ fi
 if [[ "$dry_run" != "true" && -d "$install_prefix" ]]; then
     exec {install_lock}< "$install_prefix"
     flock --exclusive "$install_lock"
+fi
+if [[ "$install_mode" == "system" ]]; then
+    script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    source "${script_dir}/scripts/check-system-package.sh"
+    require_unmanaged_latte_install
 fi
 
 debug_prefix="${HOME}/.local/opt/latte-dock-ng-dev"
