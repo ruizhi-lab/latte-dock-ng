@@ -18,6 +18,8 @@ with tempfile.TemporaryDirectory(prefix="latte-script-test-") as temporary_direc
         os.environ, HOME=str(home), USER="isolated", SUDO_USER="",
         XDG_CACHE_HOME=str(cache_home), XDG_RUNTIME_DIR=str(runtime_dir),
     )
+    # CI supplies a candidate version. Each fixture controls its own override.
+    environment.pop("LATTE_RELEASE_VERSION", None)
 
     files = [
         "lib64/plugins/kf6/packagestructure/latte_indicator.so",

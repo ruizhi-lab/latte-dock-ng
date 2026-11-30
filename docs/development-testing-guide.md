@@ -110,7 +110,9 @@ Debug job in `.github/workflows/build.yml` for the CI tool setup.
 
 ## Deep QML lint and baseline review
 
-The syntax-only check and the build-aware deep check serve different purposes.
+The syntax-only CI job uses the Qt tools packaged in Ubuntu 26.04. The
+build-aware check uses the Ubuntu 24.04/KDE Neon toolchain recorded in the
+reviewed baseline.
 The latter records raw JSON chunks, stderr, complete file coverage and process
 exit codes under the selected build directory. It checks each generated Latte
 `qmldir` against its declared plugin library and typeinfo file, and compares
