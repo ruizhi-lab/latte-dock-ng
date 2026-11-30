@@ -50,7 +50,10 @@ matches the UI; review the visible descriptions as well.
    without publishing.
    Each distro job pulls its base image and builds one verification image
    without cache. Source install/uninstall and native package checks use
-   separate containers created from that same image.
+   separate containers created from that same image. The Debian stable source
+   check also switches the installed version in the same build directory
+   and verifies that an unaffected object was reused. The native package
+   checks verify ownership of the installed desktop entry.
 4. Require tag version to match the validated source version. After every gate
    passes, Build retains the seven packages and a candidate
    record containing the version, source SHA, Build run ID and package SHA256

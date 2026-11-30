@@ -352,8 +352,11 @@ bash uninstall.sh
 ```
 
 Use the package manager to remove a package-managed system installation.
-The source uninstall script checks package ownership before removing files
-from `/usr`.
+Before a system install or uninstall modifies files under `/usr`, the source
+scripts check their planned changes against the native package database. If a
+package owns any target file, resolve that ownership with the package manager
+before retrying. This applies to files in the install manifest and to legacy
+uninstall cleanup.
 
 Uninstall script options:
 

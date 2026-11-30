@@ -352,7 +352,11 @@ refresh_service_caches() {
 detect_user_homes
 
 publish_shared_install() {
-    run_as_root bash -s -- "$staged_prefix" "$install_prefix" "$stage_dir" "$preclean_install" <<'PUBLISH'
+    local package_guard=""
+    if [[ "$install_mode" == "system" ]]; then
+        package_guard="${script_dir}/scripts/check-system-package.sh"
+    fi
+    run_as_root bash -s -- "$staged_prefix" "$install_prefix" "$stage_dir" "$preclean_install" "$package_guard" <<'PUBLISH'
 set -euo pipefail
 staged_prefix="$1"
 prefix="$2"
@@ -385,6 +389,25 @@ fi
 
 # Snapshot every affected file before publishing any part of the new build.
 LC_ALL=C sort -u "$work_dir/new-list" "$work_dir/obsolete-list" > "$work_dir/affected-list"
+if [[ -n "$5" ]]; then
+    source "$5"
+    while IFS= read -r path; do
+        if [[ "$clean" != "true" && ! -e "$staged_prefix/$path" && ! -L "$staged_prefix/$path" ]]; then
+            continue
+        fi
+        destination="$prefix/$path"
+        parent="$(realpath -m -- "${destination%/*}")"
+        printf '%s\n' "$destination" "$parent/${destination##*/}"
+    done < "$work_dir/affected-list" > "$work_dir/package-check-list"
+    if ! owned_paths="$(find_package_owned_paths "$work_dir/package-check-list")"; then
+        echo "Error: could not check package ownership under $prefix." >&2
+        exit 1
+    fi
+    if [[ -n "$owned_paths" ]]; then
+        printf 'Error: package-managed install paths:\n%s\n' "$owned_paths" >&2
+        exit 1
+    fi
+fi
 cd "$prefix"
 while IFS= read -r path; do
     if [[ -e "$path" || -L "$path" ]]; then
@@ -491,7 +514,9 @@ if [[ "$preclean_install" == "true" ]]; then
     if [[ "$purge_user_data" == "true" ]]; then
         cleanup_cmd+=(--purge-user-data)
     fi
-    "${cleanup_cmd[@]}"
+    if [[ "$install_mode" == "user" ]]; then
+        "${cleanup_cmd[@]}"
+    fi
 elif [[ "$purge_user_data" == "true" ]]; then
     echo "Warning: --purge-user-data is ignored when --no-clean is set."
 fi
@@ -518,6 +543,10 @@ else
         mv -- "$stage_dir/overlay-manifest" "$staged_manifest"
     fi
     publish_shared_install
+    # A refused system publication must leave caches and user data intact.
+    if [[ "$install_mode" == "system" && "$preclean_install" == "true" ]]; then
+        "${cleanup_cmd[@]}"
+    fi
     refresh_service_caches
 fi
 

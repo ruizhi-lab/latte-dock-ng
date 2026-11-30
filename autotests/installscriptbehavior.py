@@ -194,6 +194,7 @@ esac
 """,
         "kbuildsycoca6": "#!/bin/bash\nexit 0\n",
         "update-desktop-database": "#!/bin/bash\nexit 0\n",
+        "sudo": '#!/bin/bash\nexec "$@"\n',
     }
     for name, script in succeeding_tools.items():
         tool = install_tools / name
@@ -210,7 +211,7 @@ esac
     guard = repo / "scripts/check-system-package.sh"
     fake_package_db = test_root / "portage"
     (install_source / "scripts" / guard.name).write_text(
-        guard.read_text().replace("/var/db/pkg/kde-misc/", f"{fake_package_db}/")
+        guard.read_text().replace("/var/db/pkg", str(fake_package_db))
     )
     package_queries = {
         "dpkg-query": ("-W", "-S", "dpkg"),
@@ -221,7 +222,14 @@ esac
         query = install_tools / tool
         query.write_text(
             '#!/bin/bash\n'
-            '[[ "${0##*/} $1" == "$LATTE_TEST_OWNER_QUERY" ]] || exit 1\n'
+            'case "${0##*/} $1 $2" in\n'
+            '    "dpkg-query -S /*"|"rpm -qal "|"pacman -Qlq ")\n'
+            '        if [[ -n "${LATTE_TEST_OWNED_PATH:-}" && "${0##*/}" == "${LATTE_TEST_PATH_MANAGER:-}" ]]; then\n'
+            '            if [[ "${0##*/}" == dpkg-query ]]; then printf "fixture: "; fi\n'
+            '            printf "%s\\n" "$LATTE_TEST_OWNED_PATH"\n'
+            '        fi; exit 0 ;;\n'
+            'esac\n'
+            '[[ "${0##*/} $1" == "${LATTE_TEST_OWNER_QUERY:-}" ]] || exit 1\n'
             'if [[ "${0##*/} $1" == "dpkg-query -W" ]]; then printf installed; fi\n'
         )
         query.chmod(0o755)
@@ -237,6 +245,82 @@ esac
                 assert blocked.returncode == 1, blocked
                 assert f"{manager} manages the system Latte Dock NG installation." in blocked.stderr, blocked
     assert not (install_source / "build").exists()
+
+
+    # The real system entry points operate on a disposable prefix with fake
+    # package databases. A differently named package owns only a desktop file.
+    system_prefix = test_root / "system-prefix"
+    system_prefix.mkdir()
+    system_build = test_root / "system-build"
+    system_build.mkdir()
+    (system_build / ".test-qml-dir").write_text(str(system_prefix / "lib/qt6/qml"))
+    for script in ("install.sh", "uninstall.sh"):
+        script_path = install_source / script
+        script_path.write_text(
+            script_path.read_text()
+            .replace('install_prefix="/usr"', f'install_prefix="{system_prefix}"')
+            .replace('"/usr/local', f'"{test_root}/legacy')
+            .replace('"/usr/lib', f'"{system_prefix}/lib')
+        )
+    guard_path = install_source / "scripts" / guard.name
+    fake_status = test_root / "dpkg-status"
+    fake_status.write_text("fixture")
+    guard_path.write_text(guard_path.read_text().replace("/var/lib/dpkg/status", str(fake_status)))
+
+    desktop = system_prefix / "share/applications/org.kde.latte-dock.desktop"
+    desktop.parent.mkdir(parents=True)
+    desktop.write_text("Package desktop")
+    system_binary = system_prefix / "bin/latte-dock-ng"
+    system_manifest = system_prefix / "share/latte-dock-ng/install-manifest.txt"
+    system_install = [
+        "bash", str(install_source / "install.sh"), "--system",
+        "--build-dir", str(system_build), "--jobs", "1",
+    ]
+    system_uninstall = ["bash", str(install_source / "uninstall.sh"), "--system"]
+    for tool in package_queries:
+        owned_environment = dict(
+            install_environment, LATTE_TEST_PATH_MANAGER=tool, LATTE_TEST_OWNED_PATH=str(desktop)
+        )
+        # Check each package database independently before writing any file.
+        blocked = subprocess.run(system_install, env=owned_environment, capture_output=True, text=True)
+        assert blocked.returncode == 1 and str(desktop) in blocked.stderr, blocked
+        assert desktop.read_text() == "Package desktop" and not system_binary.exists()
+
+    # Once the package releases the file, migration to a source install works.
+    subprocess.run(system_install, env=install_environment, check=True, stdout=subprocess.DEVNULL)
+    assert system_binary.exists() and system_manifest.exists()
+    assert desktop.read_text().startswith("[Desktop Entry]")
+    owned_environment = dict(
+        install_environment, LATTE_TEST_PATH_MANAGER="dpkg-query", LATTE_TEST_OWNED_PATH=str(desktop)
+    )
+    for command in (system_uninstall, [*system_uninstall, "--manifest", "/dev/null"]):
+        blocked = subprocess.run(command, env=owned_environment, capture_output=True, text=True)
+        assert blocked.returncode == 1 and str(desktop) in blocked.stderr, blocked
+        assert system_binary.exists() and system_manifest.exists() and desktop.exists()
+    nested = system_prefix / "share/plasma/plasmoids/org.kde.latte.plasmoid/extra.qml"
+    nested.write_text("Package QML")
+    owned_environment["LATTE_TEST_OWNED_PATH"] = str(nested)
+    blocked = subprocess.run(
+        [*system_uninstall, "--manifest", "/dev/null"],
+        env=owned_environment, capture_output=True, text=True,
+    )
+    assert blocked.returncode == 1 and str(nested) in blocked.stderr, blocked
+    assert nested.exists() and desktop.exists() and system_binary.exists()
+
+    # A clean upgrade would delete an obsolete manifest entry. An overlay
+    # carries it forward without writing that path.
+    with system_manifest.open("a") as handle:
+        handle.write(f"{nested}\n")
+    blocked = subprocess.run(system_install, env=owned_environment, capture_output=True, text=True)
+    assert blocked.returncode == 1 and str(nested) in blocked.stderr, blocked
+    subprocess.run(
+        [*system_install, "--no-clean"], env=owned_environment, check=True, stdout=subprocess.DEVNULL
+    )
+    assert nested.read_text() == "Package QML"
+    subprocess.run(system_uninstall, env=install_environment, check=True, stdout=subprocess.DEVNULL)
+    assert not any(path.exists() for path in (system_binary, system_manifest, desktop, nested))
+    for script in ("install.sh", "uninstall.sh"):
+        shutil.copy(repo / script, install_source)
 
     indicators = prefix / "share/latte/indicators"
     downloaded = indicators / "org.example.downloaded/metadata.json"
@@ -456,8 +540,59 @@ esac
     value = sourced_xdg_config_dirs([])
     assert value is None, value
 
+    # Use a real CMake build to verify what the installed binary reports
+    # after changing the build type and clearing the version override.
+    real_source = test_root / "real-cmake-src"
+    real_source.mkdir()
+    for script in ("install.sh", "uninstall.sh"):
+        shutil.copy(repo / script, real_source)
+    (real_source / "main.cpp").write_text(
+        '#include <cstdio>\nint main() { std::puts(BUILD_TYPE " " BUILD_VERSION); }\n'
+    )
+    (real_source / "asset").write_text("fixture\n")
+    (real_source / "CMakeLists.txt").write_text("""
+cmake_minimum_required(VERSION 3.20)
+project(InstallFixture LANGUAGES CXX)
+if(BUILD_TESTING OR ENABLE_MAKE_UNIQUE OR KDE_L10N_AUTO_TRANSLATIONS OR NOT LATTE_INSTALL_USER_KICKERACTION_EXECUTABLE)
+    message(FATAL_ERROR "Unexpected user installation configuration")
+endif()
+if(NOT DEFINED VERSION)
+    set(VERSION 1.2.3)
+endif()
+add_executable(latte-dock-ng main.cpp)
+target_compile_definitions(latte-dock-ng PRIVATE BUILD_TYPE="${CMAKE_BUILD_TYPE}" BUILD_VERSION="${VERSION}")
+install(TARGETS latte-dock-ng RUNTIME DESTINATION bin)
+install(FILES asset DESTINATION share/applications RENAME org.kde.latte-dock.desktop)
+install(FILES asset DESTINATION share/plasma/plasmoids/org.kde.latte.plasmoid RENAME metadata.json)
+install(FILES asset DESTINATION share/plasma/plasmoids/org.kde.latte.containment RENAME metadata.json)
+install(FILES asset DESTINATION share/plasma/shells/org.kde.latte.shell RENAME metadata.json)
+install(FILES asset DESTINATION share/latte/indicators/default RENAME metadata.json)
+install(FILES asset DESTINATION "${KDE_INSTALL_QMLDIR}/org/kde/latte/core" RENAME qmldir)
+""")
+    real_home = test_root / "real-cmake-home"
+    real_home.mkdir()
+    # Keep the cache refresh stubs while selecting the real CMake executable.
+    real_tools = test_root / "real-tools"
+    real_tools.mkdir()
+    (real_tools / "cmake").symlink_to(shutil.which("cmake"))
+    real_environment = dict(
+        install_environment, HOME=str(real_home), PATH=f"{real_tools}:{install_environment['PATH']}"
+    )
+    real_install = [
+        "bash", str(real_source / "install.sh"), "--user", "--jobs", "1",
+        "--build-dir", str(test_root / "real-cmake-build"),
+    ]
+    installed = real_home / ".local/bin/latte-dock-ng"
+    subprocess.run(
+        [*real_install, "Release"], env=dict(real_environment, LATTE_RELEASE_VERSION="9.8.7"),
+        check=True, stdout=subprocess.DEVNULL,
+    )
+    assert subprocess.check_output([installed], text=True).strip() == "Release 9.8.7"
+    subprocess.run([*real_install, "RelWithDebInfo"], env=real_environment, check=True, stdout=subprocess.DEVNULL)
+    assert subprocess.check_output([installed], text=True).strip() == "RelWithDebInfo 1.2.3"
+
 print(
     "PASS: manifestless cleanup, config/shared-module preservation, "
     "persisted manifest, escaping-path rejection, staged failure preservation, "
-    "downloaded-indicator preservation, Debug isolation, and dev-env XDG_CONFIG_DIRS handling"
+    "downloaded-indicator preservation, Debug isolation, build-type/version switches, and dev-env XDG_CONFIG_DIRS handling"
 )

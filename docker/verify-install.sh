@@ -235,10 +235,33 @@ verify_user_removed() {
         "${home_dir}/.local/lib/x86_64-linux-gnu/qt6/qml/org/kde/latte/core/qmldir"
 }
 
+verify_incremental_version_install() {
+    local installed_version probe_version logging_object object_timestamp
+    installed_version="$(QT_QPA_PLATFORM=offscreen /usr/bin/latte-dock-ng --version)"
+    probe_version="99.0.0"
+    if [[ "${installed_version##* }" == "$probe_version" ]]; then
+        probe_version="99.0.1"
+    fi
+
+    # The logging object does not use the generated version header. It
+    # should survive a version change without recompilation.
+    logging_object="/build/system/CMakeFiles/latteLogging.dir/latte_debug.cpp.o"
+    object_timestamp="$(stat -c %y -- "$logging_object")"
+    echo "=== ${distro}: incremental install with a different version ==="
+    LATTE_RELEASE_VERSION="$probe_version" install_with_optional_jobs system /build/system --no-clean
+    installed_version="$(QT_QPA_PLATFORM=offscreen /usr/bin/latte-dock-ng --version)"
+    test "${installed_version##* }" = "$probe_version"
+    test "$(stat -c %y -- "$logging_object")" = "$object_timestamp"
+    echo "=== ${distro}: INCREMENTAL VERSION INSTALL SUCCESS ==="
+}
+
 # Contract: install.sh --system --build-dir <path>
 echo "=== ${distro}: system install via install.sh ==="
 install_with_optional_jobs system /build/system
 verify_system_installed
+if [[ "$distro" == "debian13" ]]; then
+    verify_incremental_version_install
+fi
 
 echo "--- ${distro}: manifest uninstall dry-run ---"
 bash /src/uninstall.sh --system --no-purge-user-data --dry-run --manifest /build/system/install_manifest.txt

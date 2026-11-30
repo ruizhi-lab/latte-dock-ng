@@ -429,8 +429,12 @@ jobs:
                 XDG_DATA_HOME="$version_check_root/data" timeout 15s /usr/bin/latte-dock-ng --version)"
               echo "Installed application version: $reported_version"
               test "${reported_version##* }" = "$VERSION"
+              desktop=/usr/share/applications/org.kde.latte-dock.desktop
+              test -f "$desktop"
+              source /src/scripts/check-system-package.sh
+              printf "%s\n" "$desktop" > "$version_check_root/package-paths"
+              test "$(find_package_owned_paths "$version_check_root/package-paths")" = "$desktop"
               rm -rf -- "$version_check_root"
-              test -f /usr/share/applications/org.kde.latte-dock.desktop
               if bash /src/install.sh --system > /tmp/source-install-guard.log 2>&1 ||
                 ! grep -Fq "manages the system Latte Dock NG installation" /tmp/source-install-guard.log; then
                 cat /tmp/source-install-guard.log >&2
