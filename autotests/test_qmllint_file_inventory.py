@@ -70,7 +70,7 @@ def main() -> int:
 
         qmllint = root / "qmllint-qt6"
         qmllint.write_text(
-            "#!/bin/bash\n"
+            f"#!{bash}\n"
             'if [[ "$1" == "--help-all" ]]; then\n'
             '    printf "  --unqualified <%s>  warning\\n" "$QMLLINT_FIXTURE_LABEL"\n'
             '    printf "  --Quick.anchor-combinations <%s>  warning\\n" "$QMLLINT_FIXTURE_LABEL"\n'
