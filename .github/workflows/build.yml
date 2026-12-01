@@ -42,9 +42,9 @@ jobs:
   build:
     needs: [release-input]
     name: Build (${{ matrix.name }})
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     container:
-      image: ubuntu:24.04
+      image: ubuntu:26.04
     strategy:
       fail-fast: false
       matrix:
@@ -90,7 +90,7 @@ jobs:
           apt-get install -y --no-install-recommends ca-certificates wget gnupg
           neon_try() {
             wget --no-verbose --tries=1 --timeout=30 -O /etc/apt/trusted.gpg.d/neon.asc "https://$1/public.key" || return 1
-            echo "deb https://$1/user noble main" > /etc/apt/sources.list.d/neon.list
+            echo "deb https://$1/release resolute main" > /etc/apt/sources.list.d/neon.list
             apt-get update --error-on=any
           }
           neon_host=
@@ -181,11 +181,8 @@ jobs:
         if: matrix.preset == 'clang-debug'
         run: python3 scripts/test-clang-tidy.py --build-dir "build/modernization/${{ matrix.preset }}"
 
-      # apt resolves clazy from the KDE Neon repository added above (newer than
-      # Ubuntu's own package and built against LLVM 19), while the job compiles
-      # with Ubuntu's clang 18. The runner parses the compile database with
-      # clazy's own frontend and gates only the checks named in
-      # scripts/test-clazy.py, each proven by a fixture in autotests/clazy/.
+      # clazy uses its own Clang frontend to parse the compile database.
+      # Each gated check has a fixture built with production flags.
       - name: Install clazy
         if: matrix.preset == 'clang-debug'
         run: apt-install-retry clazy

@@ -6150,7 +6150,7 @@
   "environment": {
     "architecture": "x86_64",
     "attributes": {
-      "host": "ubuntu-24.04"
+      "host": "ubuntu-26.04"
     },
     "importRoots": [
       "<build-qml>",

@@ -111,9 +111,9 @@ Debug job in `.github/workflows/build.yml` for the CI tool setup.
 ## Deep QML lint and baseline review
 
 The syntax-only CI job uses the Qt tools packaged in Ubuntu 26.04. The
-build-aware check uses the Ubuntu 24.04/KDE Neon toolchain recorded in the
-reviewed baseline.
-The latter records raw JSON chunks, stderr, complete file coverage and process
+build-aware check uses the Ubuntu 26.04 container with KDE Neon's
+`release resolute` repository and the tool fingerprint in the reviewed
+baseline. Deep lint records raw JSON chunks, stderr, complete file coverage and process
 exit codes under the selected build directory. It checks each generated Latte
 `qmldir` against its declared plugin library and typeinfo file, and compares
 diagnostics with the reviewed baseline when fingerprints match.
@@ -138,7 +138,7 @@ from the Latte application host; its metadata and build artifacts are checked
 separately, and host behavior requires an application-level smoke/retest.
 
 For QML and dead-code cleanup, run deep lint against freshly built QML modules
-before committing. Use the baseline's Ubuntu 24.04/KDE Neon toolchain for the
+before committing. Use the baseline's Ubuntu 26.04/KDE Neon toolchain for the
 comparison. A syntax-only pass or a local run with a different fingerprint
 cannot validate the CI baseline. When CI fails, download the
 `qmllint-baseline-<preset>` artifact and check `qmllint-deep.log`,

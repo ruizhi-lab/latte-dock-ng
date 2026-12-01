@@ -40,14 +40,14 @@ if grep -Eq '(^|[[:space:]])--max-warnings([[:space:]]|$)' <<< "$help_output"; t
 fi
 
 # Disable every analyzer warning category, including built-in plugin
-# categories such as Quick.anchor-combinations. Parse the list from --help-all
-# so the script keeps working across Qt minor versions. If the parse ever
+# categories such as Quick.anchor-combinations. Qt 6.12 labels these options
+# <severity> instead of <level> in --help-all. If the parse ever
 # yields nothing, the gate still works (just noisier). Do not use "-D all": it
 # disables every plugin, including the core syntax verifier, silently
 # neutering the gate.
 while read -r category; do
     args+=("$category" disable)
-done < <(printf '%s\n' "$help_output" | awk '/^[[:space:]]+--[a-zA-Z.-]+ <level>/ {print $1}')
+done < <(printf '%s\n' "$help_output" | awk '/^[[:space:]]+--[[:alnum:].-]+[[:space:]]+<(level|severity)>/ {print $1}')
 
 # Collect tracked QML sources only (build trees and untracked files excluded).
 if [[ $# -gt 0 ]]; then

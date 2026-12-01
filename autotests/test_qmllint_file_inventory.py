@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that both QML lint gates share a narrow, tracked-source inventory."""
+"""Check QML lint inventory and syntax-gate option discovery."""
 
 from __future__ import annotations
 
@@ -67,6 +67,28 @@ def main() -> int:
         bash = shutil.which("bash")
         if bash is None:
             raise RuntimeError("cannot test missing-Git behavior: Bash is unavailable")
+
+        qmllint = root / "qmllint-qt6"
+        qmllint.write_text(
+            "#!/bin/bash\n"
+            'if [[ "$1" == "--help-all" ]]; then\n'
+            '    printf "  --unqualified <%s>  warning\\n" "$QMLLINT_FIXTURE_LABEL"\n'
+            '    printf "  --Quick.anchor-combinations <%s>  warning\\n" "$QMLLINT_FIXTURE_LABEL"\n'
+            "else\n"
+            '    printf "%s\\n" "$@"\n'
+            "fi\n",
+            encoding="utf-8",
+        )
+        qmllint.chmod(0o755)
+        for label in ("level", "severity"):
+            environment = dict(os.environ, PATH=f"{root}:{os.environ['PATH']}", QMLLINT_FIXTURE_LABEL=label)
+            syntax = subprocess.run(
+                [bash, str(ROOT / "scripts/qmllint.sh"), str(root / tracked[0])],
+                check=True, capture_output=True, text=True, env=environment,
+            )
+            for category in ("--unqualified", "--Quick.anchor-combinations"):
+                if f"{category}\ndisable\n" not in syntax.stdout:
+                    raise AssertionError(f"syntax gate ignored {category} <{label}>")
 
         no_git_environment = os.environ.copy()
         no_git_environment["PATH"] = ""

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Check the Build workflow's Qt repository and APT retry contracts."""
 
+import json
 import re
 import unittest
 from pathlib import Path
 
 
-WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/build.yml"
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOW = ROOT / ".github/workflows/build.yml"
 MIRRORS = ("archive.neon.kde.org", "origin.archive.neon.kde.org")
 
 
@@ -29,6 +31,15 @@ class QtRepositoryContracts(unittest.TestCase):
         self.assertIn("for attempt in 1 2 3; do", self.build)
         self.assertIn("apt-get update --error-on=any", self.build)
         self.assertRegex(self.build, r'if \[ -z "\$neon_host" \]; then\n[^\n]+::error::[^\n]+\n\s+exit 1')
+
+    def test_deep_gate_matches_reviewed_baseline_host(self):
+        baseline = json.loads((ROOT / "docs/qmllint-baseline.json").read_text(encoding="utf-8"))
+        host = baseline["environment"]["attributes"]["host"]
+        self.assertEqual(host, "ubuntu-26.04")
+        self.assertIn(f"runs-on: {host}", self.build)
+        self.assertIn("image: ubuntu:26.04", self.build)
+        self.assertIn('deb https://$1/release resolute main', self.build)
+        self.assertIn("./scripts/qmllint-deep.sh", self.build)
 
     def test_syntax_gate_uses_ubuntu_packages(self):
         self.assertIn("runs-on: ubuntu-26.04", self.syntax)
