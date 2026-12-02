@@ -745,6 +745,13 @@ QList<Plasma::Containment *> Storage::importLayoutFile(const Layout::GenericLayo
     auto newContainments = importContainmentsToCorona(layout->corona(), filePtr);
 #else
     auto newContainments = layout->corona()->importLayout(KConfigGroup(filePtr, QString()));
+    // Plasma's import result can include a legacy tray containment destroyed
+    // when its host applet restores. Only the Corona's current list can
+    // establish that an imported containment is still safe to inspect.
+    const auto liveContainments = layout->corona()->containments();
+    newContainments.removeIf([&liveContainments](auto *containment) {
+        return !liveContainments.contains(containment);
+    });
 #endif
 
     QList<Plasma::Containment *> importedViews;
