@@ -3821,8 +3821,7 @@ msgid "Get New Indicators..."
 msgstr ""
 
 #: shell/package/contents/controls/TypeSelection.qml:55
-#, fuzzy, kde-format
-#| msgid "New Dock"
+#, kde-format
 msgctxt "dock type"
 msgid "Dock"
 msgstr "Dok"

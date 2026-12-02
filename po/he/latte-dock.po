@@ -2877,7 +2877,7 @@ msgstr ""
 #: shell/package/contents/configuration/pages/BehaviorConfig.qml:47
 #, kde-format
 msgid "Type"
-msgstr ""
+msgstr "סוג"
 
 #: shell/package/contents/configuration/pages/BehaviorConfig.qml:65
 #, kde-format
