@@ -65,7 +65,6 @@ ContainmentItem {
 
     readonly property bool viewIsAvailable: latteView && latteView.visibility && latteView.effects
 
-    // Latte Dock NG intentionally supports only dock-style views.
     // KConfig enum values can be exposed as integer indexes or enum names.
     function dockStyleToIndex(styleValue) {
         return (styleValue === 1 || styleValue === "1" || styleValue === "Modern") ? 1 : 0;
@@ -347,6 +346,29 @@ ContainmentItem {
     readonly property alias layoutsContainerItem: layoutsContainer
 
     readonly property alias latteView: _interfaces.view
+
+    // Existing NG docks can match the historical Panel predicate by accident.
+    // Only participating views derive their type from the live settings.
+    readonly property int effectiveViewType: {
+        if (!plasmoid.configuration.panelBehaviorEnabled || !latteView || !latteView.visibility
+                || (screenEdgeMarginEnabled && floatingInternalGapIsForced)
+                || background.customShadowedRectangleIsEnabled) {
+            return LatteCore.types.DockView;
+        }
+
+        const fixedLength = plasmoid.configuration.minLength === plasmoid.configuration.maxLength;
+        const panelLayout = latteView.alignment === LatteCore.types.Justify || fixedLength;
+        return panelLayout && background.isGreaterThanItemThickness && parabolic.factor.maxZoom === 1
+                ? LatteCore.types.PanelView : LatteCore.types.DockView;
+    }
+
+    Binding {
+        target: root.latteView
+        property: "type"
+        value: root.effectiveViewType
+        when: root.viewIsAvailable && !root.inStartup
+        restoreMode: Binding.RestoreNone
+    }
     readonly property alias layoutsManager: _interfaces.layoutsManager
     readonly property alias shortcutsEngine: _interfaces.globalShortcuts
     readonly property alias themeExtended: _interfaces.themeExtended

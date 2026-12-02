@@ -309,6 +309,16 @@ Types::ViewType GenericLayout::latteViewType(uint containmentId) const
         }
     }
 
+    for (const auto containment : m_containments) {
+        if (containment->id() == containmentId) {
+            const auto config = containment->config();
+            const bool panelBehaviorEnabled =
+                config.group(QStringLiteral("General")).readEntry(QStringLiteral("panelBehaviorEnabled"), false);
+            const int savedType = config.readEntry(QStringLiteral("viewType"), static_cast<int>(Types::DockView));
+            return panelBehaviorEnabled && savedType == Types::PanelView ? Types::PanelView : Types::DockView;
+        }
+    }
+
     return Types::DockView;
 }
 
