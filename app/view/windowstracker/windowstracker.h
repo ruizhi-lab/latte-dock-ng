@@ -56,6 +56,7 @@ public Q_SLOTS:
     Q_INVOKABLE void switchToPreviousActivity();
     Q_INVOKABLE void switchToNextVirtualDesktop();
     Q_INVOKABLE void switchToPreviousVirtualDesktop();
+    Q_INVOKABLE void activateVirtualDesktop(const QString &id);
 
 Q_SIGNALS:
     void enabledChanged();

@@ -57,7 +57,9 @@ Item {
                 }
             }
 
-            return space;
+            // Reserve fractional fixed-item widths before allocating the
+            // integer task viewport, so a neighbor's last pixel stays clear.
+            return root.panelJustifyGroupsEnabled ? Math.ceil(space) : space;
         }
     }
 

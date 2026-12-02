@@ -33,6 +33,12 @@ Item{
     width: root.isHorizontal ? length : thickness
     height: root.isHorizontal ? thickness : length
 
+    readonly property bool isPanelPager: root.effectiveViewType === LatteCore.types.PanelView
+                                         && appletItem.pluginName === "org.kde.plasma.pager"
+    readonly property bool verticalPagerActive: verticalPager.item !== null
+    readonly property int horizontalPagerThickness: Math.min(proposedItemThickness,
+                                                              Math.max(18, Math.round(proposedItemThickness * 0.6)))
+
     readonly property real length: {
         if (appletItem.isScheduledForDestruction) {
             return 0;
@@ -40,6 +46,10 @@ Item{
 
         if (appletItem.isInternalViewSplitter) {
             return 0;
+        }
+
+        if (verticalPagerActive) {
+            return verticalPager.item.implicitHeight;
         }
 
         if ((isSeparator && appletItem.parabolic.isEnabled)
@@ -329,13 +339,21 @@ Item{
             }
 
             if (appletItem.externalAppletUsesFixedSlotSizing) {
-                // Text-based external applets (e.g. digital clock) whose
-                // natural width was captured get that exact width instead
-                // of a grid-cell multiple, so the slot hugs the content.
-                if (appletItem.externalAppletNaturalWidth > appletItem.metrics.iconSize) {
-                    return appletItem.externalAppletNaturalWidth;
+                const fixedLength = Math.max(appletItem.metrics.iconSize, appletItem.externalAppletNaturalWidth);
+                if (isPanelPager && root.isHorizontal) {
+                    // Pager derives its preferred length from its rendered
+                    // thickness. Keep native aspect ratios with smaller tiles.
+                    return Math.max(horizontalPagerThickness, appletMinimumLength, appletPreferredLength);
                 }
-                return appletItem.metrics.iconSize;
+                if (root.effectiveViewType === LatteCore.types.PanelView) {
+                    // Panel widgets such as Pager can paint at their native
+                    // minimum length, even when hosted in a fixed icon slot.
+                    // Read the hints along this panel's current layout axis.
+                    const minimum = Number.isFinite(appletMinimumLength) ? appletMinimumLength : 0;
+                    const preferred = Number.isFinite(appletPreferredLength) ? appletPreferredLength : 0;
+                    return Math.max(fixedLength, minimum, preferred);
+                }
+                return fixedLength;
             }
 
             if (applet && ( appletMaximumLength < appletItem.metrics.iconSize
@@ -685,7 +703,9 @@ Item{
                 return appliedEdgeMargin + (wrapper.zoomMarginScale * appletItem.metrics.marginsArea.tailThickness);
             }
 
-            return appliedEdgeMargin + (wrapper.zoomMarginScale * appletItem.metrics.margin.tailThickness);
+            const pagerInset = wrapper.isPanelPager && root.isHorizontal
+                    ? (wrapper.proposedItemThickness - wrapper.horizontalPagerThickness) / 2 : 0;
+            return appliedEdgeMargin + (wrapper.zoomMarginScale * appletItem.metrics.margin.tailThickness) + pagerInset;
         }
 
         readonly property int headThicknessMargin: {
@@ -709,6 +729,10 @@ Item{
                     return wrapper.layoutThickness;
                 }
 
+                if (wrapper.isPanelPager && root.isHorizontal) {
+                    return wrapper.horizontalPagerThickness;
+                }
+
                 var canfillthickness = (appletItem.canFillScreenEdge || appletItem.canFillThickness);
                 var wrapperContainerThickness =  canfillthickness ? appletItem.metrics.totals.thickness : wrapper.zoomScaleThickness * wrapper.proposedItemThickness;
                 return appletItem.canFillScreenEdge ? wrapperContainerThickness + appletItem.metrics.margin.screenEdge : wrapperContainerThickness;
@@ -720,7 +744,7 @@ Item{
             property: "_length"
             when: !visibilityManager.inRelocationHiding
             value: {
-                if (appletItem.isAutoFillApplet) {
+                if (appletItem.isAutoFillApplet || wrapper.verticalPagerActive) {
                     return wrapper.length;
                 }
 
@@ -872,11 +896,32 @@ Item{
         ]
     }
 
+    Loader {
+        id: verticalPager
+        anchors.fill: _wrapperContainer
+        z: 1001
+        active: wrapper.isPanelPager && root.isVertical
+        sourceComponent: VerticalDesktopSwitcher {
+            windowsTracker: latteView ? latteView.windowsTracker : null
+            buttonSize: wrapper.proposedItemThickness
+            editing: root.editMode
+        }
+    }
+
+    // Keep the native applet and its configuration available when the panel
+    // moves back to a horizontal edge. The vertical view owns input meanwhile.
+    Binding {
+        target: wrapper.applet
+        property: "visible"
+        value: false
+        when: wrapper.verticalPagerActive && wrapper.applet !== null
+    }
+
     //! EventsSink
     Loader {
         id: eventsSinkLoader
         anchors.fill: _wrapperContainer
-        active: !communicator.parabolicEffectIsSupported && !isSeparator && !isSpacer && !isHidden && !isInternalViewSplitter
+        active: !wrapper.verticalPagerActive && !communicator.parabolicEffectIsSupported && !isSeparator && !isSpacer && !isHidden && !isInternalViewSplitter
         //! The following can be added in case EventsSink creates slaginess with parabolic effect
         //!(appletItem.lockZoom || !appletItem.parabolic.isEnabled || !appletItem.parabolicEffectIsSupported)
 

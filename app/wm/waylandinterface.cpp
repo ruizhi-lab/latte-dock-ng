@@ -616,6 +616,17 @@ void WaylandInterface::switchToPreviousVirtualDesktop()
     }
 }
 
+void WaylandInterface::activateVirtualDesktop(const QString &id)
+{
+    if (!m_virtualDesktopManagement || !m_desktops.contains(id) || id == m_currentDesktop) {
+        return;
+    }
+
+    if (auto *desktop = m_virtualDesktopManagement->getVirtualDesktop(id)) {
+        desktop->requestActivate();
+    }
+}
+
 void WaylandInterface::setWindowOnActivities(const WindowId &wid, const QStringList &nextactivities)
 {
     auto winfo = requestInfo(wid);
