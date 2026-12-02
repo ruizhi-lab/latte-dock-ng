@@ -845,6 +845,21 @@ void ContainmentLayoutUnitTest::restoresAndSavesLegacyJustifyFromPersistedMap()
     QCOMPARE(configuration.value(QStringLiteral("appletOrder")).toString(), QStringLiteral("45;44;46;47"));
     QCOMPARE(configuration.value(QStringLiteral("splitterPosition")).toInt(), 2);
     QCOMPARE(configuration.value(QStringLiteral("splitterPosition2")).toInt(), 4);
+
+    if (grouped) {
+        manager.movePanelBoundary(0, 4);
+        QCOMPARE(start.childItems().count(), 2);
+        QVERIFY(main.childItems().isEmpty());
+        QCOMPARE(end.childItems().count(), 2);
+        QCOMPARE(configuration.value(QStringLiteral("splitterPosition")).toInt(), 3);
+
+        manager.movePanelBoundary(1, 4);
+        QCOMPARE(start.childItems().count(), 2);
+        QCOMPARE(main.childItems().count(), 2);
+        QVERIFY(end.childItems().isEmpty());
+        QCOMPARE(configuration.value(QStringLiteral("splitterPosition2")).toInt(), 6);
+        QCOMPARE(configuration.value(QStringLiteral("appletOrder")).toString(), QStringLiteral("45;44;46;47"));
+    }
 }
 
 void ContainmentLayoutUnitTest::retriesOnlyMissingRestoreContainers_data()

@@ -2519,6 +2519,30 @@ void LayoutManager::moveAppletsBasedOnJustifyAlignment()
     }
 }
 
+void LayoutManager::movePanelBoundary(int boundary, int appletsBefore)
+{
+    if (!m_rootItem || !m_rootItem->property("panelJustifyGroupsEnabled").toBool()
+        || (boundary != 0 && boundary != 1)) {
+        return;
+    }
+
+    const int count = static_cast<int>(m_appletOrder.size());
+    int first = qBound(0, m_splitterPosition > 0 ? m_splitterPosition - 1 : 0, count);
+    int second = qBound(first, m_splitterPosition2 >= 2 ? m_splitterPosition2 - 2 : count, count);
+    if (boundary == 0) {
+        first = qBound(0, appletsBefore, second);
+    } else {
+        second = qBound(first, appletsBefore, count);
+    }
+
+    // Store both boundaries before rebuilding the groups. The historical
+    // second position counts the first splitter as well as the applets.
+    writeConfigValue(QStringLiteral("splitterPosition"), first + 1);
+    writeConfigValue(QStringLiteral("splitterPosition2"), second + 2);
+    moveAppletsBasedOnJustifyAlignment();
+    save();
+}
+
 QList<int> LayoutManager::toIntList(const QString &serialized)
 {
     QList<int> list;

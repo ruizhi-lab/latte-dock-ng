@@ -81,6 +81,17 @@ ContainmentItem {
     readonly property bool singleRowLayoutEnabled: !panelJustifyGroupsEnabled
                                                   && presetOptionEnabled(plasmoid.configuration.singleRowLayout)
 
+    function movePanelBoundary(boundary, appletsBefore) {
+        if (!root.editMode || !root.panelJustifyGroupsEnabled) {
+            return;
+        }
+        layouter.appletsInParentChange = true;
+        fastLayoutManager.movePanelBoundary(boundary, appletsBefore);
+        layouter.appletsInParentChange = false;
+        root.updateIndexes();
+        layouter.updateSizeForAppletsInFill();
+    }
+
     onPanelJustifyGroupsEnabledChanged: {
         if (!root.inStartup && fastLayoutManager) {
             fastLayoutManager.moveAppletsBasedOnJustifyAlignment();
@@ -1551,6 +1562,109 @@ ContainmentItem {
                     }
                 } else {
                     rootWheelActivateTask(true);
+                }
+            }
+        }
+    }
+
+    Repeater {
+        id: panelBoundaries
+        readonly property rect panelRect: root.latteView ? root.latteView.localGeometry : Qt.rect(0, 0, 0, 0)
+        readonly property rect inputRect: root.latteView && root.latteView.effects ? root.latteView.effects.inputMask : panelRect
+        readonly property rect handleRect: inputRect.width > 0 && inputRect.height > 0 ? inputRect : panelRect
+        readonly property real axisStart: root.isHorizontal ? handleRect.x : handleRect.y
+        readonly property real axisEnd: axisStart + (root.isHorizontal ? handleRect.width : handleRect.height)
+        readonly property real separation: Math.min(22, Math.max(0, (axisEnd - axisStart) / 3))
+        readonly property bool reversed: root.isHorizontal && Qt.application.layoutDirection === Qt.RightToLeft
+
+        function clampAxis(position, leftInset, rightInset) {
+            return Math.max(axisStart + leftInset, Math.min(position, axisEnd - rightInset));
+        }
+
+        function between(preceding, following) {
+            if (root.isHorizontal) {
+                return layoutsContainer.x + (reversed
+                        ? (preceding.x + following.x + following.width) / 2
+                        : (preceding.x + preceding.width + following.x) / 2);
+            }
+            return layoutsContainer.y + (preceding.y + preceding.height + following.y) / 2;
+        }
+
+        readonly property real firstGap: between(layoutsContainer.startLayout, layoutsContainer.mainLayout)
+        readonly property real secondGap: between(layoutsContainer.mainLayout, layoutsContainer.endLayout)
+        readonly property real firstOnAxis: clampAxis(Math.min(firstGap, secondGap), 9, 9 + separation)
+        readonly property real secondOnAxis: clampAxis(Math.max(firstOnAxis + separation, firstGap, secondGap), 9 + separation, 9)
+
+        model: root.editMode && root.panelJustifyGroupsEnabled && !plasmoid.immutable ? 2 : 0
+
+        delegate: Rectangle {
+            id: panelBoundary
+            required property int index
+            readonly property rect handleRect: panelBoundaries.handleRect
+            readonly property bool firstOnAxis: (index === 0) !== panelBoundaries.reversed
+            readonly property real restingPosition: firstOnAxis ? panelBoundaries.firstOnAxis : panelBoundaries.secondOnAxis
+            readonly property real position: boundaryDrag.pressed ? boundaryDrag.previewPosition : restingPosition
+
+            // The scene can be larger than the compositor's input region.
+            // Keep both handles inside that region, above the edit click blocker.
+            z: boundaryDrag.pressed ? 20002 : 20001
+            color: palette.highlight
+            border.color: palette.highlightedText
+            radius: 3
+            opacity: boundaryDrag.containsMouse || boundaryDrag.pressed ? 1 : 0.85
+            width: root.isHorizontal ? 12 : handleRect.width * 0.7
+            height: root.isHorizontal ? handleRect.height * 0.7 : 12
+            x: root.isHorizontal ? position - width / 2 : handleRect.x + (handleRect.width - width) / 2
+            y: root.isHorizontal ? handleRect.y + (handleRect.height - height) / 2 : position - height / 2
+
+            SystemPalette { id: palette }
+
+            MouseArea {
+                id: boundaryDrag
+                anchors.fill: parent
+                anchors.margins: -3
+                hoverEnabled: true
+                preventStealing: true
+                cursorShape: root.isHorizontal ? Qt.SplitHCursor : Qt.SplitVCursor
+                property real pressPosition: 0
+                property real previewPosition: panelBoundary.restingPosition
+
+                function pointerAxis(mouse) {
+                    const point = mapToItem(root, mouse.x, mouse.y);
+                    return root.isHorizontal ? point.x : point.y;
+                }
+
+                onPressed: mouse => {
+                    pressPosition = pointerAxis(mouse);
+                    previewPosition = panelBoundary.restingPosition;
+                }
+
+                onPositionChanged: mouse => {
+                    if (pressed) {
+                        previewPosition = panelBoundaries.clampAxis(pointerAxis(mouse), 9, 9);
+                    }
+                }
+
+                onReleased: mouse => {
+                    if (Math.abs(pointerAxis(mouse) - pressPosition) < 6) {
+                        return;
+                    }
+
+                    const point = mapToItem(layoutsContainer, mouse.x, mouse.y);
+                    const reversed = root.isHorizontal && Qt.application.layoutDirection === Qt.RightToLeft;
+                    let before = 0;
+                    for (const group of [layoutsContainer.startLayout, layoutsContainer.mainLayout, layoutsContainer.endLayout]) {
+                        for (const item of group.children) {
+                            if (!item.backendAppletRef || item.isPlaceHolder || item.isScheduledForDestruction) {
+                                continue;
+                            }
+                            const center = item.mapToItem(layoutsContainer, item.width / 2, item.height / 2);
+                            if (root.isHorizontal ? (reversed ? center.x > point.x : center.x < point.x) : center.y < point.y) {
+                                ++before;
+                            }
+                        }
+                    }
+                    root.movePanelBoundary(panelBoundary.index, before);
                 }
             }
         }
