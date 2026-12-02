@@ -1263,6 +1263,9 @@ void LayoutManager::restore()
     }
 
     restoreOptions();
+    if (m_rootItem->property("panelJustifyGroupsEnabled").toBool()) {
+        moveAppletsBasedOnJustifyAlignment();
+    }
     save(); //will restore also a valid applets ids order
     cleanupOptions();
     initSaveConnections();
@@ -1424,7 +1427,9 @@ void LayoutManager::save()
     };
 
     collectLayoutAppletIds(m_startLayout, appletIds);
+    const int firstBoundary = static_cast<int>(appletIds.size()) + 1;
     collectLayoutAppletIds(m_mainLayout, appletIds);
+    const int secondBoundary = static_cast<int>(appletIds.size()) + 2;
     collectLayoutAppletIds(m_endLayout, appletIds);
 
     const QList<int> dedupedAppletIds = dedupeAppletIdsPreserveSplitters(appletIds);
@@ -1435,10 +1440,16 @@ void LayoutManager::save()
         appletIds = dedupedAppletIds;
     }
 
-    // Keep persisted splitter positions as the compatibility source of truth;
-    // deriving them from the single applet flow would overwrite old layout state.
-    setSplitterPosition(readConfigValue(QStringLiteral("splitterPosition"), -1).toInt());
-    setSplitterPosition2(readConfigValue(QStringLiteral("splitterPosition2"), -1).toInt());
+    if (m_rootItem && m_rootItem->property("panelJustifyGroupsEnabled").toBool()) {
+        setSplitterPosition(firstBoundary);
+        setSplitterPosition2(secondBoundary);
+        writeConfigValue(QStringLiteral("splitterPosition"), firstBoundary);
+        writeConfigValue(QStringLiteral("splitterPosition2"), secondBoundary);
+    } else {
+        // A single applet flow cannot reconstruct the last Panel boundaries.
+        setSplitterPosition(readConfigValue(QStringLiteral("splitterPosition"), -1).toInt());
+        setSplitterPosition2(readConfigValue(QStringLiteral("splitterPosition2"), -1).toInt());
+    }
 
     setAppletOrder(appletIds);
 
@@ -1823,7 +1834,7 @@ void LayoutManager::requestAppletsOrder(const QList<int> &order)
     }
 
     if (alignment == Latte::Types::Justify) {
-        joinLayoutsToMainLayout();
+        moveAppletsBasedOnJustifyAlignment();
         save();
     }
 }
@@ -1858,28 +1869,35 @@ void LayoutManager::insertAtCoordinates(QQuickItem *item, const int &x, const in
         return;
     }
 
-    bool result{false};
+    const QPointF dropPoint(x, y);
+    const bool grouped = m_rootItem->property("panelJustifyGroupsEnabled").toBool();
+    const QList<QQuickItem *> layouts = grouped
+        ? QList<QQuickItem *>{m_startLayout, m_endLayout, m_mainLayout}
+        : QList<QQuickItem *>{m_mainLayout};
 
-    QPointF mainPos = m_mainLayout->mapFromItem(m_rootItem, QPointF(x, y));
-    //! in javascript direct insertAtCoordinates was usedd ???
-    result = insertAtLayoutCoordinates(m_mainLayout, item, mainPos.x(), mainPos.y());
+    QQuickItem *nearestLayout = nullptr;
+    int nearestDistance = 0;
+    bool nearestTail = false;
+    for (auto *layout : layouts) {
+        const QPointF local = layout->mapFromItem(m_rootItem, dropPoint);
+        if (insertAtLayoutCoordinates(layout, item, local.x(), local.y())) {
+            return;
+        }
 
-    if (result) {
-        return;
+        const int tailDistance = distanceFromTail(layout, local);
+        const int headDistance = distanceFromHead(layout, local);
+        const int distance = qMin(tailDistance, headDistance);
+        if (!nearestLayout || distance < nearestDistance) {
+            nearestLayout = layout;
+            nearestDistance = distance;
+            nearestTail = tailDistance <= headDistance;
+        }
     }
 
-    //! item was not added because it does not hover any of the layouts and layout items
-    //! so the place that will be added is specified by the distance of the item from the layouts
-
-    QPointF mainrelpos = m_mainLayout->mapFromItem(m_rootItem, QPointF(x, y));
-
-    const int maintaildistance = distanceFromTail(m_mainLayout, mainrelpos);
-    const int mainheaddistance = distanceFromHead(m_mainLayout, mainrelpos);
-
-    if (maintaildistance <= mainheaddistance) {
-        insertAtLayoutTail(m_mainLayout, item);
+    if (nearestTail) {
+        insertAtLayoutTail(nearestLayout, item);
     } else {
-        insertAtLayoutHead(m_mainLayout, item);
+        insertAtLayoutHead(nearestLayout, item);
     }
 }
 
@@ -2472,6 +2490,33 @@ void LayoutManager::joinLayoutsToMainLayout()
 void LayoutManager::moveAppletsBasedOnJustifyAlignment()
 {
     joinLayoutsToMainLayout();
+
+    if (!m_rootItem || !m_startLayout || !m_mainLayout || !m_endLayout
+        || !m_rootItem->property("panelJustifyGroupsEnabled").toBool()) {
+        return;
+    }
+
+    const auto orderedItems = m_mainLayout->childItems();
+    QList<QQuickItem *> appletItems;
+    for (auto *item : orderedItems) {
+        if (!item->property("isParabolicEdgeSpacer").toBool() && item != m_dndSpacer) {
+            appletItems.append(item);
+        }
+    }
+
+    // Latte stored one-based positions counting the earlier splitter as an
+    // item. Convert both to applet counts before assigning layout parents.
+    const int count = static_cast<int>(appletItems.size());
+    const int first = readConfigValue(QStringLiteral("splitterPosition"), -1).toInt();
+    const int second = readConfigValue(QStringLiteral("splitterPosition2"), -1).toInt();
+    const int startCount = first > 0 ? qMin(first - 1, count) : 0;
+    const int endStart = second >= 2 ? qBound(startCount, second - 2, count) : count;
+    for (int index = 0; index < startCount; ++index) {
+        appletItems[index]->setParentItem(m_startLayout);
+    }
+    for (int index = endStart; index < count; ++index) {
+        appletItems[index]->setParentItem(m_endLayout);
+    }
 }
 
 QList<int> LayoutManager::toIntList(const QString &serialized)

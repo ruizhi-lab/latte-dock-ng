@@ -76,7 +76,18 @@ ContainmentItem {
         return value === -1 ? currentDockStyleIndex === 1 : value === 1;
     }
 
-    readonly property bool singleRowLayoutEnabled: presetOptionEnabled(plasmoid.configuration.singleRowLayout)
+    readonly property bool panelJustifyGroupsEnabled: effectiveViewType === LatteCore.types.PanelView
+                                                     && latteView && latteView.alignment === LatteCore.types.Justify
+    readonly property bool singleRowLayoutEnabled: !panelJustifyGroupsEnabled
+                                                  && presetOptionEnabled(plasmoid.configuration.singleRowLayout)
+
+    onPanelJustifyGroupsEnabledChanged: {
+        if (!root.inStartup && fastLayoutManager) {
+            fastLayoutManager.moveAppletsBasedOnJustifyAlignment();
+            root.updateIndexes();
+            layouter.updateSizeForAppletsInFill();
+        }
+    }
     readonly property bool roundedBackgroundEnabled: presetOptionEnabled(plasmoid.configuration.roundedBackground)
     readonly property bool adaptiveItemSpacingEnabled: presetOptionEnabled(plasmoid.configuration.adaptiveItemSpacing)
     readonly property bool automaticFloatingGapEnabled: presetOptionEnabled(plasmoid.configuration.automaticFloatingGap)
@@ -593,15 +604,7 @@ ContainmentItem {
 
             layouter.appletsInParentChange = true;
 
-            if (latteView.alignment === LatteCore.types.Justify) {
-                fastLayoutManager.joinLayoutsToMainLayout();
-                root.destroyInternalViewSplitters();
-                root.forceDestroyInternalSplittersNow();
-            } else {
-                fastLayoutManager.joinLayoutsToMainLayout();
-                root.destroyInternalViewSplitters();
-                root.forceDestroyInternalSplittersNow();
-            }
+            fastLayoutManager.moveAppletsBasedOnJustifyAlignment();
 
             layouter.appletsInParentChange = false;
 
@@ -630,10 +633,8 @@ ContainmentItem {
             root.destroyInternalViewSplitters();
             root.forceDestroyInternalSplittersNow();
             root.resetModernParabolicOffsets();
-        } else if (latteView.alignment === LatteCore.types.Justify) {
-            fastLayoutManager.joinLayoutsToMainLayout();
-            root.destroyInternalViewSplitters();
-            root.forceDestroyInternalSplittersNow();
+        } else if (root.panelJustifyGroupsEnabled) {
+            fastLayoutManager.moveAppletsBasedOnJustifyAlignment();
         } else {
             fastLayoutManager.joinLayoutsToMainLayout();
             root.destroyInternalViewSplitters();
@@ -1854,6 +1855,12 @@ ContainmentItem {
     //! It is used in order to slide-in the latteView on startup
     onInStartupChanged: {
         if (!inStartup) {
+            if (root.panelJustifyGroupsEnabled) {
+                fastLayoutManager.moveAppletsBasedOnJustifyAlignment();
+                root.updateIndexes();
+                layouter.updateSizeForAppletsInFill();
+            }
+
             if (latteView && latteView.positioner) {
                 latteView.positioner.startupFinished();
                 latteView.positioner.slideInDuringStartup();
