@@ -164,6 +164,7 @@ void Positioner::init()
     connect(m_view, &Latte::View::normalThicknessChanged, this, &Positioner::syncGeometry);
     connect(m_view, &Latte::View::alignmentChanged, this, &Positioner::syncGeometry);
     connect(m_view, &Latte::View::maxLengthChanged, this, &Positioner::syncGeometry);
+    connect(m_view, &Latte::View::typeChanged, this, &Positioner::syncGeometry);
     connect(m_corona->wm(), &WindowSystem::AbstractWindowInterface::plasmaPanelGeometriesChanged, this, &Positioner::syncGeometry);
 
     connect(m_view, &Latte::View::offsetChanged, this, [this]() {
@@ -205,6 +206,10 @@ void Positioner::init()
 
 void Positioner::initDelayedSignals()
 {
+    if (auto *visibility = m_view->visibility()) {
+        connect(visibility, &VisibilityManager::modeChanged, this, &Positioner::syncGeometry);
+        syncGeometry();
+    }
 }
 
 void Positioner::updateWaylandId()
@@ -616,6 +621,20 @@ void Positioner::immediateSyncGeometry()
         } else {
             m_view->effects()->setForceTopBorder(false);
             m_view->effects()->setForceBottomBorder(false);
+
+            if (!m_inStartup && m_view->type() == Types::PanelView && m_view->visibility()
+                && m_view->visibility()->mode() == Types::AlwaysVisible) {
+                // KWin stacks the native panel strut and Latte's exclusive
+                // zone. Align the visible Panel with that stack on its edge,
+                // or an overlapping native panel leaves empty reserved space.
+                const QRect available = verticalDockExternalPanelGeometry(availableScreenRect, m_corona->wm()->livePlasmaPanelGeometries());
+                const auto edge = effectiveLocationForView(m_view);
+                if (available.isValid() && edge == Plasma::Types::TopEdge) {
+                    availableScreenRect.setTop(available.top());
+                } else if (available.isValid() && edge == Plasma::Types::BottomEdge) {
+                    availableScreenRect.setBottom(available.bottom());
+                }
+            }
         }
 
         m_lastAvailableScreenRect = availableScreenRect;
@@ -627,7 +646,8 @@ void Positioner::immediateSyncGeometry()
         updateCanvasGeometry(availableScreenRect);
 
         const bool vertical = effectiveFormFactorForView(m_view) == Plasma::Types::Vertical;
-        const QRect strip = screenEdgePanelGeometry(m_view->screen()->geometry(), effectiveLocationForView(m_view), m_view->normalThickness());
+        const QRect strip = screenEdgePanelGeometry(vertical ? m_view->screen()->geometry() : availableScreenRect,
+                                                    effectiveLocationForView(m_view), m_view->normalThickness());
         setExternalPanelMargins(fullLengthJustify && !m_inStartup
                                 ? externalPanelContentMargins(m_view->screen()->geometry(), strip,
                                                               m_corona->wm()->livePlasmaPanelGeometries(), vertical)
@@ -781,12 +801,12 @@ void Positioner::updateCanvasGeometry(QRect availableScreenRect)
     switch (location) {
         case Plasma::Types::TopEdge:
             canvas.moveLeft(screenGeometry.x());
-            canvas.moveTop(screenGeometry.y());
+            canvas.moveTop(availableScreenRect.y());
             break;
 
         case Plasma::Types::BottomEdge:
             canvas.moveLeft(screenGeometry.x());
-            canvas.moveTop(screenGeometry.bottom() - thickness + 1);
+            canvas.moveTop(availableScreenRect.bottom() - thickness + 1);
             break;
 
         case Plasma::Types::RightEdge:
