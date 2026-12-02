@@ -82,6 +82,12 @@ Item {
 
             if (curApplet && curApplet.isAutoFillApplet && !curApplet.isHidden
                     && (curApplet.applet || curApplet.isInternalViewSplitter)) {
+                // Native panel tasks derive their preferred length from the
+                // assigned viewport. Leave them for the remaining-space pass.
+                if (curApplet.nativePanelTasks) {
+                    continue;
+                }
+
                 var minSize = curApplet.appletMinimumLength;
                 var prefSize = curApplet.appletPreferredLength;
                 var maxSize = curApplet.appletMaximumLength;

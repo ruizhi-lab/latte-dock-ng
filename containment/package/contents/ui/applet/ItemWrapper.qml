@@ -50,6 +50,13 @@ Item{
         if (appletItem.isAutoFillApplet) {
             var scrollableTasks = root.singleRowLayoutEnabled && appletItem.indexerIsSupported
                     && appletItem.applet && appletItem.applet.scrollingEnabled;
+            if (appletItem.nativePanelTasks) {
+                // The native task manager's preferred length can change with
+                // its viewport. Use Latte's allocated slot to avoid feeding
+                // that dependent hint back into the visible task area.
+                return Math.max(appletItem.metrics.iconSize, appletItem.maxAutoFillLength);
+            }
+
             if (appletItem.layouter.maxMetricsInHigherPriority && !scrollableTasks) {
                 return isInternalViewSplitter ? appletItem.maxAutoFillLength + 1 : appletItem.maxAutoFillLength;
             }

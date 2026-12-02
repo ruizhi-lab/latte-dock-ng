@@ -74,6 +74,10 @@ Item {
     property bool isAutoFillApplet:  isRequestingFill
     property bool isParabolicEdgeSpacer: false
 
+    readonly property bool nativePanelTasks: root.effectiveViewType === LatteCore.types.PanelView
+                                             && (pluginName === "org.kde.plasma.icontasks"
+                                                 || pluginName === "org.kde.plasma.taskmanager")
+
     property bool isRequestingFill: {
         if (!applet || !applet.Layout) {
             return false;
