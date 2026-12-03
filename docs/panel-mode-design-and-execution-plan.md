@@ -173,10 +173,10 @@ order and with both group boundaries before the first item.
   temporary executable could not exercise the full KWin and Plasma services.
   The logs showed unavailable KWin D-Bus and shortcut services, portal
   registration warnings and missing Plasma window management activation.
-- Interactive acceptance is still open for type switching and preset values,
-  cross-group and boundary drags, context menus and editor cleanup, creation
-  through the editor, the export dialog, vertical and mixed-scale screen
-  moves, and individual panel removal.
+- The user reported that the remaining interactive checks passed, including
+  moving both vertical views to the secondary output. Single-panel removal
+  needed a separate work-area measurement because the user did not see a
+  maximized window move.
 - The widget zoom action passed both 68-test Debug suites and the mixed-layout
   startup and clean-quit smoke run. To verify its interaction, open a widget's
   context menu while editing a Dock with hover zoom enabled, toggle Lock Widget
@@ -211,6 +211,14 @@ order and with both group boundaries before the first item.
   wide on DP-1 before the right-edge Always Visible Panel loaded, then 2209
   while it was present. Switching back to the empty layout recovered the
   original area exactly. This verifies release on layout unload.
+- For single-panel removal, the Plasma layout reported a larger area on
+  DP-3 as soon as the panel disappeared. The original KWin exclusive zone
+  stayed in place until the undo window expired and the view was destroyed.
+  In the A/B test, the old build still reported a KWin maximize width of
+  1221 logical pixels two seconds after removal. The fixed build expanded
+  from 1221 to about 1270.59 within the same interval. Invoking the Plasma
+  notification's Undo action restored the panel and the 1221-pixel width.
+  The revised Debug instance exited cleanly without a new coredump.
 - One later switch back to the mixed layout produced a SIGSEGV in the Qt
   6.11.3 QML garbage collector. The stack identifies the collection path but
   does not identify what triggered the invalid reference. Twelve subsequent
