@@ -125,6 +125,27 @@ bool Storage::isLatteContainment(const KConfigGroup &group) const
     return pluginId == QLatin1String(Latte::PluginId::kContainment);
 }
 
+bool Storage::enableImportedPanelBehavior(const KSharedConfigPtr &config) const
+{
+    KConfigGroup containments(config, QStringLiteral("Containments"));
+    for (const auto &id : containments.groupList()) {
+        KConfigGroup containment = containments.group(id);
+        if (!isLatteContainment(containment)
+            || containment.readEntry(QStringLiteral("viewType"), static_cast<int>(Types::DockView)) != static_cast<int>(Types::PanelView)) {
+            continue;
+        }
+
+        // A saved Panel type is an explicit historical choice on import.
+        // Leave existing layouts alone and honour an explicit NG setting.
+        KConfigGroup general = containment.group(QStringLiteral("General"));
+        if (!general.hasKey(QStringLiteral("panelBehaviorEnabled"))) {
+            general.writeEntry(QStringLiteral("panelBehaviorEnabled"), true);
+        }
+    }
+
+    return config->sync();
+}
+
 bool Storage::isSubContainment(const Plasma::Corona *corona, const Plasma::Applet *applet) const
 {
     if (!corona || !applet) {
@@ -806,10 +827,18 @@ Data::View Storage::newView(const Layout::GenericLayout *destinationLayout, cons
         QFile(templateTmpAbsolutePath).remove();
     }
 
-    QFile(templateFile).copy(templateTmpAbsolutePath);
+    if (!QFile(templateFile).copy(templateTmpAbsolutePath)) {
+        qCWarning(latteLayout) << "Could not copy view template for import:" << templateFile;
+        return Data::View();
+    }
 
     //! update ids to unique ones
     QString temp2File = newUniqueIdsFile(templateTmpAbsolutePath, destinationLayout);
+
+    if (temp2File.isEmpty() || !enableImportedPanelBehavior(KSharedConfig::openConfig(temp2File))) {
+        qCWarning(latteLayout) << "Could not prepare view template for import:" << templateFile;
+        return Data::View();
+    }
 
     //! update view containment data in case next data are provided
     if (nextViewData.state() != Data::View::IsInvalid) {

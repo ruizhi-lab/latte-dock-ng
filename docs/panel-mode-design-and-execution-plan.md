@@ -130,6 +130,11 @@ type additionally checks equal minimum and maximum lengths as the alternative
 to Justify, and follows the custom-background and startup checks in the
 containment.
 
+Explicit layout and view-template imports enable participation on the copy
+when an original Latte containment has a saved Panel type and no NG flag.
+This runs before the copied configuration is opened by the layout or imported
+into Plasma. An existing flag is preserved, including an explicit false value.
+
 Justify stores the first boundary as start count plus one and the second as
 start-plus-center count plus two. An absent first boundary defaults to zero
 start items. An absent second boundary defaults to the total item count.
@@ -188,3 +193,12 @@ order and with both group boundaries before the first item.
   edges. The manual fixtures also rendered 55% fixed-length panels in both
   orientations. The QML syntax gate and the QML smoke, source-contract and
   containment-layout tests passed after the fix. No new coredump was recorded.
+- A layout assembled from the original Default Panel template and the
+  original Empty Panel view from `ad49373cf` were imported through the
+  running Debug application's layout and view entry points. Both restored
+  as Panel and the empty view had zero applets.
+  Duplicating Default Panel gave the copy distinct top-level applet IDs and
+  preserved the nested tray configuration. Two control imports confirmed
+  that an explicit false flag and an unmarked saved Dock both remain Dock.
+  The source files' checksums were unchanged. GCC and Clang Debug each
+  passed all 68 tests after the import change.

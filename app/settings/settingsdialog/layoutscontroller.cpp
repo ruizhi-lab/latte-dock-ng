@@ -25,6 +25,7 @@
 #include "../../layouts/layoutfilelock.h"
 #include "../../layouts/layoutfilemove.h"
 #include "../../layouts/manager.h"
+#include "../../layouts/storage.h"
 #include "../../layouts/synchronizer.h"
 #include "../../templates/templatesmanager.h"
 
@@ -758,7 +759,10 @@ const Latte::Data::Layout Layouts::addLayoutForFile(QString file, QString layout
 
     if (newTempDirectory) {
         copied.id = uniqueTempDirectory() + QLatin1String("/") + layoutName + QStringLiteral(".layout.latte");
-        QFile(file).copy(copied.id);
+        if (!QFile(file).copy(copied.id)) {
+            qCWarning(latteSettings) << "Could not stage layout for import:" << file;
+            return {};
+        }
     } else {
         copied.id = file;
     }
@@ -767,6 +771,11 @@ const Latte::Data::Layout Layouts::addLayoutForFile(QString file, QString layout
 
     if (newFileInfo.exists() && !newFileInfo.isWritable()) {
         QFile(copied.id).setPermissions(QFileDevice::ReadUser | QFileDevice::WriteUser | QFileDevice::ReadGroup | QFileDevice::ReadOther);
+    }
+
+    if (!Latte::Layouts::Storage::self()->enableImportedPanelBehavior(KSharedConfig::openConfig(copied.id))) {
+        qCWarning(latteSettings) << "Could not prepare imported layout:" << copied.id;
+        return {};
     }
 
     CentralLayout *settings = new CentralLayout(this, copied.id);
