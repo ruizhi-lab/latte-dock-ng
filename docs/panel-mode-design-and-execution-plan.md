@@ -159,6 +159,15 @@ order and with both group boundaries before the first item.
 - The QML syntax gate passed. Deep lint resolved the build modules and
   generated diagnostics with local Qt 6.11.3. The comparison could not use the
   reviewed Ubuntu/KDE Neon baseline because the tool fingerprints differed.
+  The Ubuntu/KDE Neon Qt 6.12 reports for GCC Debug, GCC Release, and Clang
+  Release from CI run 47150640267 agreed on all 246 files and diagnostics.
+  Review added the warning-free vertical desktop switcher to the inventory
+  and accounted for 58 additional warnings and three removed warnings,
+  including dynamic View properties, configuration keys, and applet
+  component context. All three captured reports compare cleanly with
+  the reviewed baseline. The same run's Clang Debug job found a Qt
+  container detach in imported-panel handling, addressed by keeping the
+  group list const for iteration.
 - An offscreen Qt Quick check instantiated the canvas overlay and exercised
   horizontal and vertical ruler geometry, clipping on the canvas, changes in
   screen-relative origin and visibility after changing back to Dock.

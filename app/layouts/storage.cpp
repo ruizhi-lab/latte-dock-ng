@@ -128,7 +128,7 @@ bool Storage::isLatteContainment(const KConfigGroup &group) const
 bool Storage::enableImportedPanelBehavior(const KSharedConfigPtr &config) const
 {
     KConfigGroup containments(config, QStringLiteral("Containments"));
-    for (const auto &id : containments.groupList()) {
+    for (const auto ids = containments.groupList(); const auto &id : ids) {
         KConfigGroup containment = containments.group(id);
         if (!isLatteContainment(containment)
             || containment.readEntry(QStringLiteral("viewType"), static_cast<int>(Types::DockView)) != static_cast<int>(Types::PanelView)) {
