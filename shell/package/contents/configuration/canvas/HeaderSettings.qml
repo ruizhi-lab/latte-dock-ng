@@ -38,6 +38,7 @@ Item {
         } else if (_plasmoid.location === PlasmaCore.Types.RightEdge) {
             return -90;
         }
+        return 0;
     }
 
     x: {
@@ -54,6 +55,7 @@ Item {
         } else if (_plasmoid.location === PlasmaCore.Types.RightEdge) {
             return headMargin - width/2 + height/2;
         }
+        return 0;
     }
 
     y: {
@@ -70,6 +72,7 @@ Item {
         } else if (_plasmoid.location === PlasmaCore.Types.TopEdge) {
             return parent.height - stickOnTopBtn.height - headMargin;
         }
+        return 0;
     }
 
     SettingsControls.Button{

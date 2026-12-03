@@ -459,6 +459,25 @@ void ContextMenuLayerQuickItem::addAppletActions(QMenu *desktopMenu, Plasma::App
                 dispatcher.setObject(layoutMgr.data());
                 dispatcher.setOption(appletId, QStringLiteral("userBlocksColorizing"), checked);
             });
+
+            if (m_latteView->containment()->isUserConfiguring() && applet->containment() == m_latteView->containment()) {
+                const auto *dispatcher = m_latteView->extendedInterface()->layoutManagerDispatcher();
+                QAction *lockZoomAction = desktopMenu->addAction(i18nc("@action:inmenu keep this widget at its base size on hover", "Lock Widget Zoom"));
+                lockZoomAction->setIcon(QIcon::fromTheme(QStringLiteral("object-locked")));
+                lockZoomAction->setCheckable(true);
+                lockZoomAction->setChecked(dispatcher->lockedZoomApplets().contains(appletId));
+
+                // A menu can outlive edit mode or a move to another view.
+                // Only update the same containment's live widget and manager.
+                connect(lockZoomAction, &QAction::triggered, this, [this, layoutMgr, widget = QPointer<Plasma::Applet>(applet), appletId](bool checked) {
+                    if (!widget || !m_latteView || !m_latteView->containment() || widget->containment() != m_latteView->containment() || !m_latteView->containment()->isUserConfiguring() ||
+                        !m_latteView->extendedInterface() || m_latteView->extendedInterface()->layoutManager() != layoutMgr) {
+                        return;
+                    }
+
+                    m_latteView->extendedInterface()->layoutManagerDispatcher()->setOption(appletId, QStringLiteral("lockZoom"), checked);
+                });
+            }
         }
     }
 

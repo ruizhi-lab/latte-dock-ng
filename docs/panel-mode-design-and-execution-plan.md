@@ -98,3 +98,93 @@ separate evidence for which interactions existed and why they changed.
    clears, applet settings and group boundaries persist, and ordinary task
    input resumes. List each historical control audited with the source commit,
    the resulting NG interaction and its verified behavior.
+
+## Implementation audit
+
+The Type selector in Behavior applies the following historical assignments.
+The checked button follows the resolved type. Manual settings and restored
+layouts do not invoke either preset.
+
+| Historical assignment | Dock | Panel | NG implementation |
+| --- | --- | --- | --- |
+| Visibility mode | Dodge Active | Always Visible | Existing View visibility mode |
+| Alignment | Center | Justify | Same setting |
+| `useThemePanel`, `panelSize` | true, 5 | true, 100 | Same settings. Background thickness contributes to effective type. |
+| `panelShadows` | Keep current | true | Same setting |
+| `appletShadowsEnabled`, `zoomLevel` | true, 16 | false, 0 | Same settings. Effective maximum zoom contributes to type. |
+| `titleTooltips` | Keep current | false | Same setting |
+| `dragActiveWindowEnabled`, `autoSizeEnabled` | false, true | true, false | Same settings |
+| `scrollAction` | None | Keep current | Same setting |
+| `solidBackgroundForMaximized` | false | Keep current | Same setting |
+| `backgroundOnlyOnMaximized`, `disablePanelShadowForMaximized` | false, false | false, false | Same settings |
+| `plasmaBackgroundForPopups` | false | true | Same setting |
+| `floatingInternalGapIsForced` | true | false | Same setting. An enabled edge margin and a forced internal gap resolve to Dock. |
+| `backgroundRadius`, `backgroundShadowSize` | Keep current | -1, -1 | Same settings. Panel also clears the NG rounded-background preset and enables all corners to use the themed background. |
+| `solidPanel`, `colorizeTransparentPanels` | false, false | false, false | These historical switches have no NG configuration entries. |
+| Latte Tasks launcher bounce, attention and grouped-window animations | enabled | disabled | Update the existing task applets' configuration. |
+
+Views participate through `panelBehaviorEnabled`. A receiving layout uses that
+flag independently of the saved numeric type, so a participating view can
+reload as Dock and become Panel when its settings qualify again. Effective
+type additionally checks equal minimum and maximum lengths as the alternative
+to Justify, and follows the custom-background and startup checks in the
+containment.
+
+Justify stores the first boundary as start count plus one and the second as
+start-plus-center count plus two. An absent first boundary defaults to zero
+start items. An absent second boundary defaults to the total item count.
+Restoration clamps both counts and permits equal counts for an empty center.
+The Default Panel template uses the Plasma 6 application launcher, pager,
+Icons-only Task Manager, margins separator, system tray with its private
+containment, digital clock and Show Desktop. Empty Panel starts with no applet
+order and with both group boundaries before the first item.
+
+| Historical control audited | Current interaction |
+| --- | --- |
+| Type selector removed in `a877f7cae` | Behavior → Type edits the selected view. Appearance retains its separate Classic and Modern Dock Style presets. |
+| Canvas edge controls and ruler in `a877f7cae`; ruler removal in `41c9375d3` | The vertical edge controls remain in the canvas. The Panel ruler follows the resolved view bounds in canvas coordinates. The canvas passes pointer input to the containment, so length continues to be adjustable in Appearance. The historical ruler's wheel adjustment is omitted. |
+| Splitter creation, drop and restore removed in `713ed676f`, `f2cfde99e` and `e6dda4189` | Panel Justify handles preview a boundary move while pressed and commit it on release. They are removed when editing ends. Widget reordering uses the current applet drag path. |
+| Configure Applets pencil and overlay removed in `ad8525c8d` | The current applet context menu handles Configure, Remove and Use Icon Theme Colors. While editing, it also exposes Lock Widget Zoom for applets in the edited containment. The action reads the layout manager's saved lock state and writes only the clicked applet's setting. The existing editor handles applet drag. These actions cover the old overlay's controls through the existing menu and drag paths. |
+
+## Verification evidence
+
+- GCC and Clang Debug presets built with `-j8` and produced no compiler
+  diagnostics. Both full suites passed all 68 tests with local Unix sockets
+  available, including the handbook document test.
+- The QML syntax gate passed. Deep lint resolved the build modules and
+  generated diagnostics with local Qt 6.11.3. The comparison could not use the
+  reviewed Ubuntu/KDE Neon baseline because the tool fingerprints differed.
+- An offscreen Qt Quick check instantiated the canvas overlay and exercised
+  horizontal and vertical ruler geometry, clipping on the canvas, changes in
+  screen-relative origin and visibility after changing back to Dock.
+- The Plasma Wayland Debug smoke run used a graphical session-bound user unit
+  with a temporary install, configuration and D-Bus session. A mixed layout
+  assembled from Default Dock, Default Panel and Empty Panel initialized all
+  three top-level views. The Default Panel restored seven top-level applets
+  and its nested tray. Plasma migrated the tray's saved subcontainment into
+  the tray applet's own configuration. After restart, the Default Panel kept
+  its applet order and Empty Panel still contained zero applets. Both runs reached the
+  clean teardown markers and produced no new coredump entry. The private bus and
+  temporary executable could not exercise the full KWin and Plasma services.
+  The logs showed unavailable KWin D-Bus and shortcut services, portal
+  registration warnings and missing Plasma window management activation.
+- Interactive acceptance is still open for type switching and preset values,
+  cross-group and boundary drags, context menus and editor cleanup, creation
+  through the editor, export/import and copy, vertical and mixed-scale screen
+  moves, and work-area changes on removal.
+- The widget zoom action passed both 68-test Debug suites and the mixed-layout
+  startup and clean-quit smoke run. To verify its interaction, open a widget's
+  context menu while editing a Dock with hover zoom enabled, toggle Lock Widget
+  Zoom, close the editor and compare the widget with its neighbours on hover.
+  Reopen the editor after restarting to check the saved checkbox, and use a
+  neighbouring Panel to confirm that the action targets only the clicked widget.
+- A user Debug retest on the real Plasma Wayland session used horizontal and
+  vertical Dock, Justify, fixed-length and empty views. The user reported no
+  visible issues in their manual pass. The screenshot check and saved layout
+  exposed a separate startup issue: an older binding in
+  `BindingsExternal.qml` wrote Dock to the same View type as the effective-type
+  binding. With the older writer removed, both empty views kept Panel type
+  after startup, had empty applet orders, and rendered at the top and right
+  edges. The manual fixtures also rendered 55% fixed-length panels in both
+  orientations. The QML syntax gate and the QML smoke, source-contract and
+  containment-layout tests passed after the fix. No new coredump was recorded.
