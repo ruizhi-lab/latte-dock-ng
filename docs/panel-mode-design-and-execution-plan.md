@@ -175,8 +175,8 @@ order and with both group boundaries before the first item.
   registration warnings and missing Plasma window management activation.
 - Interactive acceptance is still open for type switching and preset values,
   cross-group and boundary drags, context menus and editor cleanup, creation
-  through the editor, export/import and copy, vertical and mixed-scale screen
-  moves, and work-area changes on removal.
+  through the editor, the export dialog, vertical and mixed-scale screen
+  moves, and individual panel removal.
 - The widget zoom action passed both 68-test Debug suites and the mixed-layout
   startup and clean-quit smoke run. To verify its interaction, open a widget's
   context menu while editing a Dock with hover zoom enabled, toggle Lock Widget
@@ -202,3 +202,19 @@ order and with both group boundaries before the first item.
   that an explicit false flag and an unmarked saved Dock both remain Dock.
   The source files' checksums were unchanged. GCC and Clang Debug each
   passed all 68 tests after the import change.
+- The backup serializer used by the Views dialog exported Default Panel and
+  Empty Panel from a saved layout. Reimporting both files into the running Debug
+  application preserved the populated panel's seven applets, their order, both
+  Justify boundaries and the nested tray plugins. The imported Empty Panel had
+  no applets. The export file dialog itself was outside this check.
+- KWin reported a maximization area of approximately 2258.82 logical pixels
+  wide on DP-1 before the right-edge Always Visible Panel loaded, then 2209
+  while it was present. Switching back to the empty layout recovered the
+  original area exactly. This verifies release on layout unload.
+- One later switch back to the mixed layout produced a SIGSEGV in the Qt
+  6.11.3 QML garbage collector. The stack identifies the collection path but
+  does not identify what triggered the invalid reference. Twelve subsequent
+  layout switches with the regular Debug environment did not reproduce it,
+  and that run quit cleanly. The aggressive Qt GC diagnostic did not reach
+  a responsive startup and could not exercise layout switching. The regular
+  Debug instance was restored without that environment override.
