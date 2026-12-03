@@ -91,6 +91,19 @@
 
 namespace {
 
+bool viewGeometryBelongsToScreen(const Latte::View *view, const QScreen *screen)
+{
+    if (!view || !view->positioner() || view->positioner()->screenToFollow() != screen) {
+        return false;
+    }
+
+    // Wayland can update the window's output before its coordinates settle.
+    // A stale right or bottom edge from the previous output can invert the
+    // destination work area, so only use geometry placed on the chosen output.
+    const QRect geometry = view->geometry();
+    return !geometry.isEmpty() && screen->geometry().contains(geometry.center());
+}
+
 //! libplasma 6.8 hosts the system tray items in a containment nested inside
 //! the tray applet instead of in a separate corona containment.
 void appendLoadedAppletIds(const Plasma::Containment *containment, QStringList &ids)
@@ -920,7 +933,7 @@ QRegion Corona::availableScreenRegionWithCriteria(int id,
     for (const auto *view : std::as_const(views)) {
         bool inDesktopOffScreenStartup = desktopUse && view && view->positioner() && view->positioner()->isOffScreen();
 
-        if (view && view->containment() && view->screen() == screen && !inDesktopOffScreenStartup
+        if (viewGeometryBelongsToScreen(view, screen) && view->containment() && !inDesktopOffScreenStartup
             && ((allEdges || !ignoreEdges.contains(view->location()))
                 && (view->visibility() && !ignoreModes.contains(view->visibility()->mode())))) {
             int realThickness = view->normalThickness();
@@ -1102,7 +1115,7 @@ QRect Corona::availableScreenRectWithCriteria(int id,
     for (const auto *view : std::as_const(views)) {
         bool inDesktopOffScreenStartup = desktopUse && view && view->positioner() && view->positioner()->isOffScreen();
 
-        if (view && view->containment() && view->screen() == screen && !inDesktopOffScreenStartup
+        if (viewGeometryBelongsToScreen(view, screen) && view->containment() && !inDesktopOffScreenStartup
             && ((allEdges || !ignoreEdges.contains(view->location()))
                 && (view->visibility() && !ignoreModes.contains(view->visibility()->mode())))) {
 

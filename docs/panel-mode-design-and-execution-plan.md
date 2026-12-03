@@ -219,6 +219,13 @@ order and with both group boundaries before the first item.
   from 1221 to about 1270.59 within the same interval. Invoking the Plasma
   notification's Undo action restored the panel and the 1221-pixel width.
   The revised Debug instance exited cleanly without a new coredump.
+- A screen relocation probe used the same Positioner entry point as the
+  editor and moved a right-edge Panel eight times between DP-1 and DP-3.
+  The old build published a rectangle with a negative width on each move
+  from DP-1 to DP-3. The fixed build waits for geometry located on the
+  Positioner's selected output before using it to compute either work-area
+  shape. All eight moves finished without invalid rectangles. Both build
+  variants exited cleanly and the fixed build passed both 68-test suites.
 - One later switch back to the mixed layout produced a SIGSEGV in the Qt
   6.11.3 QML garbage collector. The stack identifies the collection path but
   does not identify what triggered the invalid reference. Twelve subsequent
