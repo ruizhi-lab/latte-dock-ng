@@ -4588,10 +4588,8 @@ void SourceContractTest::taskMouseAreaUsesAuthoritativeEditModeState()
     QFile containmentMain(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/main.qml"));
     QVERIFY(containmentMain.open(QFile::ReadOnly));
     const QString containmentSource = QString::fromUtf8(containmentMain.readAll());
-    QVERIFY(containmentSource.contains(QStringLiteral("property bool editMode: plasmoid.userConfiguring")));
-    QVERIFY(containmentSource.contains(QStringLiteral("id: editModePoller")));
-    QVERIFY(containmentSource.contains(QStringLiteral("interval: 200")));
-    QVERIFY(containmentSource.contains(QStringLiteral("if (!plasmoid.userConfiguring)")));
+    QVERIFY(containmentSource.contains(QStringLiteral(
+        "readonly property bool editMode: root.latteView ? root.latteView.inEditMode : plasmoid.userConfiguring")));
     QVERIFY(containmentSource.contains(QStringLiteral("item.applet.containmentEditing = editMode")));
 }
 

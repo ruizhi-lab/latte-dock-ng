@@ -226,6 +226,12 @@ order and with both group boundaries before the first item.
   Positioner's selected output before using it to compute either work-area
   shape. All eight moves finished without invalid rectangles. Both build
   variants exited cleanly and the fixed build passed both 68-test suites.
+- The containment now follows the View's edit-state notification instead
+  of polling the plasmoid wrapper and overwriting its binding on exit.
+  A live editor probe opened and closed a vertical Justify Panel three
+  times through the normal actions. After bindings settled, the two
+  handles were present on every entry and absent on every exit. The
+  Debug instance exited cleanly without a new coredump.
 - One later switch back to the mixed layout produced a SIGSEGV in the Qt
   6.11.3 QML garbage collector. The stack identifies the collection path but
   does not identify what triggered the invalid reference. Twelve subsequent

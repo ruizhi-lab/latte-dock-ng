@@ -156,21 +156,11 @@ ContainmentItem {
     property bool disablePanelShadowMaximized: plasmoid.configuration.disablePanelShadowForMaximized && LatteCore.WindowSystem.compositingActive
     property bool drawShadowsExternal: false
 
-    // plasmoid.userConfiguring (C++ property) does not reliably notify QML
-    // bindings. Keep the binding for initial value and entry detection;
-    // the timer catches the exit transition if binding notification fails.
-    property bool editMode: plasmoid.userConfiguring
-    Timer {
-        id: editModePoller
-        interval: 200
-        repeat: true
-        running: editMode
-        onTriggered: {
-            if (!plasmoid.userConfiguring) {
-                editMode = false;
-            }
-        }
-    }
+    // View forwards the containment's C++ notification. The plasmoid
+    // wrapper may miss an exit, and writing false from a poll breaks re-entry.
+    // qmllint disable missing-property
+    readonly property bool editMode: root.latteView ? root.latteView.inEditMode : plasmoid.userConfiguring
+    // qmllint enable missing-property
     property bool windowIsTouching: latteView && latteView.windowsTracker
                                     && (latteView.windowsTracker.currentScreen.activeWindowTouching
                                         || latteView.windowsTracker.currentScreen.activeWindowTouchingEdge
@@ -523,11 +513,13 @@ ContainmentItem {
             }
         }
 
-        //Block Hiding events
-        if (editMode) {
-            latteView.visibility.addBlockHidingEvent("main[qml]::inEditMode()");
-        } else {
-            latteView.visibility.removeBlockHidingEvent("main[qml]::inEditMode()");
+        // The view may disappear before the containment finishes unloading.
+        if (latteView && latteView.visibility) {
+            if (editMode) {
+                latteView.visibility.addBlockHidingEvent("main[qml]::inEditMode()");
+            } else {
+                latteView.visibility.removeBlockHidingEvent("main[qml]::inEditMode()");
+            }
         }
     }
 
@@ -1575,7 +1567,7 @@ ContainmentItem {
         readonly property real axisStart: root.isHorizontal ? handleRect.x : handleRect.y
         readonly property real axisEnd: axisStart + (root.isHorizontal ? handleRect.width : handleRect.height)
         readonly property real separation: Math.min(22, Math.max(0, (axisEnd - axisStart) / 3))
-        readonly property bool reversed: root.isHorizontal && Qt.application.layoutDirection === Qt.RightToLeft
+        readonly property bool reversed: root.LayoutMirroring.enabled
 
         function clampAxis(position, leftInset, rightInset) {
             return Math.max(axisStart + leftInset, Math.min(position, axisEnd - rightInset));
@@ -1608,8 +1600,8 @@ ContainmentItem {
             // The scene can be larger than the compositor's input region.
             // Keep both handles inside that region, above the edit click blocker.
             z: boundaryDrag.pressed ? 20002 : 20001
-            color: palette.highlight
-            border.color: palette.highlightedText
+            color: handlePalette.highlight
+            border.color: handlePalette.highlightedText
             radius: 3
             opacity: boundaryDrag.containsMouse || boundaryDrag.pressed ? 1 : 0.85
             width: root.isHorizontal ? 12 : handleRect.width * 0.7
@@ -1617,7 +1609,7 @@ ContainmentItem {
             x: root.isHorizontal ? position - width / 2 : handleRect.x + (handleRect.width - width) / 2
             y: root.isHorizontal ? handleRect.y + (handleRect.height - height) / 2 : position - height / 2
 
-            SystemPalette { id: palette }
+            SystemPalette { id: handlePalette }
 
             MouseArea {
                 id: boundaryDrag
@@ -1651,7 +1643,7 @@ ContainmentItem {
                     }
 
                     const point = mapToItem(layoutsContainer, mouse.x, mouse.y);
-                    const reversed = root.isHorizontal && Qt.application.layoutDirection === Qt.RightToLeft;
+                    const reversed = panelBoundaries.reversed;
                     let before = 0;
                     for (const group of [layoutsContainer.startLayout, layoutsContainer.mainLayout, layoutsContainer.endLayout]) {
                         for (const item of group.children) {
