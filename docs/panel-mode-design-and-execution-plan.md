@@ -216,6 +216,16 @@ order and with both group boundaries before the first item.
   application preserved the populated panel's seven applets, their order, both
   Justify boundaries and the nested tray plugins. The imported Empty Panel had
   no applets. The export file dialog itself was outside this check.
+- The running Debug application also created Default Panel and Empty
+  Panel by name through the same template lookup and creation path used
+  by the editor. Switching away and back retained distinct containment
+  IDs and edges, the Default Dock's original applet, the Default Panel's
+  seven applets, both Justify boundaries and the nested tray, and the
+  Empty Panel's empty order. The export-as-template serializer and
+  reimport produced the same result. A view that currently resolved to
+  Dock also retained its Panel participation flag, manually configured
+  zoom 12 and background size 87 through template export and reimport.
+  These checks did not add a coredump.
 - KWin reported a maximization area of approximately 2258.82 logical pixels
   wide on DP-1 before the right-edge Always Visible Panel loaded, then 2209
   while it was present. Switching back to the empty layout recovered the
