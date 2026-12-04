@@ -23,6 +23,7 @@
 #include "../../layouts/importer.h"
 #include "../../layouts/manager.h"
 #include "../../layouts/storage.h"
+#include "../../layouts/widgetcompatibility.h"
 #include "../../templates/templatesmanager.h"
 #include "../../tools/commontools.h"
 
@@ -557,19 +558,35 @@ void TabLayouts::importLayout()
 
     connect(importFileDialog, &QFileDialog::finished, importFileDialog, &QFileDialog::deleteLater);
 
-    connect(importFileDialog, &QFileDialog::fileSelected, this, [this](const QString & file) {
+    connect(importFileDialog, &QFileDialog::fileSelected, this, [this](const QString &file) {
         Latte::Layouts::Importer::LatteFileVersion version = Latte::Layouts::Importer::fileVersion(file);
         qCDebug(latteSettings) << "VERSION :::: " << version;
 
         if (version == Latte::Layouts::Importer::LayoutVersion2) {
             Latte::Data::Layout importedlayout = m_layoutsController->addLayoutForFile(file);
-            showInlineMessage(i18nc("settings:layout imported successfully", "Layout <b>%1</b> imported successfully...", importedlayout.name),
-                              KMessageWidget::Positive);
+            const auto issues = Latte::Layouts::widgetCompatibilityIssues(file, Latte::Layouts::availableAppletPluginIds());
+
+            if (issues.isEmpty()) {
+                showInlineMessage(i18nc("settings:layout imported successfully", "Layout <b>%1</b> imported successfully...", importedlayout.name), KMessageWidget::Positive);
+            } else {
+                QStringList descriptions;
+                for (const auto &issue : issues) {
+                    if (issue.replacementId.isEmpty()) {
+                        descriptions << i18nc("settings:missing widget", "%1 in %2", issue.pluginId, issue.viewName);
+                    } else {
+                        descriptions << i18nc("settings:missing widget replacement", "%1 in %2 (replacement: %3)", issue.pluginId, issue.viewName, issue.replacementId);
+                    }
+                }
+
+                showInlineMessage(i18nc("settings:layout imported with missing widgets",
+                                        "Layout <b>%1</b> imported. Missing widgets:<br>%2<br>Install compatible packages and reload to restore them.",
+                                        importedlayout.name,
+                                        descriptions.join(QStringLiteral("<br>"))),
+                                  KMessageWidget::Warning);
+            }
         } else if (version == Latte::Layouts::Importer::ConfigVersion1) {
             if (!m_layoutsController->importLayoutsFromV1ConfigFile(file)) {
-                showInlineMessage(i18nc("settings:deprecated layouts import failed", "Import layouts from deprecated version <b>failed</b>..."),
-                                  KMessageWidget::Error,
-                                  true);
+                showInlineMessage(i18nc("settings:deprecated layouts import failed", "Import layouts from deprecated version <b>failed</b>..."), KMessageWidget::Error, true);
             }
         }
     });

@@ -977,6 +977,15 @@ add_executable(blockhidingeventstest EXCLUDE_FROM_ALL blockhidingeventstest.cpp)
 target_link_libraries(blockhidingeventstest Qt6::Core Qt6::Test)
 latte_add_test(blockhidingeventstest)
 
+add_executable(widgetcompatibilitytest EXCLUDE_FROM_ALL
+    widgetcompatibilitytest.cpp
+    ../app/layouts/widgetcompatibility.cpp
+)
+target_compile_definitions(widgetcompatibilitytest PRIVATE LATTE_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+target_include_directories(widgetcompatibilitytest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../app)
+target_link_libraries(widgetcompatibilitytest Qt6::Core Qt6::Test KF6::ConfigCore Plasma::Plasma)
+latte_add_offscreen_test(widgetcompatibilitytest)
+
 set(storagelogictest_SRCS
     storagelogictest.cpp
     ../app/layouts/layoutfilelock.cpp
@@ -1034,6 +1043,7 @@ set(importerlogictest_SRCS
     ../app/tools/commontools.cpp
 )
 add_executable(importerlogictest EXCLUDE_FROM_ALL ${importerlogictest_SRCS})
+target_compile_definitions(importerlogictest PRIVATE LATTE_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 target_include_directories(importerlogictest PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../app/layouts
     ${CMAKE_CURRENT_SOURCE_DIR}/../app/tools

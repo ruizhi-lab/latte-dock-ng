@@ -73,6 +73,8 @@ private Q_SLOTS:
     void emptyNameProducesEmptyPath();
     void uniqueLayoutNameUsesAvailableFileSuffix();
     void uniqueLayoutNameStripsExistingNumericSuffix();
+    void legacyTemplatesPreserveViewsGroupsAndTray();
+    void originalLegacyFixturesKeepUnsupportedWidgetData();
 };
 
 void ImporterLogicTest::nameStripsPathAndExtension()
@@ -170,6 +172,58 @@ void ImporterLogicTest::uniqueLayoutNameStripsExistingNumericSuffix()
 
     QCOMPARE(name, QStringLiteral("Work"));
     QVERIFY(!layoutExists(name));
+}
+
+void
+ImporterLogicTest::legacyTemplatesPreserveViewsGroupsAndTray()
+{
+    const auto containment = [](const QString &name, const QString &id) {
+        const QString path = QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/templates/%1.layout.latte").arg(name);
+        auto config = KSharedConfig::openConfig(path);
+        return KConfigGroup(config, QStringLiteral("Containments")).group(id);
+    };
+    const auto general = [](KConfigGroup containment) { return containment.group(QStringLiteral("General")); };
+
+    const auto plasma = containment(QStringLiteral("Plasma"), QStringLiteral("1"));
+    QCOMPARE(plasma.readEntry(QStringLiteral("name"), QString()), QStringLiteral("Plasma Panel"));
+    QCOMPARE(plasma.readEntry(QStringLiteral("viewType"), -1), 1);
+    QVERIFY(general(plasma).readEntry(QStringLiteral("panelBehaviorEnabled"), false));
+    QCOMPARE(general(plasma).readEntry(QStringLiteral("appletOrder"), QString()), QStringLiteral("4;57;3;5"));
+    QCOMPARE(general(plasma).readEntry(QStringLiteral("splitterPosition"), -1), 3);
+    QCOMPARE(general(plasma).readEntry(QStringLiteral("splitterPosition2"), -1), 4);
+    QCOMPARE(plasma.group(QStringLiteral("Applets")).group(QStringLiteral("5")).group(QStringLiteral("Configuration")).readEntry(QStringLiteral("SystrayContainmentId"), -1), 6);
+
+    const auto unityDock = containment(QStringLiteral("Unity"), QStringLiteral("1"));
+    QCOMPARE(unityDock.readEntry(QStringLiteral("viewType"), -1), 0);
+    const auto unityPanel = containment(QStringLiteral("Unity"), QStringLiteral("4"));
+    QCOMPARE(unityPanel.readEntry(QStringLiteral("name"), QString()), QStringLiteral("Unity Panel"));
+    QCOMPARE(unityPanel.readEntry(QStringLiteral("viewType"), -1), 1);
+    QVERIFY(general(unityPanel).readEntry(QStringLiteral("panelBehaviorEnabled"), false));
+    QCOMPARE(general(unityPanel).readEntry(QStringLiteral("appletOrder"), QString()), QStringLiteral("8;25;10"));
+    QCOMPARE(general(unityPanel).readEntry(QStringLiteral("splitterPosition"), -1), 2);
+    QCOMPARE(general(unityPanel).readEntry(QStringLiteral("splitterPosition2"), -1), 3);
+    QCOMPARE(unityPanel.group(QStringLiteral("Applets")).group(QStringLiteral("10")).group(QStringLiteral("Configuration")).readEntry(QStringLiteral("SystrayContainmentId"), -1), 11);
+
+    const auto extendedDock = containment(QStringLiteral("Extended"), QStringLiteral("1"));
+    QCOMPARE(extendedDock.readEntry(QStringLiteral("name"), QString()), QStringLiteral("Extended Dock"));
+    QCOMPARE(extendedDock.readEntry(QStringLiteral("viewType"), -1), 0);
+    const auto extendedPanel = containment(QStringLiteral("Extended"), QStringLiteral("4"));
+    QCOMPARE(extendedPanel.readEntry(QStringLiteral("viewType"), -1), 1);
+    QCOMPARE(general(extendedPanel).readEntry(QStringLiteral("appletOrder"), QString()), QStringLiteral("8;25;10"));
+    QCOMPARE(general(extendedPanel).readEntry(QStringLiteral("splitterPosition2"), -1), 3);
+}
+
+void
+ImporterLogicTest::originalLegacyFixturesKeepUnsupportedWidgetData()
+{
+    const QString path = QStringLiteral(LATTE_SOURCE_DIR "/autotests/fixtures/legacy-templates/Unity.layout.latte");
+    auto config = KSharedConfig::openConfig(path);
+    const KConfigGroup containments(config, QStringLiteral("Containments"));
+    const KConfigGroup tray = containments.group(QStringLiteral("11")).group(QStringLiteral("Applets"));
+    QCOMPARE(tray.group(QStringLiteral("13")).readEntry(QStringLiteral("plugin"), QString()), QStringLiteral("org.kde.plasma.pkupdates"));
+    QCOMPARE(tray.group(QStringLiteral("20")).readEntry(QStringLiteral("plugin"), QString()), QStringLiteral("org.kde.ktp-contactlist"));
+    const KConfigGroup panel = containments.group(QStringLiteral("4")).group(QStringLiteral("Applets"));
+    QCOMPARE(panel.group(QStringLiteral("24")).readEntry(QStringLiteral("plugin"), QString()), QStringLiteral("org.kde.plasma.userswitcher"));
 }
 
 QTEST_MAIN(ImporterLogicTest)
