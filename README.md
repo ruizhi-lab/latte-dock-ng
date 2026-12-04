@@ -6,6 +6,12 @@ Latte Dock NG is a Wayland-first dock for KDE Plasma 6.3+ that provides an elega
 
 **"Art in Coffee"**
 
+Dock and Panel share a blueprint editor. Turn on the pencil to show widget
+actions on hover, reorder widgets, or move the group boundaries on a Justify
+Panel. Use the length arrows or scroll over the blueprint ruler to resize
+the view. Add Latte Spacer from the widget explorer to space out widgets.
+See the [handbook](docs/help/en/index.html) for controls and shortcuts.
+
 Screenshots
 ===========
 
@@ -75,6 +81,9 @@ standalone release package. openSUSE Leap with Plasma 5 is unsupported.
 See [`INSTALLATION.md`](INSTALLATION.md) for distribution-specific build
 packages and installation commands. Repository and release-package installs
 do not require development packages.
+
+To try a source build alongside a system installation, see the
+[user Debug installation](INSTALLATION.md#user-debug-installation).
 
 Maintainer release procedures are in
 [`docs/release-workflow.md`](docs/release-workflow.md).

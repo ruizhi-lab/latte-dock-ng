@@ -1,0 +1,19 @@
+# Architecture contracts
+
+- `Corona` coordinates services, `View` composes per-view behavior, and QML
+  owns presentation. Layout coordination and containment applet arrangement
+  have separate owners. Give shared state one authority and define ownership,
+  invalidation, cancellation, and teardown. Trace persisted settings, QML
+  names, IPC, and install paths before changing them.
+- Dock/Panel and Modern/Classic are independent presets in one editor with
+  one configuration per view. Explicit switches write shared settings.
+  Dock/Panel keeps screen, edge, widgets, and order. Reload applies no preset.
+  Panel behavior follows the effective type. Modern/Classic share controls.
+  Use the saved style for older layouts with unset options and verify parity
+  for equivalent settings. [Panel audit](panel-mode-design-and-execution-plan.md#implementation-audit)
+- The blueprint pencil gates widget reordering and Justify handles in Dock and
+  Panel. Turning it off cancels pending reordering.
+  [Blueprint editor plan](blueprint-editor-design-and-execution-plan.md)
+- Position Wayland Plasma popups through `PlasmaQuick::Dialog::adjustGeometry()`.
+  The compositor can ignore raw `QWindow::setPosition()`.
+  [Dialog adapter](../declarativeimports/core/dialog.cpp)

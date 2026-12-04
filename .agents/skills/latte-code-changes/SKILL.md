@@ -26,6 +26,14 @@ description: Apply Latte Dock NG coding conventions and verify changes to C++, Q
   path. Keep visual state in QML and shared decisions with their owner.
   Explain necessary dynamic Plasma access. Verify generated `qmldir`, plugin,
   and named `.qmltypes` metadata and test modules in their intended host.
+- For [blueprint editor changes](../../../docs/blueprint-editor-design-and-execution-plan.md),
+  use the edited view's effective pencil state for containment reordering and
+  Justify handles. Keep one drag path in control through release or
+  cancellation. Preview changes in the containment layout manager and persist
+  the order on drop. On cancellation, restore the committed order without
+  writing the preview. Keep task sorting and Widget Explorer insertion
+  independent. When changing the ruler, route wheel input to the same bounded
+  settings operation used by its arrow controls.
 - Scope build targets and flags. Declare generated dependencies and preserve
   PIC, AUTOMOC, and host symbol requirements. Review build versus runtime
   dependencies and update affected CI, Docker, Nix, and packaging definitions.
