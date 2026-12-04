@@ -75,7 +75,10 @@ Item {
 
     property bool animationsEnabled: true
     property bool indexerIsSupported: communicator.indexerIsSupported
-    property bool parabolicEffectIsSupported: true
+    // A spacer reserves layout space. Scaling it would move the hit boundary
+    // underneath a stationary pointer and restart the wave.
+    readonly property bool parabolicEffectIsSupported: !isSpacer && parabolicSizeIsSupported
+    property bool parabolicSizeIsSupported: true
     property bool canShowAppletNumberBadge: !indexerIsSupported
                                             && !isSeparator
                                             && !isMarginsAreaSeparator
@@ -205,7 +208,7 @@ Item {
     //! wave never "computes them in". Per-applet lockZoom keeps its original
     //! relay semantics (fixed-slot applets relay).
     readonly property bool appletZoomMessagesEnabled: appletItem.parabolic.isEnabled
-                                                     && (!lockZoom || isSeparator || isMarginsAreaSeparator || isHidden || externalAppletUsesFixedSlotSizing)
+                                                     && (!lockZoom || isSeparator || isSpacer || isMarginsAreaSeparator || isHidden || externalAppletUsesFixedSlotSizing)
                                                      && (appletsZoomEnabled || !isExternalPlasmaApplet)
     readonly property bool userBlocksColorizing: appletBlocksColorizing
                                                  || (fastLayoutManager && backendAppletId > 0
@@ -1382,7 +1385,7 @@ Item {
             }
 
             if (appletItem.communicator.indexerIsSupported) {
-                appletItem.parabolicEffectIsSupported = true;
+                appletItem.parabolicSizeIsSupported = true;
                 return;
             }
 
@@ -1391,12 +1394,11 @@ Item {
 
             if ( isSystray
                     || appletItem.isAutoFillApplet
-                    || (((applet && root.isHorizontal && (applet.width > maxSize || applet.Layout.minimumWidth > maxForMinimumSize))
-                         || (applet && root.isVertical && (applet.height > maxSize || applet.Layout.minimumHeight > maxForMinimumSize)))
-                        && !appletItem.isSpacer) ) {
-                appletItem.parabolicEffectIsSupported = false;
+                    || (applet && root.isHorizontal && (applet.width > maxSize || applet.Layout.minimumWidth > maxForMinimumSize))
+                    || (applet && root.isVertical && (applet.height > maxSize || applet.Layout.minimumHeight > maxForMinimumSize))) {
+                appletItem.parabolicSizeIsSupported = false;
             } else {
-                appletItem.parabolicEffectIsSupported = true;
+                appletItem.parabolicSizeIsSupported = true;
             }
         }
     }

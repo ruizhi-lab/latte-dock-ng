@@ -303,3 +303,9 @@ and blueprint ruler were visible together.
 The KDE Neon GCC Release and Clang Release Qt 6.12 reports matched. The
 [baseline review](qmllint-backlog-plan.md#blueprint-ruler-and-spacer-review)
 records the updated inventory and diagnostic delta.
+
+A follow-up replayed the same zoom wave in an isolated copy of the user's Dock.
+Before the fix, the fixed spacer changed from 58 to 14.5 logical pixels during
+zoom. With the fix, it stayed at 58 while the neighboring widget received the
+first scale in the wave. The QML smoke test also verifies that the spacer
+stays out of hover ownership and relays that scale without consuming it.

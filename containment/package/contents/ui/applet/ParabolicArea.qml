@@ -240,13 +240,15 @@ Item {
             // wave: do not consume or forward scales so the wave never
             // includes them and the neighbouring task keeps a clean
             // restore cycle.
-            if (appletItem.appletZoomIsLocked) {
+            const { appletZoomIsLocked, isSpacer } = appletItem;
+            if (appletZoomIsLocked && !isSpacer) {
                 return;
             }
 
             var nextscales = newScales.slice();                                                          //first copy scales in order to not touch referenced/same array to other slots
 
-            if (!appletItem.isSeparator && !appletItem.isMarginsAreaSeparator && !appletItem.isHidden) { //accept signal and apply the first scale in the stack
+            // Layout spacers relay the full stack to the next real widget.
+            if (!appletItem.isSeparator && !appletItem.isMarginsAreaSeparator && !isSpacer && !appletItem.isHidden) {
                 updateScale(delegateIndex, nextscales[0]);                                               //apply scale
                 nextscales.splice(0, 1);                                                                 //remove accepted and previously applied scale
 

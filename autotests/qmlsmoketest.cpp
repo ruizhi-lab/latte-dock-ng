@@ -124,6 +124,7 @@ private Q_SLOTS:
     void configInteractionHoverActionNotHardcoded();
     void typesTaskActionEnumCompleteness();
     void parabolicAreaMouseAreaStructuralGuardsPresent();
+    void spacerRelaysZoomWithoutOwningHover();
     void zoomRestoreDelegatedToBehaviorAnimation();
 };
 
@@ -4371,6 +4372,87 @@ void QmlSmokeTest::parabolicAreaMouseAreaStructuralGuardsPresent()
     // Visible must still gate on parabolic support (not indexer-supported aka tasks)
     QVERIFY(source.contains(QStringLiteral("parabolicEffectIsSupported")));
     QVERIFY(source.contains(QStringLiteral("!communicator.indexerIsSupported")));
+}
+
+void QmlSmokeTest::spacerRelaysZoomWithoutOwningHover()
+{
+    QQuickView view;
+    QQmlComponent component(view.engine());
+    const QUrl url = QUrl::fromLocalFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/applet/spacer-hover-test.qml"));
+    component.setData(R"(
+import QtQuick
+import "." as Applet
+
+Item {
+    id: root
+    width: 160
+    height: 64
+    property bool isHorizontal: true
+    property alias effect: parabolic
+    property int relayedIndex: -1
+    property real relayedScale: 0
+    property int relayCount: 0
+    readonly property bool ownsHover: parabolic.currentParabolicItem !== null
+    readonly property real spacerScale: wrapper.zoomScale
+
+    function sendWave() { parabolic.sglUpdateHigherItemScale(4, [1.45, 1.2]); }
+
+    QtObject {
+        id: parabolic
+        property Item currentParabolicItem: null
+        function setCurrentParabolicItem(item) { currentParabolicItem = item; }
+        function tryEnterRelay() { return true; }
+        function leaveRelay() {}
+        signal sglUpdateHigherItemScale(int index, var scales)
+        signal sglUpdateLowerItemScale(int index, var scales)
+        onSglUpdateHigherItemScale: (index, scales) => {
+            if (index === 5) {
+                ++root.relayCount;
+                root.relayedIndex = index;
+                root.relayedScale = scales[0];
+            }
+        }
+    }
+    QtObject {
+        id: appletItem
+        readonly property int width: 64
+        readonly property int height: 40
+        readonly property int index: 4
+        readonly property bool isSeparator: false
+        readonly property bool isMarginsAreaSeparator: false
+        readonly property bool isSpacer: true
+        readonly property bool isHidden: false
+        readonly property bool parabolicEffectIsSupported: false
+        readonly property bool appletZoomIsLocked: true
+        readonly property QtObject parabolic: root.effect
+        readonly property QtObject myView: null
+    }
+    QtObject { id: wrapper; property real zoomScale: 1 }
+    QtObject { id: communicator; property bool parabolicEffectIsSupported: false; property bool indexerIsSupported: false }
+    QtObject {
+        id: parabolicAreaLoader
+        readonly property bool isParabolicEnabled: true
+        readonly property bool hasParabolicMessagesEnabled: true
+        readonly property bool isThinTooltipEnabled: false
+    }
+    Applet.ParabolicArea { x: 40; width: 64; height: 40 }
+}
+)", url);
+
+    QObject *object = component.create();
+    QVERIFY2(object, qPrintable(component.errorString()));
+    view.setContent(url, &component, object);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+    QTest::mouseMove(&view, QPoint(10, 20));
+    QTest::mouseMove(&view, QPoint(70, 20));
+    QVERIFY(QMetaObject::invokeMethod(object, "sendWave"));
+    QCOMPARE(object->property("relayedIndex").toInt(), 5);
+    QCOMPARE(object->property("relayCount").toInt(), 1);
+    QCOMPARE(object->property("relayedScale").toReal(), 1.45);
+    QCOMPARE(object->property("spacerScale").toReal(), 1.0);
+    QVERIFY(!object->property("ownsHover").toBool());
 }
 
 void QmlSmokeTest::zoomRestoreDelegatedToBehaviorAnimation()
