@@ -41,15 +41,50 @@ Item{
     // Plasma Pager uses KWin's shared desktop grid regardless of panel edge.
     // Adapt its positioner only when the native grid exposes the expected
     // sizing hooks. The native delegates keep their window previews and input.
-    readonly property Grid panelPagerGrid: {
-        const representation = isPanelPager && applet ? (applet.fullRepresentationItem ?? applet) : null;
-        if (!representation) {
-            return null;
+    property Grid panelPagerGrid: null
+
+    function refreshPanelPagerGrid() {
+        if (!wrapper.isPanelPager || !wrapper.applet || wrapper.panelPagerViewDestroying) {
+            wrapper.panelPagerGrid = null;
+            return;
         }
 
-        return representation.children.find(item => item instanceof Grid
-                && "pagerItemSizeRatio" in item && "rowHeight" in item && "columnWidth" in item) ?? null;
+        pagerGridDiscovery.restart();
     }
+
+    // Plasma can publish its representation while constructing or resizing it.
+    // Resolve the grid after that call stack so the size overrides cannot
+    // re-enter representation discovery during layout switches.
+    Timer {
+        id: pagerGridDiscovery
+        interval: 0
+        onTriggered: {
+            const applet = wrapper.applet;
+            if (!wrapper.isPanelPager || !applet || wrapper.panelPagerViewDestroying) {
+                return;
+            }
+
+            const representation = applet.fullRepresentationItem ?? applet;
+            wrapper.panelPagerGrid = representation.children.find(item => item instanceof Grid
+                    && "pagerItemSizeRatio" in item && "rowHeight" in item && "columnWidth" in item) ?? null;
+        }
+    }
+
+    onIsPanelPagerChanged: refreshPanelPagerGrid()
+    onAppletChanged: refreshPanelPagerGrid()
+
+    Connections {
+        target: wrapper.isPanelPager ? wrapper.applet : null
+
+        function onFullRepresentationItemChanged() {
+            wrapper.refreshPanelPagerGrid();
+        }
+
+        function onChildrenChanged() {
+            wrapper.refreshPanelPagerGrid();
+        }
+    }
+
     readonly property Repeater panelPagerRepeater: panelPagerGrid
                                                    ? panelPagerGrid.children.find(item => item instanceof Repeater) ?? null
                                                    : null
