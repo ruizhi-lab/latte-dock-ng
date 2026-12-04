@@ -75,8 +75,24 @@ Item{
                                              + (panelPagerCount - 1) * panelPagerGrid.spacing
                                            : 0
 
+    // The native size hints depend on the applet's allocated geometry.
+    // Restoring them during view destruction can re-enter the grid layout
+    // while both the containment and the native applet are losing bindings.
+    property bool panelPagerViewDestroying: false
+    readonly property int panelPagerRestoreMode: panelPagerViewDestroying
+                                                 ? Binding.RestoreNone : Binding.RestoreBindingOrValue
+
+    Connections {
+        target: wrapper.isPanelPager ? wrapper.latteView : null
+
+        function onQmlAboutToBeDestroyed() {
+            wrapper.panelPagerViewDestroying = true;
+        }
+    }
+
     Binding {
         target: wrapper.panelPagerGrid
+        restoreMode: wrapper.panelPagerRestoreMode
         property: "rows"
         when: wrapper.panelPagerFollowsEdge
         value: wrapper.root.isHorizontal ? 1 : wrapper.panelPagerCount
@@ -84,6 +100,7 @@ Item{
 
     Binding {
         target: wrapper.panelPagerGrid
+        restoreMode: wrapper.panelPagerRestoreMode
         property: "columns"
         when: wrapper.panelPagerFollowsEdge
         value: wrapper.root.isHorizontal ? wrapper.panelPagerCount : 1
@@ -93,6 +110,7 @@ Item{
     // the edge changes. This adapter supplies both axes for the same grid.
     Binding {
         target: wrapper.panelPagerSizeState
+        restoreMode: wrapper.panelPagerRestoreMode
         property: "when"
         when: wrapper.panelPagerFollowsEdge
         value: false
@@ -100,6 +118,7 @@ Item{
 
     Binding {
         target: wrapper.panelPagerGrid
+        restoreMode: wrapper.panelPagerRestoreMode
         property: "columnWidth"
         when: wrapper.panelPagerFollowsEdge && wrapper.panelPagerGrid.state === ""
         value: wrapper.panelPagerTileWidth
@@ -108,6 +127,7 @@ Item{
 
     Binding {
         target: wrapper.panelPagerGrid
+        restoreMode: wrapper.panelPagerRestoreMode
         property: "rowHeight"
         when: wrapper.panelPagerFollowsEdge && wrapper.panelPagerGrid.state === ""
         value: wrapper.panelPagerTileHeight

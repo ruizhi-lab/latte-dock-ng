@@ -285,6 +285,7 @@ View::View(Plasma::Corona *corona, QScreen *targetScreen)
 View::~View()
 {
     m_inDelete = true;
+    Q_EMIT qmlAboutToBeDestroyed();
 
     qApp->removeEventFilter(this);
 
