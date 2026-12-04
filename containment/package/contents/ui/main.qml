@@ -170,21 +170,40 @@ ContainmentItem {
     readonly property bool editMode: root.latteView ? root.latteView.inEditMode : plasmoid.userConfiguring
     readonly property bool blueprintEditing: editMode && root.latteView && root.latteView.blueprintEditing
     property Item blueprintWidget: null
+    property Item blueprintBoundary: null
+
+    function clearBlueprintHover() {
+        blueprintHoverLeave.stop();
+        blueprintWidget = null;
+        blueprintBoundary = null;
+    }
+
+    Connections {
+        target: root.latteView
+        function onScreenGeometryChanged() { root.clearBlueprintHover(); }
+        function onDockLocationChanged() { root.clearBlueprintHover(); }
+    }
 
     onBlueprintEditingChanged: {
         if (!blueprintEditing) {
-            blueprintHoverLeave.stop();
-            blueprintWidget = null;
+            clearBlueprintHover();
         }
     }
 
     function updateBlueprintHover(widget, hovered) {
         if (hovered && blueprintEditing) {
             blueprintHoverLeave.stop();
+            blueprintBoundary = null;
             blueprintWidget = widget;
         } else if (blueprintWidget === widget) {
             blueprintHoverLeave.restart();
         }
+    }
+
+    function activateBlueprintWidgetAction(actionId: string) {
+        const appletId = blueprintWidget ? blueprintWidget.backendAppletId : -1;
+        clearBlueprintHover();
+        layoutsContainer.widgetMenu.triggerWidgetEditAction(appletId, actionId);
     }
 
     function stepBlueprintLength(steps: int) {
@@ -198,8 +217,7 @@ ContainmentItem {
             return;
         }
         const centered = config.alignment === LatteCore.types.Center || config.alignment === LatteCore.types.Justify;
-        const limit = centered ? Math.floor((100 - maximum) / 2) : 100 - maximum;
-        config.offset = Math.max(centered ? -limit : 0, Math.min(limit, config.offset));
+        config.offset = LatteCore.Tools.boundedViewOffset(maximum, config.offset, centered);
         if (fixed && maximum < oldMaximum) {
             config.minLength = maximum;
         }
@@ -1668,12 +1686,22 @@ ContainmentItem {
                 property real pressPosition: 0
                 property real previewPosition: panelBoundary.restingPosition
 
+                onContainsMouseChanged: {
+                    if (containsMouse && root.blueprintEditing && !pressed) {
+                        root.clearBlueprintHover();
+                        root.blueprintBoundary = parent;
+                    } else if (root.blueprintBoundary === parent) {
+                        blueprintHoverLeave.restart();
+                    }
+                }
+
                 function pointerAxis(mouse) {
                     const point = mapToItem(root, mouse.x, mouse.y);
                     return root.isHorizontal ? point.x : point.y;
                 }
 
                 onPressed: mouse => {
+                    root.clearBlueprintHover();
                     pressPosition = pointerAxis(mouse);
                     previewPosition = panelBoundary.restingPosition;
                 }
@@ -1791,7 +1819,7 @@ ContainmentItem {
         interval: 260
         onTriggered: {
             if (!blueprintWidgetPopup.containsMouse) {
-                root.blueprintWidget = null;
+                root.clearBlueprintHover();
             }
         }
     }
@@ -1802,9 +1830,10 @@ ContainmentItem {
         flags: Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.ToolTip
         location: plasmoid.location
         edge: plasmoid.location
-        visualParent: root.blueprintWidget
-        visible: root.blueprintEditing && visualParent && !visualParent.isSortDragging
-                 && !visualParent.isScheduledForDestruction && !layoutsContainer.contextMenuIsShown
+        visualParent: root.blueprintWidget ?? root.blueprintBoundary
+        visible: root.blueprintEditing && visualParent && !layoutsContainer.contextMenuIsShown
+                 && (!root.blueprintWidget || (!root.blueprintWidget.isSortDragging
+                     && !root.blueprintWidget.isScheduledForDestruction && !root.blueprintWidget.isExpanded))
         onContainsMouseChanged: {
             if (!containsMouse && visible) {
                 blueprintHoverLeave.restart();
@@ -1812,19 +1841,26 @@ ContainmentItem {
         }
 
         mainItem: RowLayout {
+            readonly property int appletId: root.blueprintWidget ? root.blueprintWidget.backendAppletId : -1
+
             PlasmaComponents.Label {
-                text: root.blueprintWidget
-                      ? layoutsContainer.widgetMenu.widgetName(root.blueprintWidget.backendAppletId) : ""
+                text: parent.appletId >= 0
+                      ? layoutsContainer.widgetMenu.widgetName(parent.appletId) : i18n("Justify Splitter")
             }
-            PlasmaComponents.ToolButton {
-                text: i18n("Widget Actions")
-                icon.name: "application-menu"
-                onClicked: {
-                    if (root.blueprintWidget) {
-                        const appletId = root.blueprintWidget.backendAppletId;
-                        root.blueprintWidget = null;
-                        layoutsContainer.widgetMenu.showWidgetMenu(appletId);
-                    }
+
+            Repeater {
+                model: parent.appletId >= 0 ? layoutsContainer.widgetMenu.widgetEditActions(parent.appletId) : []
+                delegate: PlasmaComponents.ToolButton {
+                    required property var modelData
+                    text: modelData.label
+                    display: QtControls.AbstractButton.IconOnly
+                    icon.name: modelData.iconName || (modelData.actionId === "remove" ? "edit-delete" : "configure")
+                    checkable: modelData.checkable
+                    checked: modelData.checked
+                    Accessible.name: text
+                    QtControls.ToolTip.text: text
+                    QtControls.ToolTip.visible: hovered
+                    onClicked: root.activateBlueprintWidgetAction(modelData.actionId)
                 }
             }
         }
@@ -1836,25 +1872,44 @@ ContainmentItem {
         location: plasmoid.location
         edge: plasmoid.location
         visualParent: root
-        visible: root.blueprintEditing && !root.blueprintWidget && !layoutsContainer.contextMenuIsShown
+        visible: root.editMode && !root.blueprintWidget && !root.blueprintBoundary && !layoutsContainer.contextMenuIsShown
 
-        mainItem: RowLayout {
-            PlasmaComponents.Label {
-                text: i18nc("maximum dock or panel length", "Length: %1%", plasmoid.configuration.maxLength)
+        mainItem: ColumnLayout {
+            spacing: 2
+
+            RowLayout {
+                PlasmaComponents.Label {
+                    text: i18nc("maximum dock or panel length", "Length: %1%", plasmoid.configuration.maxLength)
+                }
+
+                PlasmaComponents.ToolButton {
+                    icon.name: "list-remove"
+                    text: i18n("Decrease Length")
+                    display: QtControls.AbstractButton.IconOnly
+                    onClicked: root.stepBlueprintLength(-1)
+                }
+
+                PlasmaComponents.ToolButton {
+                    icon.name: "list-add"
+                    text: i18n("Increase Length")
+                    display: QtControls.AbstractButton.IconOnly
+                    onClicked: root.stepBlueprintLength(1)
+                }
             }
 
-            PlasmaComponents.ToolButton {
-                icon.name: "list-remove"
-                text: i18n("Decrease Length")
-                display: QtControls.AbstractButton.IconOnly
-                onClicked: root.stepBlueprintLength(-1)
-            }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 2
+                color: rulerPalette.mid
 
-            PlasmaComponents.ToolButton {
-                icon.name: "list-add"
-                text: i18n("Increase Length")
-                display: QtControls.AbstractButton.IconOnly
-                onClicked: root.stepBlueprintLength(1)
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width * Math.max(0, Math.min(1, plasmoid.configuration.maxLength / 100))
+                    height: parent.height
+                    color: rulerPalette.highlight
+                }
+
+                SystemPalette { id: rulerPalette }
             }
 
             WheelHandler {

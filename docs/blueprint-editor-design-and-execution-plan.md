@@ -245,3 +245,30 @@ popup resolved the Latte Tasks name, and its action opened the widget menu.
 The preview reached the normal teardown markers. This probe invoked the edit
 operations in the live application and did not inject physical input events.
 A real resizable Latte Spacer was unavailable in the test installation.
+
+
+## Follow-up verification
+
+The user confirmed the manual retest passed on Debug build `5aff2bcd9`.
+The implementation then placed the available Configure, Remove, icon color
+and zoom actions directly in the widget hover popup. The context menu and
+popup use the same actions and eligibility checks. Hovering a Justify handle
+shows its name and pressing it dismisses the popup before dragging. Screen
+and edge changes clear the previous hover target. The compact ruler now
+accepts wheel input in the regular editor and pencil mode and shares offset
+bounds with Appearance.
+
+The live isolated probe confirmed the direct Zoom Lock action changed and
+restored its recorded value. Leaving pencil mode made the former widget's
+actions unavailable. The production length operation preserved equal minimum
+and maximum values when reducing a fixed panel from 100% to 94%. The QML
+smoke suite exercises fractional, edge-aligned and full-length offset bounds.
+A plug-in must provide the supported length methods for the widget wheel
+operation. The bundled fixed Separator has no such action.
+
+A second live probe invoked the QML hover button itself and confirmed that it
+changed the selected widget's Zoom Lock state after dismissing the popup.
+The ruler was visible in both edit modes. GCC and Clang Debug passed all
+68 tests each, including the handbook document test. The QML syntax gate
+passed. Build-aware lint generated reports, but the local tool fingerprint
+differed from the reviewed KDE Neon baseline.

@@ -332,11 +332,41 @@ QString ContextMenuLayerQuickItem::widgetName(int appletId) const
     return applet ? applet->title() : QString();
 }
 
-void ContextMenuLayerQuickItem::showWidgetMenu(int appletId)
+QVariantList ContextMenuLayerQuickItem::widgetEditActions(int appletId)
 {
     auto *applet = editedWidget(appletId);
-    if (applet && !m_contextMenu) {
-        showMenu(applet, QStringLiteral("RightButton;NoModifier"), {});
+    if (!applet) {
+        return {};
+    }
+
+    QMenu menu;
+    const auto actions = addAppletActions(&menu, applet, {});
+    const QStringList order{QStringLiteral("configure"), QStringLiteral("colors"),
+                            QStringLiteral("zoom"), QStringLiteral("remove")};
+    QVariantList result;
+    for (const QString &id : order) {
+        if (auto *action = actions.value(id); action && action->isVisible() && action->isEnabled()) {
+            result.append(QVariantMap{{QStringLiteral("actionId"), id},
+                                      {QStringLiteral("label"), QString(action->text()).remove(QLatin1Char('&'))},
+                                      {QStringLiteral("iconName"), action->icon().name()},
+                                      {QStringLiteral("checkable"), action->isCheckable()},
+                                      {QStringLiteral("checked"), action->isChecked()}});
+        }
+    }
+    return result;
+}
+
+void ContextMenuLayerQuickItem::triggerWidgetEditAction(int appletId, const QString &actionId)
+{
+    auto *applet = editedWidget(appletId);
+    if (!applet || m_contextMenu) {
+        return;
+    }
+
+    QMenu menu;
+    const auto actions = addAppletActions(&menu, applet, {});
+    if (auto *action = actions.value(actionId); action && action->isVisible() && action->isEnabled()) {
+        action->trigger();
     }
 }
 
@@ -457,12 +487,13 @@ void ContextMenuLayerQuickItem::updateAppletContainsMethod()
     }
 }
 
-void ContextMenuLayerQuickItem::addAppletActions(QMenu *desktopMenu, Plasma::Applet *applet, const QString &trigger)
+QHash<QString, QAction *> ContextMenuLayerQuickItem::addAppletActions(QMenu *desktopMenu, Plasma::Applet *applet, const QString &trigger)
 {
     if (!m_latteView || !m_latteView->containment()) {
-        return;
+        return {};
     }
 
+    QHash<QString, QAction *> editActions;
     desktopMenu->addSection(applet->pluginMetaData().name());
 
     for (const auto contextualActions = applet->contextualActions(); QAction *action : contextualActions) {
@@ -481,6 +512,7 @@ void ContextMenuLayerQuickItem::addAppletActions(QMenu *desktopMenu, Plasma::App
             const QList<int> disabledColoring = m_latteView->extendedInterface()->layoutManagerDispatcher()->userBlocksColorizingApplets();
 
             QAction *keepOriginalColorsAction = desktopMenu->addAction(i18nc("@action:inmenu use the icon theme's original colors instead of Latte's colorization", "Use Icon Theme Colors"));
+            editActions.insert(QStringLiteral("colors"), keepOriginalColorsAction);
             keepOriginalColorsAction->setIcon(QIcon::fromTheme(QStringLiteral("preferences-desktop-theme")));
             keepOriginalColorsAction->setCheckable(true);
             keepOriginalColorsAction->setChecked(disabledColoring.contains(appletId));
@@ -494,6 +526,7 @@ void ContextMenuLayerQuickItem::addAppletActions(QMenu *desktopMenu, Plasma::App
             if (m_latteView->containment()->isUserConfiguring() && applet->containment() == m_latteView->containment()) {
                 const auto *dispatcher = m_latteView->extendedInterface()->layoutManagerDispatcher();
                 QAction *lockZoomAction = desktopMenu->addAction(i18nc("@action:inmenu keep this widget at its base size on hover", "Lock Widget Zoom"));
+                editActions.insert(QStringLiteral("zoom"), lockZoomAction);
                 lockZoomAction->setIcon(QIcon::fromTheme(QStringLiteral("object-locked")));
                 lockZoomAction->setCheckable(true);
                 lockZoomAction->setChecked(dispatcher->lockedZoomApplets().contains(appletId));
@@ -516,6 +549,7 @@ void ContextMenuLayerQuickItem::addAppletActions(QMenu *desktopMenu, Plasma::App
         QAction *configureApplet = applet->internalAction(QStringLiteral("configure"));
 
         if (configureApplet && configureApplet->isEnabled()) {
+            editActions.insert(QStringLiteral("configure"), configureApplet);
             desktopMenu->addAction(configureApplet);
         }
 
@@ -535,7 +569,7 @@ void ContextMenuLayerQuickItem::addAppletActions(QMenu *desktopMenu, Plasma::App
     QAction *containmentAction = desktopMenu->menuAction();
     containmentAction->setText(i18nc("%1 is the name of the containment", "%1 Options", m_latteView->containment()->title()));
 
-    if (desktopMenu->actions().count() > 1) { /*take into account the Applet Name Section*/
+    if (!trigger.isEmpty() && desktopMenu->actions().count() > 1) { /*take into account the Applet Name Section*/
         addContainmentActions(containmentAction->menu(), trigger);
     }
 
@@ -622,9 +656,11 @@ void ContextMenuLayerQuickItem::addAppletActions(QMenu *desktopMenu, Plasma::App
                 desktopMenu->addSeparator();
             }
 
+            editActions.insert(QStringLiteral("remove"), closeApplet);
             desktopMenu->addAction(closeApplet);
         }
     }
+    return editActions;
 }
 
 void ContextMenuLayerQuickItem::addContainmentActions(QMenu *desktopMenu, const QString &trigger)

@@ -436,33 +436,11 @@ PlasmaComponents.Page {
 
                         function updateMaxLength() {
                             if (!pressed && page.viewConfig.isReady) {
-                                plasmoid.configuration.maxLength = Math.max(value, plasmoid.configuration.minLength, localMinValue);
-                                var newTotal = Math.abs(plasmoid.configuration.offset) + value;
-
-                                //centered and justify alignments based on offset and get out of the screen in some cases
-                                var centeredCheck = ((plasmoid.configuration.alignment === LatteCore.types.Center)
-                                                     || (plasmoid.configuration.alignment === LatteCore.types.Justify))
-                                        && ((Math.abs(plasmoid.configuration.offset) + value/2) > 50);
-
-                                if (newTotal > 100 || centeredCheck) {
-                                    if ((plasmoid.configuration.alignment === LatteCore.types.Center)
-                                            || (plasmoid.configuration.alignment === LatteCore.types.Justify)) {
-
-                                        var suggestedValue = (plasmoid.configuration.offset<0) ? Math.min(0, -(100-value)): Math.max(0, 100-value);
-
-                                        if ((Math.abs(suggestedValue) + value/2) > 50) {
-                                            if (suggestedValue < 0) {
-                                                suggestedValue = - (50 - value/2);
-                                            } else {
-                                                suggestedValue = 50 - value/2;
-                                            }
-                                        }
-
-                                        plasmoid.configuration.offset = suggestedValue;
-                                    } else {
-                                        plasmoid.configuration.offset = Math.max(0, 100-value);
-                                    }
-                                }
+                                const maximum = Math.max(value, plasmoid.configuration.minLength, localMinValue);
+                                const alignment = plasmoid.configuration.alignment;
+                                const centered = alignment === LatteCore.types.Center || alignment === LatteCore.types.Justify;
+                                plasmoid.configuration.offset = LatteCore.Tools.boundedViewOffset(maximum, plasmoid.configuration.offset, centered);
+                                plasmoid.configuration.maxLength = maximum;
 
                                 if (plasmoid.configuration.maxLength < plasmoid.configuration.minLength) {
                                     minLengthSlider.updateMinLength();

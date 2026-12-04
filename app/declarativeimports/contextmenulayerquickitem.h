@@ -7,7 +7,8 @@
 #define CONTEXTMENULAYERQUICKITEM_H
 
 // Qt
-#include <QEvent>
+#include <QHash>
+#include <QVariantList>
 #include <QMenu>
 #include <QMetaMethod>
 #include <QQuickItem>
@@ -49,7 +50,8 @@ public:
 
     bool menuIsShown() const;
     Q_INVOKABLE QString widgetName(int appletId) const;
-    Q_INVOKABLE void showWidgetMenu(int appletId);
+    Q_INVOKABLE QVariantList widgetEditActions(int appletId);
+    Q_INVOKABLE void triggerWidgetEditAction(int appletId, const QString &actionId);
 
     bool closeActiveWindowEnabled() const;
     void setCloseActiveWindowEnabled(bool enabled);
@@ -69,7 +71,7 @@ private Q_SLOTS:
 private:
     Plasma::Applet *editedWidget(int appletId) const;
     void showMenu(Plasma::Applet *applet, const QString &trigger, const QPoint &position);
-    void addAppletActions(QMenu *desktopMenu, Plasma::Applet *applet, const QString &trigger);
+    QHash<QString, QAction *> addAppletActions(QMenu *desktopMenu, Plasma::Applet *applet, const QString &trigger);
     void addContainmentActions(QMenu *desktopMenu, const QString &trigger);
     void updateAppletContainsMethod();
 

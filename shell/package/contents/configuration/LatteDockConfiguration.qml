@@ -200,7 +200,12 @@ Loader {
 
             Keys.onPressed: {
                 if (event.key === Qt.Key_Escape) {
-                    viewConfig.hideConfigWindow();
+                    if (dialog.latteView.blueprintEditing) {
+                        dialog.latteView.blueprintEditing = false;
+                    } else {
+                        viewConfig.hideConfigWindow();
+                    }
+                    event.accepted = true;
                 }
             }
 

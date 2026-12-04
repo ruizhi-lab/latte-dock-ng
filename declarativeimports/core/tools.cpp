@@ -8,11 +8,20 @@
 // Qt
 #include <QtMath>
 
+#include <algorithm>
+
 namespace Latte {
 
 Tools::Tools(QObject *parent)
     : QObject(parent)
 {
+}
+
+double Tools::boundedViewOffset(double length, double offset, bool centered) const
+{
+    const double remaining = std::clamp(100.0 - length, 0.0, 100.0);
+    const double limit = centered ? remaining / 2 : remaining;
+    return std::clamp(offset, centered ? -limit : 0.0, limit);
 }
 
 float Tools::colorBrightness(QColor color)

@@ -2029,6 +2029,9 @@ QtObject {
     property int version: Environment.makeVersion(1, 2, 3)
     property real brightness: Tools.colorBrightness("#ffffff")
     property real lumina: Tools.colorLumina("#000000")
+    property real centeredOffset: Tools.boundedViewOffset(75, -23, true)
+    property real edgeOffset: Tools.boundedViewOffset(75, 40, false)
+    property real fullLengthOffset: Tools.boundedViewOffset(100, 40, true)
     property bool hasCompositingProperty: WindowSystem.compositingActive === true || WindowSystem.compositingActive === false
 }
 )",
@@ -2044,6 +2047,9 @@ QtObject {
     QCOMPARE(object->property("version").toInt(), 0x010203);
     QVERIFY(object->property("brightness").toReal() > 0.99);
     QCOMPARE(object->property("lumina").toReal(), 0.0);
+    QCOMPARE(object->property("centeredOffset").toReal(), -12.5);
+    QCOMPARE(object->property("edgeOffset").toReal(), 25.0);
+    QCOMPARE(object->property("fullLengthOffset").toReal(), 0.0);
     QCOMPARE(object->property("hasCompositingProperty").toBool(), true);
 }
 

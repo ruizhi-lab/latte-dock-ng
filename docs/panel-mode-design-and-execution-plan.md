@@ -154,6 +154,10 @@ change the global KWin desktop grid.
 | Splitter creation, drop and restore removed in `713ed676f`, `f2cfde99e` and `e6dda4189` | Panel Justify handles preview a boundary move while pressed and commit it on release. They are removed when editing ends. Widget reordering uses the current applet drag path. |
 | Configure Applets pencil and overlay removed in `ad8525c8d` | The current applet context menu handles Configure, Remove and Use Icon Theme Colors. While editing, it also exposes Lock Widget Zoom for applets in the edited containment. The action reads the layout manager's saved lock state and writes only the clicked applet's setting. The existing editor handles applet drag. These actions cover the old overlay's controls through the existing menu and drag paths. |
 
+The [blueprint editor follow-up](blueprint-editor-design-and-execution-plan.md)
+records the restored grid, pencil hover actions, and wheel length control
+for both Dock and Panel.
+
 ## Verification evidence
 
 - GCC and Clang Debug presets built with `-j8` and produced no compiler

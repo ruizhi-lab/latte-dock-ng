@@ -26,6 +26,7 @@ public:
 public Q_SLOTS:
     Q_INVOKABLE float colorBrightness(QColor color);
     Q_INVOKABLE float colorLumina(QColor color);
+    Q_INVOKABLE double boundedViewOffset(double length, double offset, bool centered) const;
 
 private:
     float colorBrightness(QRgb rgb);
