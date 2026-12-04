@@ -72,6 +72,28 @@ class ReleaseVersionTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 MODULE.configure_ebuild(path)
 
+    def test_notes_extract_only_the_requested_release(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            changelog = root / "CHANGELOG.md"
+            changelog.write_text(
+                "## [v1.4.10] - 2026-12-05\n\n- Newer feature.\n\n"
+                "## [v1.4.1] - 2026-12-04\n\n### Fixed\n\n- Keep the previews aligned.\n\n"
+                "## [v1.4.0] - 2026-12-03\n\n- Earlier feature.\n",
+                encoding="utf-8",
+            )
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), "notes", "--root", str(root), "--version", "1.4.1"],
+                capture_output=True, text=True, check=True,
+            )
+            self.assertEqual(result.stdout, "### Fixed\n\n- Keep the previews aligned.\n")
+            with self.assertRaisesRegex(ValueError, "one non-empty section"):
+                MODULE.release_notes(root, "1.4.2")
+            for invalid in ("## [v1.4.1]\n", "## [v1.4.1]\n- Fix.\n## [v1.4.1]\n- Duplicate.\n"):
+                changelog.write_text(invalid, encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "one non-empty section"):
+                    MODULE.release_notes(root, "1.4.1")
+
     def test_metadata_rejects_wrong_version_source_run_and_changed_packages(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

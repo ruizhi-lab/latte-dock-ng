@@ -25,6 +25,20 @@ def resolve_version(root, override):
     return validate_version(cmake[1])
 
 
+def release_notes(root, version):
+    changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
+    heading = f"## [v{version}]"
+    sections = re.split(r"(?=^## )", changelog, flags=re.M)
+    matches = []
+    for section in sections:
+        title, _, body = section.partition("\n")
+        if title == heading or title.startswith(heading + " "):
+            matches.append(body.strip())
+    if len(matches) != 1 or not matches[0]:
+        raise ValueError(f"CHANGELOG.md must contain one non-empty section for v{version}")
+    return matches[0]
+
+
 def configure_ebuild(path):
     if path.name == "latte-dock-ng-9999.ebuild":
         raise ValueError("the live ebuild must not be rewritten for a release")
@@ -77,7 +91,7 @@ def package_hashes(directory):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("resolve", "metadata", "verify", "ebuild"))
+    parser.add_argument("command", choices=("resolve", "notes", "metadata", "verify", "ebuild"))
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
     parser.add_argument("--version", default=os.environ.get("LATTE_RELEASE_VERSION", ""))
     parser.add_argument("--sha")
@@ -92,6 +106,9 @@ def main():
         version = resolve_version(args.root, args.version)
         if args.command == "resolve":
             print(version)
+            return
+        if args.command == "notes":
+            print(release_notes(args.root, version))
             return
         if not args.sha or not re.fullmatch(r"[0-9a-f]{40}", args.sha) or not args.run_id or not args.run_id.isdecimal():
             raise ValueError("a full source SHA and numeric Build run ID are required")

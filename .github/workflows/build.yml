@@ -37,6 +37,9 @@ jobs:
             exit 1
           fi
           version=$(python3 scripts/release-version.py resolve)
+          if [ "$EVENT_NAME" = workflow_dispatch ]; then
+            python3 scripts/release-version.py notes --version "$version" > /dev/null
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
   build:

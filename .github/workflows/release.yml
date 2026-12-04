@@ -99,6 +99,7 @@ jobs:
           python3 scripts/release-version.py verify --version "${RELEASE_TAG#v}" \
             --sha "$SOURCE_SHA" --run-id "$BUILD_RUN_ID" --packages candidate-packages \
             --file release-metadata/release-candidate.json
+          python3 scripts/release-version.py notes --version "${RELEASE_TAG#v}" > /dev/null
 
       - name: Require release tag to point at the validated source
         uses: actions/github-script@v8
@@ -349,9 +350,15 @@ jobs:
           SOURCE_SHA: ${{ inputs.source_sha || github.sha }}
           BUILD_RUN_ID: ${{ needs.main-validation.outputs.build_run_id }}
 
+      - name: Prepare release notes from the validated source
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: python3 scripts/release-version.py notes --version "${RELEASE_TAG#v}" > release-notes.md
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
+          body_path: release-notes.md
           generate_release_notes: true
           files: dist/*

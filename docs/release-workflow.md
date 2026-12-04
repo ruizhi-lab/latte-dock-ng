@@ -28,8 +28,10 @@ matches the UI; review the visible descriptions as well.
 
 ## Prepare and publish a release
 
-1. Push the intended source changes to `main`. Maintain `CHANGELOG.md` and
-   refresh `flake.lock` when advancing the pinned Nix dependencies. A release
+1. Push the intended source changes to `main`. Add a non-empty English
+   `## [vX.Y.Z]` section to `CHANGELOG.md` for the intended version, summarizing
+   user-visible changes, fixes, and any skipped verification. Refresh
+   `flake.lock` when advancing the pinned Nix dependencies. A release
    does not require changing the default versions in `CMakeLists.txt` or
    `default.nix`.
 2. In GitHub Actions, select **Build → Run workflow**, choose **main**, and
@@ -73,8 +75,11 @@ matches the UI; review the visible descriptions as well.
    Release operations are serialized; an overlay revision change during
    preparation blocks publication. Debian 13 uses `+deb13u1`, Debian testing
    uses `-1`, and Ubuntu uses `-1ubuntu1`.
-6. Review the generated English release notes. The formal release includes
-   a comparison with the preceding tag.
+6. Open the published GitHub Release and verify that its body contains the
+   matching section from the validated commit's `CHANGELOG.md`, followed by
+   GitHub's generated notes and comparison with the preceding tag. Correct
+   missing or inaccurate published notes by editing the release body and
+   retaining the comparison link. The tag and package assets stay in place.
 
 Main push builds also retain candidate records and can automatically publish
 an as-yet-untagged source default version. The parameterized manual trigger

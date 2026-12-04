@@ -25,8 +25,10 @@
 - Keep reserved Wayland work areas on the correct display when moving
   panels across screens. Removing an always-visible panel releases its
   space immediately, and Undo restores it.
-- Keep native task managers and applets within their allocated panel slots
-  and avoid restoring Pager size bindings while the view is being destroyed.
+- Keep native task managers and applets within their allocated panel slots.
+- Keep Pager previews in the correct grid when moving between horizontal
+  and vertical edges. Fix QML binding loops when switching layouts and
+  closing a panel.
 
 ## [v1.3.7] - 2026-11-27
 
