@@ -118,6 +118,12 @@ a maintenance constraint with focused tests, not a general-purpose public API.
 For popup geometry, follow the hard rule in AGENTS.md and the implementation in
 [dialog.cpp](../declarativeimports/core/dialog.cpp).
 
+Preserve preview-helper process isolation and its fallback. Use the
+`latte-dock-ng` application icon name because older themes may substitute
+legacy artwork for `latte-dock`. Debian Plasma 6.3 lacks a filesystem
+`org.kde.plasma.plasmoid` module. Register it lazily to preserve Qt 6.8
+attached-type lookup.
+
 The [modernization queue](modernization-execution-queue.md) records the
 evidence required to revisit deferred architecture and performance candidates.
 
