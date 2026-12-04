@@ -190,6 +190,7 @@ private Q_SLOTS:
     void defaultTemplatesExcludeMailLauncher();
     void latteTasksExposesPlasmaLauncherApi();
     void latteDockDbusExportsLauncherApi();
+    void latteLauncherActionIsOptionalAndArbitrated();
     void plasmaKickerActionAddsLaunchersToLatteDock();
     void containmentClearsParabolicStateWhenEdgeChanges();
     void duplicateInstanceExitsWithoutQGuiAppExit();
@@ -687,7 +688,26 @@ void SourceContractTest::latteDockDbusExportsLauncherApi()
     QVERIFY(header.contains(QStringLiteral("bool removeLauncher(QString launcherUrl, QString screenName);")));
 }
 
-void SourceContractTest::plasmaKickerActionAddsLaunchersToLatteDock()
+void
+SourceContractTest::latteLauncherActionIsOptionalAndArbitrated()
+{
+    QFile shortcuts(QStringLiteral(LATTE_SOURCE_DIR "/app/shortcuts/globalshortcuts.cpp"));
+    QVERIFY(shortcuts.open(QFile::ReadOnly));
+    const QString source = QString::fromUtf8(shortcuts.readAll());
+    QVERIFY(source.contains(QStringLiteral("generalActions->addAction(QStringLiteral(\"activate latte launcher\"))")));
+    QVERIFY(source.contains(QStringLiteral("launcherAction->setText(i18n(\"Open Latte Application Launcher\"))")));
+    QVERIFY(source.contains(QStringLiteral("KGlobalAccel::setGlobalShortcut(launcherAction, QKeySequence())")));
+    QVERIFY(source.contains(QStringLiteral("m_modifierTracker->cancelMetaPressed();\n        activateLauncherMenu();")));
+    QVERIFY(source.contains(QStringLiteral("if (m_metaShowedViews) {")));
+
+    QFile dbus(QStringLiteral(LATTE_SOURCE_DIR "/app/dbus/org.kde.LatteDock.xml"));
+    QVERIFY(dbus.open(QFile::ReadOnly));
+    const QString dbusSource = QString::fromUtf8(dbus.readAll());
+    QVERIFY(dbusSource.contains(QStringLiteral("<method name=\"activateLauncherMenu\">")));
+}
+
+void
+SourceContractTest::plasmaKickerActionAddsLaunchersToLatteDock()
 {
     QFile kickerAction(QStringLiteral(LATTE_SOURCE_DIR "/app/org.kde.latte-dock.kickeractions.desktop.cmake"));
     QVERIFY(kickerAction.open(QFile::ReadOnly));
