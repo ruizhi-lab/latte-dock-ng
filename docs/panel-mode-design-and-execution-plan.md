@@ -143,7 +143,9 @@ The Default Panel template uses the Plasma 6 application launcher, pager,
 Icons-only Task Manager, margins separator, system tray with its private
 containment, digital clock and Show Desktop. Empty Panel starts with no applet
 order and with both group boundaries before the first item. Panel views host
-the native Plasma Pager on all edges.
+the native Plasma Pager on all edges. Its previews follow the panel axis
+when the installed Pager exposes its grid sizing properties. This does not
+change the global KWin desktop grid.
 
 | Historical control audited | Current interaction |
 | --- | --- |

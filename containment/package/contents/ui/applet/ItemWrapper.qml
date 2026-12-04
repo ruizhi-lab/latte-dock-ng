@@ -38,6 +38,82 @@ Item{
     readonly property int horizontalPagerThickness: Math.min(proposedItemThickness,
                                                               Math.max(18, Math.round(proposedItemThickness * 0.6)))
 
+    // Plasma Pager uses KWin's shared desktop grid regardless of panel edge.
+    // Adapt its positioner only when the native grid exposes the expected
+    // sizing hooks. The native delegates keep their window previews and input.
+    readonly property Grid panelPagerGrid: {
+        const representation = isPanelPager && applet ? (applet.fullRepresentationItem ?? applet) : null;
+        if (!representation) {
+            return null;
+        }
+
+        return representation.children.find(item => item instanceof Grid
+                && "pagerItemSizeRatio" in item && "rowHeight" in item && "columnWidth" in item) ?? null;
+    }
+    readonly property Repeater panelPagerRepeater: panelPagerGrid
+                                                   ? panelPagerGrid.children.find(item => item instanceof Repeater) ?? null
+                                                   : null
+    property State panelPagerSizeState: null
+    onPanelPagerGridChanged: {
+        // The native grid declares these states once per representation.
+        wrapper.panelPagerSizeState = wrapper.panelPagerGrid
+                ? wrapper.panelPagerGrid.states.find(state => state.name === "vertical") ?? null
+                : null;
+    }
+    readonly property int panelPagerCount: panelPagerRepeater ? panelPagerRepeater.count : 0
+    readonly property real panelPagerRatio: panelPagerGrid ? panelPagerGrid["pagerItemSizeRatio"] : 0
+    readonly property bool panelPagerFollowsEdge: panelPagerSizeState !== null && panelPagerCount > 0 && Number.isFinite(panelPagerRatio)
+                                                 && panelPagerRatio > 0
+    readonly property int panelPagerTileWidth: root.isHorizontal
+                                              ? Math.max(1, Math.floor(horizontalPagerThickness * panelPagerRatio))
+                                              : Math.max(1, proposedItemThickness - 1)
+    readonly property int panelPagerTileHeight: root.isHorizontal
+                                               ? horizontalPagerThickness
+                                               : panelPagerFollowsEdge ? Math.max(1, Math.floor(panelPagerTileWidth / panelPagerRatio)) : 1
+    readonly property int panelPagerLength: panelPagerFollowsEdge
+                                           ? panelPagerCount * (root.isHorizontal ? panelPagerTileWidth : panelPagerTileHeight)
+                                             + (panelPagerCount - 1) * panelPagerGrid.spacing
+                                           : 0
+
+    Binding {
+        target: wrapper.panelPagerGrid
+        property: "rows"
+        when: wrapper.panelPagerFollowsEdge
+        value: wrapper.root.isHorizontal ? 1 : wrapper.panelPagerCount
+    }
+
+    Binding {
+        target: wrapper.panelPagerGrid
+        property: "columns"
+        when: wrapper.panelPagerFollowsEdge
+        value: wrapper.root.isHorizontal ? wrapper.panelPagerCount : 1
+    }
+
+    // The native vertical state replaces the grid's size bindings when
+    // the edge changes. This adapter supplies both axes for the same grid.
+    Binding {
+        target: wrapper.panelPagerSizeState
+        property: "when"
+        when: wrapper.panelPagerFollowsEdge
+        value: false
+    }
+
+    Binding {
+        target: wrapper.panelPagerGrid
+        property: "columnWidth"
+        when: wrapper.panelPagerFollowsEdge && wrapper.panelPagerGrid.state === ""
+        value: wrapper.panelPagerTileWidth
+        delayed: true
+    }
+
+    Binding {
+        target: wrapper.panelPagerGrid
+        property: "rowHeight"
+        when: wrapper.panelPagerFollowsEdge && wrapper.panelPagerGrid.state === ""
+        value: wrapper.panelPagerTileHeight
+        delayed: true
+    }
+
     readonly property real length: {
         if (appletItem.isScheduledForDestruction) {
             return 0;
@@ -309,6 +385,10 @@ Item{
               && !appletItem.isAutoFillApplet
               && (wrapper.zoomScale === 1 || appletItem.externalAppletUsesFixedSlotSizing || wrapper.appletItem.isGlobalMenuApplet)
         value: {
+            if (wrapper.panelPagerFollowsEdge) {
+                return wrapper.panelPagerLength;
+            }
+
             // Global Menu's native Layout hints change with its model. Reserve
             // that length immediately, including short menus, instead of using
             // an icon slot until the delayed parabolic classifier catches up.
@@ -726,6 +806,10 @@ Item{
 
                 if (wrapper.isPanelPager && root.isHorizontal) {
                     return wrapper.horizontalPagerThickness;
+                }
+
+                if (wrapper.panelPagerFollowsEdge) {
+                    return wrapper.proposedItemThickness;
                 }
 
                 var canfillthickness = (appletItem.canFillScreenEdge || appletItem.canFillThickness);

@@ -1397,7 +1397,7 @@
       "category": "missing-property",
       "count": 1,
       "file": "containment/package/contents/ui/applet/ItemWrapper.qml",
-      "message": "Member \"implicitHeight\" not found on type \"QObject\"",
+      "message": "Member \"pagerItemSizeRatio\" not found on type \"QQuickGrid\"",
       "severity": "warning"
     },
     {
