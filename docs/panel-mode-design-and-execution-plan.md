@@ -249,6 +249,16 @@ order and with both group boundaries before the first item.
   committed group, drag state and opacity reset, and the saved order
   and boundaries were unchanged. The probe did not synthesize pointer
   events. Both 68-test Debug suites and the QML syntax gate passed.
+- The upgrade probe loaded unmarked Classic and Modern Dock fixtures
+  whose alignment, themed background, thickness and zoom satisfied the
+  Panel predicate. Both retained Dock type. A third view with the same
+  predicate inputs and explicit participation resolved to Panel.
+- A live editor probe invoked the same preset handlers as the Behavior
+  buttons on a view containing Latte Tasks. Dock to Panel set zoom 0 and
+  size 100, disabled automatic sizing and disabled all three high-thickness
+  task animations. Returning to Dock restored zoom 16, size 5, automatic
+  sizing, and the three animations. A second switch to Panel repeated
+  the result and the view kept its original applet ID throughout.
 - One later switch back to the mixed layout produced a SIGSEGV in the Qt
   6.11.3 QML garbage collector. The stack identifies the collection path but
   does not identify what triggered the invalid reference. Twelve subsequent
