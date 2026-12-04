@@ -947,6 +947,13 @@
     },
     {
       "category": "missing-property",
+      "count": 1,
+      "file": "containment/package/contents/ui/applet/AppletItem.qml",
+      "message": "Member \"canResizeWithWheel\" not found on type \"QQuickItem\"",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
       "count": 2,
       "file": "containment/package/contents/ui/applet/AppletItem.qml",
       "message": "Member \"clients\" not found on type \"QQuickItem\"",
@@ -971,6 +978,13 @@
       "count": 1,
       "file": "containment/package/contents/ui/applet/AppletItem.qml",
       "message": "Member \"containsMouse\" not found on type \"QObject\"",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
+      "count": 1,
+      "file": "containment/package/contents/ui/applet/AppletItem.qml",
+      "message": "Member \"decreaseLength\" not found on type \"QQuickItem\"",
       "severity": "warning"
     },
     {
@@ -1111,6 +1125,13 @@
       "count": 5,
       "file": "containment/package/contents/ui/applet/AppletItem.qml",
       "message": "Member \"id\" not found on type \"QQuickItem\"",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
+      "count": 2,
+      "file": "containment/package/contents/ui/applet/AppletItem.qml",
+      "message": "Member \"increaseLength\" not found on type \"QQuickItem\"",
       "severity": "warning"
     },
     {
@@ -1402,7 +1423,7 @@
     },
     {
       "category": "unqualified",
-      "count": 179,
+      "count": 177,
       "file": "containment/package/contents/ui/applet/ItemWrapper.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -2060,6 +2081,13 @@
     },
     {
       "category": "missing-property",
+      "count": 1,
+      "file": "containment/package/contents/ui/main.qml",
+      "message": "Member \"backendAppletId\" not found on type \"QQuickItem\"",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
       "count": 2,
       "file": "containment/package/contents/ui/main.qml",
       "message": "Member \"backgroundOnlyOnMaximized\" not found on type \"KConfigPropertyMap\"",
@@ -2070,6 +2098,13 @@
       "count": 1,
       "file": "containment/package/contents/ui/main.qml",
       "message": "Member \"blurEnabled\" not found on type \"KConfigPropertyMap\"",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
+      "count": 1,
+      "file": "containment/package/contents/ui/main.qml",
+      "message": "Member \"canResizeInBlueprint\" not found on type \"QQuickItem\"",
       "severity": "warning"
     },
     {
@@ -2098,6 +2133,13 @@
       "count": 1,
       "file": "containment/package/contents/ui/main.qml",
       "message": "Member \"customBackgroundColorEnabled\" not found on type \"KConfigPropertyMap\"",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
+      "count": 1,
+      "file": "containment/package/contents/ui/main.qml",
+      "message": "Member \"decreaseLength\" not found on type \"QQuickItem\"",
       "severity": "warning"
     },
     {
@@ -2172,6 +2214,13 @@
     },
     {
       "category": "missing-property",
+      "count": 1,
+      "file": "containment/package/contents/ui/main.qml",
+      "message": "Member \"increaseLength\" not found on type \"QQuickItem\"",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
       "count": 2,
       "file": "containment/package/contents/ui/main.qml",
       "message": "Member \"interfacesGraphicObj\" not found on type (component in <absolute-path>::view with type QObject",
@@ -2182,6 +2231,13 @@
       "count": 1,
       "file": "containment/package/contents/ui/main.qml",
       "message": "Member \"internalSplitterId\" not found on type call to method createObject, returning QObject",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
+      "count": 1,
+      "file": "containment/package/contents/ui/main.qml",
+      "message": "Member \"isExpanded\" not found on type \"QQuickItem\"",
       "severity": "warning"
     },
     {
@@ -2202,7 +2258,21 @@
       "category": "missing-property",
       "count": 1,
       "file": "containment/package/contents/ui/main.qml",
+      "message": "Member \"isScheduledForDestruction\" not found on type \"QQuickItem\"",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
+      "count": 1,
+      "file": "containment/package/contents/ui/main.qml",
       "message": "Member \"isSeparator\" not found on type \"QQuickItem\"",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
+      "count": 1,
+      "file": "containment/package/contents/ui/main.qml",
+      "message": "Member \"isSortDragging\" not found on type \"QQuickItem\"",
       "severity": "warning"
     },
     {
@@ -2424,7 +2494,7 @@
     },
     {
       "category": "unqualified",
-      "count": 163,
+      "count": 181,
       "file": "containment/package/contents/ui/main.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -5812,7 +5882,7 @@
     },
     {
       "category": "unqualified",
-      "count": 8,
+      "count": 13,
       "file": "shell/package/contents/configuration/CanvasConfiguration.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -5868,8 +5938,15 @@
     },
     {
       "category": "unqualified",
-      "count": 89,
+      "count": 94,
       "file": "shell/package/contents/configuration/LatteDockConfiguration.qml",
+      "message": "Unqualified access",
+      "severity": "warning"
+    },
+    {
+      "category": "unqualified",
+      "count": 5,
+      "file": "shell/package/contents/configuration/canvas/BlueprintLengthControls.qml",
       "message": "Unqualified access",
       "severity": "warning"
     },
@@ -5910,7 +5987,7 @@
     },
     {
       "category": "block-scope-var-declaration",
-      "count": 7,
+      "count": 4,
       "file": "shell/package/contents/configuration/pages/AppearanceConfig.qml",
       "message": "var declaration in block scope is hoisted to function scope Replace it with const or let to silence the warning",
       "severity": "warning"
@@ -5931,7 +6008,7 @@
     },
     {
       "category": "unqualified",
-      "count": 237,
+      "count": 231,
       "file": "shell/package/contents/configuration/pages/AppearanceConfig.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -6165,6 +6242,69 @@
       "count": 43,
       "file": "shell/package/contents/views/WidgetExplorer.qml",
       "message": "Unqualified access",
+      "severity": "warning"
+    },
+    {
+      "category": "unqualified",
+      "count": 1,
+      "file": "spacer/package/contents/config/config.qml",
+      "message": "Unqualified access",
+      "severity": "warning"
+    },
+    {
+      "category": "unqualified",
+      "count": 7,
+      "file": "spacer/package/contents/ui/ConfigAppearance.qml",
+      "message": "Unqualified access",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
+      "count": 1,
+      "file": "spacer/package/contents/ui/main.qml",
+      "message": "Member \"iconSize\" not found on type \"QObject\"",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
+      "count": 1,
+      "file": "spacer/package/contents/ui/main.qml",
+      "message": "Member \"inEditMode\" not found on type \"QObject\"",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
+      "count": 2,
+      "file": "spacer/package/contents/ui/main.qml",
+      "message": "Member \"lengthPercentage\" not found on type \"KConfigPropertyMap\"",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
+      "count": 1,
+      "file": "spacer/package/contents/ui/main.qml",
+      "message": "Member \"lengthPercentage\" not found on type Plasma::Applet::configuration with type KConfigPropertyMap",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
+      "count": 2,
+      "file": "spacer/package/contents/ui/main.qml",
+      "message": "Member \"lengthPixels\" not found on type \"KConfigPropertyMap\"",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
+      "count": 1,
+      "file": "spacer/package/contents/ui/main.qml",
+      "message": "Member \"lengthPixels\" not found on type Plasma::Applet::configuration with type KConfigPropertyMap",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
+      "count": 1,
+      "file": "spacer/package/contents/ui/main.qml",
+      "message": "Member \"lengthType\" not found on type \"KConfigPropertyMap\"",
       "severity": "warning"
     }
   ],
@@ -6404,6 +6544,7 @@
       "shell/package/contents/configuration/ConfigCategoryDelegate.qml",
       "shell/package/contents/configuration/ConfigurationShortcuts.qml",
       "shell/package/contents/configuration/LatteDockConfiguration.qml",
+      "shell/package/contents/configuration/canvas/BlueprintLengthControls.qml",
       "shell/package/contents/configuration/canvas/HeaderSettings.qml",
       "shell/package/contents/configuration/canvas/SettingsOverlay.qml",
       "shell/package/contents/configuration/canvas/controls/Button.qml",
@@ -6426,7 +6567,10 @@
       "shell/package/contents/views/AppletDelegate.qml",
       "shell/package/contents/views/InfoView.qml",
       "shell/package/contents/views/Panel.qml",
-      "shell/package/contents/views/WidgetExplorer.qml"
+      "shell/package/contents/views/WidgetExplorer.qml",
+      "spacer/package/contents/config/config.qml",
+      "spacer/package/contents/ui/ConfigAppearance.qml",
+      "spacer/package/contents/ui/main.qml"
     ],
     "complete": true,
     "fileExitCodes": {
@@ -6652,6 +6796,7 @@
       "shell/package/contents/configuration/ConfigCategoryDelegate.qml": 0,
       "shell/package/contents/configuration/ConfigurationShortcuts.qml": 0,
       "shell/package/contents/configuration/LatteDockConfiguration.qml": 0,
+      "shell/package/contents/configuration/canvas/BlueprintLengthControls.qml": 0,
       "shell/package/contents/configuration/canvas/HeaderSettings.qml": 0,
       "shell/package/contents/configuration/canvas/SettingsOverlay.qml": 0,
       "shell/package/contents/configuration/canvas/controls/Button.qml": 0,
@@ -6674,7 +6819,10 @@
       "shell/package/contents/views/AppletDelegate.qml": 0,
       "shell/package/contents/views/InfoView.qml": 0,
       "shell/package/contents/views/Panel.qml": 0,
-      "shell/package/contents/views/WidgetExplorer.qml": 0
+      "shell/package/contents/views/WidgetExplorer.qml": 0,
+      "spacer/package/contents/config/config.qml": 0,
+      "spacer/package/contents/ui/ConfigAppearance.qml": 0,
+      "spacer/package/contents/ui/main.qml": 0
     },
     "processExitCodes": [
       0,

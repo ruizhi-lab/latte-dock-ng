@@ -45,3 +45,20 @@ whole-file `missing-property` suppression is permitted.
 5. Raw JSON chunks, stderr, manifest, normalized current report, comparator
    output and tool version are retained under each build directory and uploaded
    as CI evidence.
+
+## Blueprint ruler and Spacer review
+
+The GCC Release and Clang Release reports from
+[build 47355699219](https://github.com/ruizhi-lab/latte-dock-ng/actions/runs/47355699219)
+produced identical diagnostics and complete file coverage with qmllint 6.12.0.
+The inventory grew from 245 to 249 files, adding the ruler controls and the
+three Spacer QML files.
+
+The full delta adds 61 diagnostic occurrences and removes 11. The added
+unqualified references cover host-provided applet and editor context,
+including translations. The added missing-property diagnostics cover guarded
+widget capabilities, the Latte bridge, and the Spacer's declared KConfig
+keys. The Wayland fixture verified the bridge, wheel capability, exact
+settings writes and reload. The common length-bounds operation removed
+hoisted declarations from Appearance. Both reports compared cleanly with the
+reviewed inventory and diagnostic counts.

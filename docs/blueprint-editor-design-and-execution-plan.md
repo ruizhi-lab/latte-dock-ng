@@ -299,3 +299,7 @@ The fixture was then restarted as a horizontal Panel. It restored a pixel
 length of 58 and a percentage of 170, and the expanding spacer filled the
 available remainder. A screenshot confirmed the spacer outlines, widgets,
 and blueprint ruler were visible together.
+
+The KDE Neon GCC Release and Clang Release Qt 6.12 reports matched. The
+[baseline review](qmllint-backlog-plan.md#blueprint-ruler-and-spacer-review)
+records the updated inventory and diagnostic delta.
