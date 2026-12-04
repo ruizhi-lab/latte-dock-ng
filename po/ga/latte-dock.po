@@ -2875,7 +2875,7 @@ msgstr ""
 #: shell/package/contents/configuration/pages/BehaviorConfig.qml:47
 #, kde-format
 msgid "Type"
-msgstr ""
+msgstr "Cineál"
 
 #: shell/package/contents/configuration/pages/BehaviorConfig.qml:65
 #, kde-format
@@ -3673,7 +3673,7 @@ msgstr ""
 #, kde-format
 msgctxt "dock type"
 msgid "Dock"
-msgstr ""
+msgstr "Duga"
 
 #: shell/package/contents/controls/TypeSelection.qml:57
 #, kde-format
@@ -3684,7 +3684,7 @@ msgstr ""
 #, kde-format
 msgctxt "panel type"
 msgid "Panel"
-msgstr ""
+msgstr "Painéal"
 
 #: shell/package/contents/controls/TypeSelection.qml:101
 #, kde-format

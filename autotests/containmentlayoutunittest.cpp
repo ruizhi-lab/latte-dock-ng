@@ -193,6 +193,7 @@ private Q_SLOTS:
     void repairSkipsAppletScheduledForDestruction();
     void resolveAppletQuickItemStopsAtCyclicPropertyGraph();
     void resolveAppletQuickItemFindsQuickItemThroughPropertyChain();
+    void restoresAndSavesLegacyJustifyFromPersistedMap_data();
     void restoresAndSavesLegacyJustifyFromPersistedMap();
     void retriesOnlyMissingRestoreContainers_data();
     void retriesOnlyMissingRestoreContainers();
@@ -761,8 +762,16 @@ void ContainmentLayoutUnitTest::resolveAppletQuickItemFindsQuickItemThroughPrope
     QCOMPARE(manager.resolveAppletQuickItem(&appletWrapper), static_cast<QObject *>(&quickItem));
 }
 
+void ContainmentLayoutUnitTest::restoresAndSavesLegacyJustifyFromPersistedMap_data()
+{
+    QTest::addColumn<bool>("grouped");
+    QTest::newRow("dock") << false;
+    QTest::newRow("panel") << true;
+}
+
 void ContainmentLayoutUnitTest::restoresAndSavesLegacyJustifyFromPersistedMap()
 {
+    QFETCH(bool, grouped);
     // This persisted-map fixture exercises production restore/save logic, but
     // deliberately does not claim to cover the Plasma-to-KConfig disk reader.
     TestConfig configuration;
@@ -789,6 +798,7 @@ void ContainmentLayoutUnitTest::restoresAndSavesLegacyJustifyFromPersistedMap()
     plasmoid.setProperty("applets", QVariant::fromValue(QList<QObject *>{ &unlistedApplet, &trash, &launcher }));
 
     RestoreRoot root;
+    root.setProperty("panelJustifyGroupsEnabled", grouped);
     QQuickItem start;
     QQuickItem main;
     QQuickItem end;
@@ -812,10 +822,9 @@ void ContainmentLayoutUnitTest::restoresAndSavesLegacyJustifyFromPersistedMap()
 
     QTRY_VERIFY(manager.hasRestoredApplets());
     QCOMPARE(root.appletItemCreationCount(), 4);
-    QCOMPARE(main.childItems().count(), 4);
-
-    QVERIFY(start.childItems().isEmpty());
-    QVERIFY(end.childItems().isEmpty());
+    QCOMPARE(main.childItems().count(), grouped ? 1 : 4);
+    QCOMPARE(start.childItems().count(), grouped ? 1 : 0);
+    QCOMPARE(end.childItems().count(), grouped ? 2 : 0);
     QCOMPARE(manager.appletOrder(), (QList<int>{ 44, 46, 45, 47 }));
     QCOMPARE(manager.order(), (QList<int>{ 44, 46, 45, 47 }));
     QCOMPARE(manager.splitterPosition(), 2);
@@ -823,8 +832,10 @@ void ContainmentLayoutUnitTest::restoresAndSavesLegacyJustifyFromPersistedMap()
     QCOMPARE(configuration.value(QStringLiteral("appletOrder")).toString(), QStringLiteral("44;46;45;47"));
 
     QList<int> restoredAppletIds;
-    for (QQuickItem *item : main.childItems()) {
-        restoredAppletIds << item->property("backendAppletRef").value<QObject *>()->property("id").toInt();
+    for (const auto *layout : {&start, &main, &end}) {
+        for (QQuickItem *item : layout->childItems()) {
+            restoredAppletIds << item->property("backendAppletRef").value<QObject *>()->property("id").toInt();
+        }
     }
     QCOMPARE(restoredAppletIds, (QList<int>{ 44, 46, 45, 47 }));
 
@@ -834,6 +845,42 @@ void ContainmentLayoutUnitTest::restoresAndSavesLegacyJustifyFromPersistedMap()
     QCOMPARE(configuration.value(QStringLiteral("appletOrder")).toString(), QStringLiteral("45;44;46;47"));
     QCOMPARE(configuration.value(QStringLiteral("splitterPosition")).toInt(), 2);
     QCOMPARE(configuration.value(QStringLiteral("splitterPosition2")).toInt(), 4);
+
+    if (grouped) {
+        manager.movePanelBoundary(0, 4);
+        QCOMPARE(start.childItems().count(), 2);
+        QVERIFY(main.childItems().isEmpty());
+        QCOMPARE(end.childItems().count(), 2);
+        QCOMPARE(configuration.value(QStringLiteral("splitterPosition")).toInt(), 3);
+
+        manager.movePanelBoundary(1, 4);
+        QCOMPARE(start.childItems().count(), 2);
+        QCOMPARE(main.childItems().count(), 2);
+        QVERIFY(end.childItems().isEmpty());
+        QCOMPARE(configuration.value(QStringLiteral("splitterPosition2")).toInt(), 6);
+        QCOMPARE(configuration.value(QStringLiteral("appletOrder")).toString(), QStringLiteral("45;44;46;47"));
+
+        auto *moved = start.childItems().constFirst();
+        manager.insertAppletAtSlot(main.childItems().constFirst(), moved, false);
+        manager.save();
+        QCOMPARE(moved->parentItem(), &main);
+        QCOMPARE(manager.order(), (QList<int>{ 44, 46, 45, 47 }));
+        QCOMPARE(configuration.value(QStringLiteral("appletOrder")).toString(), QStringLiteral("44;46;45;47"));
+        QCOMPARE(configuration.value(QStringLiteral("splitterPosition")).toInt(), 2);
+        QCOMPARE(configuration.value(QStringLiteral("splitterPosition2")).toInt(), 6);
+
+        // Closing edit mode rolls back the live preview to the saved order
+        // and boundaries, even when the preview entered another group.
+        manager.insertAppletAtSlot(start.childItems().constFirst(), moved, true);
+        QCOMPARE(moved->parentItem(), &start);
+        manager.requestAppletsOrder(manager.order());
+        QCOMPARE(moved->parentItem(), &main);
+        QCOMPARE(main.childItems().at(1), moved);
+        QCOMPARE(manager.order(), (QList<int>{ 44, 46, 45, 47 }));
+        QCOMPARE(configuration.value(QStringLiteral("appletOrder")).toString(), QStringLiteral("44;46;45;47"));
+        QCOMPARE(configuration.value(QStringLiteral("splitterPosition")).toInt(), 2);
+        QCOMPARE(configuration.value(QStringLiteral("splitterPosition2")).toInt(), 6);
+    }
 }
 
 void ContainmentLayoutUnitTest::retriesOnlyMissingRestoreContainers_data()

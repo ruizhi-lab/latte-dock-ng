@@ -65,7 +65,6 @@ ContainmentItem {
 
     readonly property bool viewIsAvailable: latteView && latteView.visibility && latteView.effects
 
-    // Latte Dock NG intentionally supports only dock-style views.
     // KConfig enum values can be exposed as integer indexes or enum names.
     function dockStyleToIndex(styleValue) {
         return (styleValue === 1 || styleValue === "1" || styleValue === "Modern") ? 1 : 0;
@@ -77,7 +76,35 @@ ContainmentItem {
         return value === -1 ? currentDockStyleIndex === 1 : value === 1;
     }
 
-    readonly property bool singleRowLayoutEnabled: presetOptionEnabled(plasmoid.configuration.singleRowLayout)
+    readonly property bool panelJustifyGroupsEnabled: effectiveViewType === LatteCore.types.PanelView
+                                                     && latteView && latteView.alignment === LatteCore.types.Justify
+    readonly property bool singleRowLayoutEnabled: !panelJustifyGroupsEnabled
+                                                  && presetOptionEnabled(plasmoid.configuration.singleRowLayout)
+
+    function movePanelBoundary(boundary, appletsBefore) {
+        if (!root.editMode || !root.panelJustifyGroupsEnabled) {
+            return;
+        }
+        layouter.appletsInParentChange = true;
+        fastLayoutManager.movePanelBoundary(boundary, appletsBefore);
+        layouter.appletsInParentChange = false;
+        root.updateIndexes();
+        layouter.updateSizeForAppletsInFill();
+    }
+
+    function restoreCommittedPanelOrder() {
+        fastLayoutManager.requestAppletsOrder(fastLayoutManager.order);
+        root.updateIndexes();
+        layouter.updateSizeForAppletsInFill();
+    }
+
+    onPanelJustifyGroupsEnabledChanged: {
+        if (!root.inStartup && fastLayoutManager) {
+            fastLayoutManager.moveAppletsBasedOnJustifyAlignment();
+            root.updateIndexes();
+            layouter.updateSizeForAppletsInFill();
+        }
+    }
     readonly property bool roundedBackgroundEnabled: presetOptionEnabled(plasmoid.configuration.roundedBackground)
     readonly property bool adaptiveItemSpacingEnabled: presetOptionEnabled(plasmoid.configuration.adaptiveItemSpacing)
     readonly property bool automaticFloatingGapEnabled: presetOptionEnabled(plasmoid.configuration.automaticFloatingGap)
@@ -135,21 +162,11 @@ ContainmentItem {
     property bool disablePanelShadowMaximized: plasmoid.configuration.disablePanelShadowForMaximized && LatteCore.WindowSystem.compositingActive
     property bool drawShadowsExternal: false
 
-    // plasmoid.userConfiguring (C++ property) does not reliably notify QML
-    // bindings. Keep the binding for initial value and entry detection;
-    // the timer catches the exit transition if binding notification fails.
-    property bool editMode: plasmoid.userConfiguring
-    Timer {
-        id: editModePoller
-        interval: 200
-        repeat: true
-        running: editMode
-        onTriggered: {
-            if (!plasmoid.userConfiguring) {
-                editMode = false;
-            }
-        }
-    }
+    // View forwards the containment's C++ notification. The plasmoid
+    // wrapper may miss an exit, and writing false from a poll breaks re-entry.
+    // qmllint disable missing-property
+    readonly property bool editMode: root.latteView ? root.latteView.inEditMode : plasmoid.userConfiguring
+    // qmllint enable missing-property
     property bool windowIsTouching: latteView && latteView.windowsTracker
                                     && (latteView.windowsTracker.currentScreen.activeWindowTouching
                                         || latteView.windowsTracker.currentScreen.activeWindowTouchingEdge
@@ -347,6 +364,29 @@ ContainmentItem {
     readonly property alias layoutsContainerItem: layoutsContainer
 
     readonly property alias latteView: _interfaces.view
+
+    // Existing NG docks can match the historical Panel predicate by accident.
+    // Only participating views derive their type from the live settings.
+    readonly property int effectiveViewType: {
+        if (!plasmoid.configuration.panelBehaviorEnabled || !latteView || !latteView.visibility
+                || (screenEdgeMarginEnabled && floatingInternalGapIsForced)
+                || background.customShadowedRectangleIsEnabled) {
+            return LatteCore.types.DockView;
+        }
+
+        const fixedLength = plasmoid.configuration.minLength === plasmoid.configuration.maxLength;
+        const panelLayout = latteView.alignment === LatteCore.types.Justify || fixedLength;
+        return panelLayout && background.isGreaterThanItemThickness && parabolic.factor.maxZoom === 1
+                ? LatteCore.types.PanelView : LatteCore.types.DockView;
+    }
+
+    Binding {
+        target: root.latteView
+        property: "type"
+        value: root.effectiveViewType
+        when: root.viewIsAvailable && !root.inStartup
+        restoreMode: Binding.RestoreNone
+    }
     readonly property alias layoutsManager: _interfaces.layoutsManager
     readonly property alias shortcutsEngine: _interfaces.globalShortcuts
     readonly property alias themeExtended: _interfaces.themeExtended
@@ -451,9 +491,7 @@ ContainmentItem {
                 for (var i = 0; i < children.length; ++i) {
                     var child = children[i];
                     if (child && child.isSortDragging) {
-                        child.resetSortDragHistory();
-                        child.opacity = 1.0;
-                        child.sortDragMoved = false;
+                        child.cancelSortDrag();
                     }
                 }
             }
@@ -479,11 +517,13 @@ ContainmentItem {
             }
         }
 
-        //Block Hiding events
-        if (editMode) {
-            latteView.visibility.addBlockHidingEvent("main[qml]::inEditMode()");
-        } else {
-            latteView.visibility.removeBlockHidingEvent("main[qml]::inEditMode()");
+        // The view may disappear before the containment finishes unloading.
+        if (latteView && latteView.visibility) {
+            if (editMode) {
+                latteView.visibility.addBlockHidingEvent("main[qml]::inEditMode()");
+            } else {
+                latteView.visibility.removeBlockHidingEvent("main[qml]::inEditMode()");
+            }
         }
     }
 
@@ -571,15 +611,7 @@ ContainmentItem {
 
             layouter.appletsInParentChange = true;
 
-            if (latteView.alignment === LatteCore.types.Justify) {
-                fastLayoutManager.joinLayoutsToMainLayout();
-                root.destroyInternalViewSplitters();
-                root.forceDestroyInternalSplittersNow();
-            } else {
-                fastLayoutManager.joinLayoutsToMainLayout();
-                root.destroyInternalViewSplitters();
-                root.forceDestroyInternalSplittersNow();
-            }
+            fastLayoutManager.moveAppletsBasedOnJustifyAlignment();
 
             layouter.appletsInParentChange = false;
 
@@ -608,10 +640,8 @@ ContainmentItem {
             root.destroyInternalViewSplitters();
             root.forceDestroyInternalSplittersNow();
             root.resetModernParabolicOffsets();
-        } else if (latteView.alignment === LatteCore.types.Justify) {
-            fastLayoutManager.joinLayoutsToMainLayout();
-            root.destroyInternalViewSplitters();
-            root.forceDestroyInternalSplittersNow();
+        } else if (root.panelJustifyGroupsEnabled) {
+            fastLayoutManager.moveAppletsBasedOnJustifyAlignment();
         } else {
             fastLayoutManager.joinLayoutsToMainLayout();
             root.destroyInternalViewSplitters();
@@ -1533,6 +1563,109 @@ ContainmentItem {
         }
     }
 
+    Repeater {
+        id: panelBoundaries
+        readonly property rect panelRect: root.latteView ? root.latteView.localGeometry : Qt.rect(0, 0, 0, 0)
+        readonly property rect inputRect: root.latteView && root.latteView.effects ? root.latteView.effects.inputMask : panelRect
+        readonly property rect handleRect: inputRect.width > 0 && inputRect.height > 0 ? inputRect : panelRect
+        readonly property real axisStart: root.isHorizontal ? handleRect.x : handleRect.y
+        readonly property real axisEnd: axisStart + (root.isHorizontal ? handleRect.width : handleRect.height)
+        readonly property real separation: Math.min(22, Math.max(0, (axisEnd - axisStart) / 3))
+        readonly property bool reversed: root.LayoutMirroring.enabled
+
+        function clampAxis(position, leftInset, rightInset) {
+            return Math.max(axisStart + leftInset, Math.min(position, axisEnd - rightInset));
+        }
+
+        function between(preceding, following) {
+            if (root.isHorizontal) {
+                return layoutsContainer.x + (reversed
+                        ? (preceding.x + following.x + following.width) / 2
+                        : (preceding.x + preceding.width + following.x) / 2);
+            }
+            return layoutsContainer.y + (preceding.y + preceding.height + following.y) / 2;
+        }
+
+        readonly property real firstGap: between(layoutsContainer.startLayout, layoutsContainer.mainLayout)
+        readonly property real secondGap: between(layoutsContainer.mainLayout, layoutsContainer.endLayout)
+        readonly property real firstOnAxis: clampAxis(Math.min(firstGap, secondGap), 9, 9 + separation)
+        readonly property real secondOnAxis: clampAxis(Math.max(firstOnAxis + separation, firstGap, secondGap), 9 + separation, 9)
+
+        model: root.editMode && root.panelJustifyGroupsEnabled && !plasmoid.immutable ? 2 : 0
+
+        delegate: Rectangle {
+            id: panelBoundary
+            required property int index
+            readonly property rect handleRect: panelBoundaries.handleRect
+            readonly property bool firstOnAxis: (index === 0) !== panelBoundaries.reversed
+            readonly property real restingPosition: firstOnAxis ? panelBoundaries.firstOnAxis : panelBoundaries.secondOnAxis
+            readonly property real position: boundaryDrag.pressed ? boundaryDrag.previewPosition : restingPosition
+
+            // The scene can be larger than the compositor's input region.
+            // Keep both handles inside that region, above the edit click blocker.
+            z: boundaryDrag.pressed ? 20002 : 20001
+            color: handlePalette.highlight
+            border.color: handlePalette.highlightedText
+            radius: 3
+            opacity: boundaryDrag.containsMouse || boundaryDrag.pressed ? 1 : 0.85
+            width: root.isHorizontal ? 12 : handleRect.width * 0.7
+            height: root.isHorizontal ? handleRect.height * 0.7 : 12
+            x: root.isHorizontal ? position - width / 2 : handleRect.x + (handleRect.width - width) / 2
+            y: root.isHorizontal ? handleRect.y + (handleRect.height - height) / 2 : position - height / 2
+
+            SystemPalette { id: handlePalette }
+
+            MouseArea {
+                id: boundaryDrag
+                anchors.fill: parent
+                anchors.margins: -3
+                hoverEnabled: true
+                preventStealing: true
+                cursorShape: root.isHorizontal ? Qt.SplitHCursor : Qt.SplitVCursor
+                property real pressPosition: 0
+                property real previewPosition: panelBoundary.restingPosition
+
+                function pointerAxis(mouse) {
+                    const point = mapToItem(root, mouse.x, mouse.y);
+                    return root.isHorizontal ? point.x : point.y;
+                }
+
+                onPressed: mouse => {
+                    pressPosition = pointerAxis(mouse);
+                    previewPosition = panelBoundary.restingPosition;
+                }
+
+                onPositionChanged: mouse => {
+                    if (pressed) {
+                        previewPosition = panelBoundaries.clampAxis(pointerAxis(mouse), 9, 9);
+                    }
+                }
+
+                onReleased: mouse => {
+                    if (Math.abs(pointerAxis(mouse) - pressPosition) < 6) {
+                        return;
+                    }
+
+                    const point = mapToItem(layoutsContainer, mouse.x, mouse.y);
+                    const reversed = panelBoundaries.reversed;
+                    let before = 0;
+                    for (const group of [layoutsContainer.startLayout, layoutsContainer.mainLayout, layoutsContainer.endLayout]) {
+                        for (const item of group.children) {
+                            if (!item.backendAppletRef || item.isPlaceHolder || item.isScheduledForDestruction) {
+                                continue;
+                            }
+                            const center = item.mapToItem(layoutsContainer, item.width / 2, item.height / 2);
+                            if (root.isHorizontal ? (reversed ? center.x > point.x : center.x < point.x) : center.y < point.y) {
+                                ++before;
+                            }
+                        }
+                    }
+                    root.movePanelBoundary(panelBoundary.index, before);
+                }
+            }
+        }
+    }
+
     // In edit mode, block mouse interactions on external applets so only
     // drag-to-reorder works: their left clicks, press-and-hold and wheel end
     // here. Applet sort-drag still works because the press also reaches the
@@ -1832,6 +1965,12 @@ ContainmentItem {
     //! It is used in order to slide-in the latteView on startup
     onInStartupChanged: {
         if (!inStartup) {
+            if (root.panelJustifyGroupsEnabled) {
+                fastLayoutManager.moveAppletsBasedOnJustifyAlignment();
+                root.updateIndexes();
+                layouter.updateSizeForAppletsInFill();
+            }
+
             if (latteView && latteView.positioner) {
                 latteView.positioner.startupFinished();
                 latteView.positioner.slideInDuringStartup();

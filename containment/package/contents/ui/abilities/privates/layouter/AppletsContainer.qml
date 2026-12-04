@@ -37,11 +37,13 @@ Item {
     Binding{
         target: appletsContainer
         property:"sizeWithNoFillApplets"
-        // The single-row layout allocates fill slots during length animations. Its budget
-        // must still include the fixed applets, or this binding restores zero
-        // and the task viewport expands back to its full content length.
+        // Keep the last fixed-applet budget during layout transitions. During
+        // Panel length animations a restored zero gives the task viewport that
+        // space, which starts another length animation when the budget returns.
+        restoreMode: Binding.RestoreNone
         when: appletsContainer && grid && !updateIsBlocked
-              && (inNormalFillCalculationsState || appletsContainer.singleRowLayoutEnabled)
+              && (inNormalFillCalculationsState || appletsContainer.singleRowLayoutEnabled
+                  || root.panelJustifyGroupsEnabled)
         value: {
             var space = 0;
             for (var i=0; i<grid.children.length; ++i){
@@ -55,7 +57,9 @@ Item {
                 }
             }
 
-            return space;
+            // Reserve fractional fixed-item widths before allocating the
+            // integer task viewport, so a neighbor's last pixel stays clear.
+            return root.panelJustifyGroupsEnabled ? Math.ceil(space) : space;
         }
     }
 

@@ -74,6 +74,10 @@ Item {
     property bool isAutoFillApplet:  isRequestingFill
     property bool isParabolicEdgeSpacer: false
 
+    readonly property bool nativePanelTasks: root.effectiveViewType === LatteCore.types.PanelView
+                                             && (pluginName === "org.kde.plasma.icontasks"
+                                                 || pluginName === "org.kde.plasma.taskmanager")
+
     property bool isRequestingFill: {
         if (!applet || !applet.Layout) {
             return false;
@@ -214,7 +218,7 @@ Item {
     property bool isExpanded: false
 
     property bool isScheduledForDestruction: (fastLayoutManager && applet && fastLayoutManager.appletsInScheduledDestruction.indexOf(applet.id)>=0)
-    property bool isSortDragging: appletSortDragHandler.active
+    property bool isSortDragging: appletSortDragHandler.active || editModeDragArea.dragging
     property bool sortDragMoved: false
     property Item sortDragLastTarget: null
     property bool sortDragLastInsertBefore: false
@@ -1243,7 +1247,10 @@ Item {
             return;
         }
 
-        if (root.myView.alignment === LatteCore.types.Justify && !root.singleRowLayoutEnabled) {
+        // A Panel drop's new layout parents are the source of its boundaries.
+        // Regrouping with the saved boundaries here would undo cross-group drops.
+        if (root.myView.alignment === LatteCore.types.Justify && !root.singleRowLayoutEnabled
+                && !root.panelJustifyGroupsEnabled) {
             fastLayoutManager.moveAppletsBasedOnJustifyAlignment();
         }
 
@@ -1255,6 +1262,19 @@ Item {
         }
 
         sortDragMoved = false;
+    }
+
+    function cancelSortDrag() {
+        const restorePanelOrder = sortDragMoved && root.panelJustifyGroupsEnabled;
+        // Stop both input paths before reapplying the last committed layout.
+        appletSortDragPoller.stop();
+        editModeDragArea.dragging = false;
+        sortDragMoved = false;
+        resetSortDragHistory();
+        opacity = 1.0;
+        if (restorePanelOrder) {
+            root.restoreCommittedPanelOrder();
+        }
     }
 
     function activateAppletForNeutralAreas(mouse){
@@ -1594,9 +1614,8 @@ Item {
 
         onCanceled: {
             if (dragging) {
-                appletItem.opacity = 1.0;
+                appletItem.cancelSortDrag();
             }
-            dragging = false;
         }
     }
 
@@ -1609,6 +1628,7 @@ Item {
         // which can fire on any press + micro-move, producing the
         // rapid-fire sort-commits perceived as flashing icons.
         dragThreshold: 24
+        property bool startedInEditMode: false
         // In edit mode, indexer-supported applets (Latte Tasks plasmoid) and internal
         // splitters are excluded from container-level sort-drag. The plasmoid handles
         // its own internal task reorder via TaskMouseArea.qml.
@@ -1618,12 +1638,17 @@ Item {
 
         onActiveChanged: {
             if (active) {
+                startedInEditMode = appletItem.root.editMode;
                 appletItem.sortDragMoved = false;
                 appletItem.resetSortDragHistory();
                 appletItem.thinTooltip.hide(appletItem.tooltipVisualParent);
                 appletItem.opacity = 0.4;
                 appletSortDragPoller.restart();
             } else {
+                if (startedInEditMode && !appletItem.root.editMode) {
+                    appletItem.cancelSortDrag();
+                    return;
+                }
                 appletSortDragPoller.stop();
                 appletItem.finishSortDrag();
                 appletItem.resetSortDragHistory();

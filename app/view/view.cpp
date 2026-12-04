@@ -285,6 +285,7 @@ View::View(Plasma::Corona *corona, QScreen *targetScreen)
 View::~View()
 {
     m_inDelete = true;
+    Q_EMIT qmlAboutToBeDestroyed();
 
     qApp->removeEventFilter(this);
 
@@ -2150,6 +2151,10 @@ void View::restoreConfig()
     m_alignment = static_cast<Latte::Types::Alignment>(config.group(QStringLiteral("General")).readEntry(QStringLiteral("alignment"), (int)Latte::Types::Center));
     m_isPreferredForShortcuts = config.readEntry(QStringLiteral("isPreferredForShortcuts"), false);
     m_name = config.readEntry(QStringLiteral("name"), QString());
+    const bool panelBehaviorEnabled =
+        config.group(QStringLiteral("General")).readEntry(QStringLiteral("panelBehaviorEnabled"), false);
+    const int savedType = config.readEntry(QStringLiteral("viewType"), static_cast<int>(Types::DockView));
+    m_type = panelBehaviorEnabled && savedType == Types::PanelView ? Types::PanelView : Types::DockView;
 
     //! Send changed signals at the end in order to be sure that saveConfig
     //! wont rewrite default/invalid values

@@ -25,12 +25,90 @@ PlasmaComponents.Page {
     width: content.width + content.Layout.leftMargin * 2
     height: content.height + units.smallSpacing * 2
 
+    function applyViewType(panel) {
+        const config = plasmoid.configuration;
+        config.panelBehaviorEnabled = true;
+        page.latteView.visibility.mode = panel ? LatteCore.types.AlwaysVisible : LatteCore.types.DodgeActive;
+        config.alignment = panel ? LatteCore.types.Justify : LatteCore.types.Center;
+        config.useThemePanel = true;
+        config.panelSize = panel ? 100 : 5;
+        config.appletShadowsEnabled = !panel;
+        config.zoomLevel = panel ? 0 : 16;
+        config.dragActiveWindowEnabled = panel;
+        config.autoSizeEnabled = !panel;
+        config.backgroundOnlyOnMaximized = false;
+        config.disablePanelShadowForMaximized = false;
+        config.plasmaBackgroundForPopups = panel;
+        config.floatingInternalGapIsForced = !panel;
+
+        if (panel) {
+            config.panelShadows = true;
+            config.titleTooltips = false;
+            config.roundedBackground = 0;
+            config.backgroundAllCorners = true;
+            config.backgroundRadius = -1;
+            config.backgroundShadowSize = -1;
+        } else {
+            config.scrollAction = LatteContainment.types.ScrollNone;
+            config.solidBackgroundForMaximized = false;
+        }
+
+        const applets = page.latteView.extendedInterface;
+        for (let index = 0; index < applets.latteTasksModel.count; ++index) {
+            const tasksConfig = applets.configurationForAppletVisualIndex(index);
+            if (tasksConfig) {
+                tasksConfig.animationLauncherBouncing = !panel;
+                tasksConfig.animationWindowInAttention = !panel;
+                tasksConfig.animationWindowAddedInGroup = !panel;
+            }
+        }
+    }
+
     ColumnLayout {
         id: content       
         width: (page.dialog.appliedWidth - units.smallSpacing * 2) - Layout.leftMargin * 2
         spacing: page.dialog.subGroupSpacing
         anchors.horizontalCenter: parent.horizontalCenter
         Layout.leftMargin: units.smallSpacing * 2
+
+        LatteComponents.Header {
+            text: i18n("Type")
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: units.smallSpacing * 2
+            Layout.rightMargin: units.smallSpacing * 3
+            spacing: 2
+
+            LatteComponents.Button {
+                Layout.fillWidth: true
+                text: i18nc("dock type", "Dock")
+                checkable: true
+                checked: page.latteView.type === LatteCore.types.DockView
+
+                onClicked: {
+                    if (page.latteView.type !== LatteCore.types.DockView) {
+                        page.applyViewType(false);
+                    }
+                    checked = Qt.binding(() => page.latteView.type === LatteCore.types.DockView);
+                }
+            }
+
+            LatteComponents.Button {
+                Layout.fillWidth: true
+                text: i18nc("panel type", "Panel")
+                checkable: true
+                checked: page.latteView.type === LatteCore.types.PanelView
+
+                onClicked: {
+                    if (page.latteView.type !== LatteCore.types.PanelView) {
+                        page.applyViewType(true);
+                    }
+                    checked = Qt.binding(() => page.latteView.type === LatteCore.types.PanelView);
+                }
+            }
+        }
 
         //! BEGIN: Location
         ColumnLayout {

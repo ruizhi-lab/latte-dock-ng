@@ -389,6 +389,8 @@ void Manager::exposeTranslatedTemplateNames()
 
     //! dock templates default names
     i18nc("view template name", "Default Dock");
+    i18nc("view template name", "Default Panel");
+    i18nc("view template name", "Empty Panel");
 }
 
 }

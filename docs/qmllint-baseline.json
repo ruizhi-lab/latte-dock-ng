@@ -37,7 +37,7 @@
     },
     {
       "category": "unqualified",
-      "count": 250,
+      "count": 248,
       "file": "containment/package/contents/ui/BindingsExternal.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -744,7 +744,7 @@
     },
     {
       "category": "unqualified",
-      "count": 20,
+      "count": 22,
       "file": "containment/package/contents/ui/abilities/privates/LayouterPrivate.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -891,7 +891,7 @@
     },
     {
       "category": "unqualified",
-      "count": 78,
+      "count": 80,
       "file": "containment/package/contents/ui/abilities/privates/layouter/AppletsContainer.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -1394,8 +1394,15 @@
       "severity": "warning"
     },
     {
+      "category": "missing-property",
+      "count": 1,
+      "file": "containment/package/contents/ui/applet/ItemWrapper.qml",
+      "message": "Member \"pagerItemSizeRatio\" not found on type \"QQuickGrid\"",
+      "severity": "warning"
+    },
+    {
       "category": "unqualified",
-      "count": 164,
+      "count": 179,
       "file": "containment/package/contents/ui/applet/ItemWrapper.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -1885,7 +1892,7 @@
     },
     {
       "category": "unqualified",
-      "count": 123,
+      "count": 129,
       "file": "containment/package/contents/ui/layouts/LayoutsContainer.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -2004,7 +2011,7 @@
     },
     {
       "category": "missing-property",
-      "count": 3,
+      "count": 4,
       "file": "containment/package/contents/ui/main.qml",
       "message": "Member \"alignment\" not found on type \"QObject\"",
       "severity": "warning"
@@ -2116,7 +2123,7 @@
     },
     {
       "category": "missing-property",
-      "count": 1,
+      "count": 3,
       "file": "containment/package/contents/ui/main.qml",
       "message": "Member \"effects\" not found on type \"QObject\"",
       "severity": "warning"
@@ -2237,6 +2244,13 @@
       "category": "missing-property",
       "count": 1,
       "file": "containment/package/contents/ui/main.qml",
+      "message": "Member \"localGeometry\" not found on type \"QObject\"",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
+      "count": 2,
+      "file": "containment/package/contents/ui/main.qml",
       "message": "Member \"maxLength\" not found on type \"KConfigPropertyMap\"",
       "severity": "warning"
     },
@@ -2249,7 +2263,7 @@
     },
     {
       "category": "missing-property",
-      "count": 1,
+      "count": 2,
       "file": "containment/package/contents/ui/main.qml",
       "message": "Member \"minLength\" not found on type \"KConfigPropertyMap\"",
       "severity": "warning"
@@ -2273,6 +2287,13 @@
       "count": 1,
       "file": "containment/package/contents/ui/main.qml",
       "message": "Member \"onlyLaunchers\" not found on type \"QQuickItem\"",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
+      "count": 1,
+      "file": "containment/package/contents/ui/main.qml",
+      "message": "Member \"panelBehaviorEnabled\" not found on type \"KConfigPropertyMap\"",
       "severity": "warning"
     },
     {
@@ -2368,7 +2389,7 @@
     },
     {
       "category": "missing-property",
-      "count": 16,
+      "count": 18,
       "file": "containment/package/contents/ui/main.qml",
       "message": "Member \"visibility\" not found on type \"QObject\"",
       "severity": "warning"
@@ -2403,7 +2424,7 @@
     },
     {
       "category": "unqualified",
-      "count": 146,
+      "count": 163,
       "file": "containment/package/contents/ui/main.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -5861,7 +5882,7 @@
     },
     {
       "category": "unqualified",
-      "count": 5,
+      "count": 4,
       "file": "shell/package/contents/configuration/canvas/SettingsOverlay.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -5931,7 +5952,7 @@
     },
     {
       "category": "unqualified",
-      "count": 181,
+      "count": 187,
       "file": "shell/package/contents/configuration/pages/BehaviorConfig.qml",
       "message": "Unqualified access",
       "severity": "warning"

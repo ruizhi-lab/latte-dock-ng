@@ -139,6 +139,16 @@ VisibilityManager::VisibilityManager(PlasmaQuick::ContainmentView *view)
     m_timerBlockStrutsUpdate.setSingleShot(true);
     connect(&m_timerBlockStrutsUpdate, &QTimer::timeout, this, [this]() { updateStrutsBasedOnLayoutsAndActivities(); });
 
+    if (auto *containment = m_latteView->containment()) {
+        // Plasma keeps a removed containment alive while Undo is available.
+        // Release its exclusive zone immediately and republish it on Undo.
+        connect(containment, &Plasma::Containment::destroyedChanged, this, [this]() {
+            if (m_mode == Types::AlwaysVisible) {
+                updateStrutsBasedOnLayoutsAndActivities();
+            }
+        });
+    }
+
     restoreConfig();
 
     //! connect save values after they have been restored
@@ -438,7 +448,8 @@ void VisibilityManager::updateStrutsBasedOnLayoutsAndActivities(bool forceUpdate
 
 bool VisibilityManager::canSetStrut() const
 {
-    if (m_latteView->positioner()->isOffScreen()) {
+    const auto *containment = m_latteView->containment();
+    if (!containment || containment->destroyed() || m_latteView->positioner()->isOffScreen()) {
         return false;
     }
 

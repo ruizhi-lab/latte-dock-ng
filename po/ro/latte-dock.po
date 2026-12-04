@@ -2910,7 +2910,7 @@ msgstr ""
 #: shell/package/contents/configuration/pages/BehaviorConfig.qml:47
 #, kde-format
 msgid "Type"
-msgstr ""
+msgstr "Tip"
 
 #: shell/package/contents/configuration/pages/BehaviorConfig.qml:65
 #, kde-format
@@ -3711,10 +3711,10 @@ msgid "Get New Indicators..."
 msgstr ""
 
 #: shell/package/contents/controls/TypeSelection.qml:55
-#, fuzzy, kde-format
+#, kde-format
 msgctxt "dock type"
 msgid "Dock"
-msgstr "Panou Now Dock"
+msgstr "Doc"
 
 #: shell/package/contents/controls/TypeSelection.qml:57
 #, kde-format
@@ -3725,7 +3725,7 @@ msgstr ""
 #, kde-format
 msgctxt "panel type"
 msgid "Panel"
-msgstr ""
+msgstr "Panou"
 
 #: shell/package/contents/controls/TypeSelection.qml:101
 #, kde-format

@@ -33,6 +33,107 @@ Item{
     width: root.isHorizontal ? length : thickness
     height: root.isHorizontal ? thickness : length
 
+    readonly property bool isPanelPager: root.effectiveViewType === LatteCore.types.PanelView
+                                         && appletItem.pluginName === "org.kde.plasma.pager"
+    readonly property int horizontalPagerThickness: Math.min(proposedItemThickness,
+                                                              Math.max(18, Math.round(proposedItemThickness * 0.6)))
+
+    // Plasma Pager uses KWin's shared desktop grid regardless of panel edge.
+    // Adapt its positioner only when the native grid exposes the expected
+    // sizing hooks. The native delegates keep their window previews and input.
+    readonly property Grid panelPagerGrid: {
+        const representation = isPanelPager && applet ? (applet.fullRepresentationItem ?? applet) : null;
+        if (!representation) {
+            return null;
+        }
+
+        return representation.children.find(item => item instanceof Grid
+                && "pagerItemSizeRatio" in item && "rowHeight" in item && "columnWidth" in item) ?? null;
+    }
+    readonly property Repeater panelPagerRepeater: panelPagerGrid
+                                                   ? panelPagerGrid.children.find(item => item instanceof Repeater) ?? null
+                                                   : null
+    property State panelPagerSizeState: null
+    onPanelPagerGridChanged: {
+        // The native grid declares these states once per representation.
+        wrapper.panelPagerSizeState = wrapper.panelPagerGrid
+                ? wrapper.panelPagerGrid.states.find(state => state.name === "vertical") ?? null
+                : null;
+    }
+    readonly property int panelPagerCount: panelPagerRepeater ? panelPagerRepeater.count : 0
+    readonly property real panelPagerRatio: panelPagerGrid ? panelPagerGrid["pagerItemSizeRatio"] : 0
+    readonly property bool panelPagerFollowsEdge: panelPagerSizeState !== null && panelPagerCount > 0 && Number.isFinite(panelPagerRatio)
+                                                 && panelPagerRatio > 0
+    readonly property int panelPagerTileWidth: root.isHorizontal
+                                              ? Math.max(1, Math.floor(horizontalPagerThickness * panelPagerRatio))
+                                              : Math.max(1, proposedItemThickness - 1)
+    readonly property int panelPagerTileHeight: root.isHorizontal
+                                               ? horizontalPagerThickness
+                                               : panelPagerFollowsEdge ? Math.max(1, Math.floor(panelPagerTileWidth / panelPagerRatio)) : 1
+    readonly property int panelPagerLength: panelPagerFollowsEdge
+                                           ? panelPagerCount * (root.isHorizontal ? panelPagerTileWidth : panelPagerTileHeight)
+                                             + (panelPagerCount - 1) * panelPagerGrid.spacing
+                                           : 0
+
+    // The native size hints depend on the applet's allocated geometry.
+    // Restoring them during view destruction can re-enter the grid layout
+    // while both the containment and the native applet are losing bindings.
+    property bool panelPagerViewDestroying: false
+    readonly property int panelPagerRestoreMode: panelPagerViewDestroying
+                                                 ? Binding.RestoreNone : Binding.RestoreBindingOrValue
+
+    Connections {
+        target: wrapper.isPanelPager ? wrapper.latteView : null
+
+        function onQmlAboutToBeDestroyed() {
+            wrapper.panelPagerViewDestroying = true;
+        }
+    }
+
+    Binding {
+        target: wrapper.panelPagerGrid
+        restoreMode: wrapper.panelPagerRestoreMode
+        property: "rows"
+        when: wrapper.panelPagerFollowsEdge
+        value: wrapper.root.isHorizontal ? 1 : wrapper.panelPagerCount
+    }
+
+    Binding {
+        target: wrapper.panelPagerGrid
+        restoreMode: wrapper.panelPagerRestoreMode
+        property: "columns"
+        when: wrapper.panelPagerFollowsEdge
+        value: wrapper.root.isHorizontal ? wrapper.panelPagerCount : 1
+    }
+
+    // The native vertical state replaces the grid's size bindings when
+    // the edge changes. This adapter supplies both axes for the same grid.
+    Binding {
+        target: wrapper.panelPagerSizeState
+        restoreMode: wrapper.panelPagerRestoreMode
+        property: "when"
+        when: wrapper.panelPagerFollowsEdge
+        value: false
+    }
+
+    Binding {
+        target: wrapper.panelPagerGrid
+        restoreMode: wrapper.panelPagerRestoreMode
+        property: "columnWidth"
+        when: wrapper.panelPagerFollowsEdge && wrapper.panelPagerGrid.state === ""
+        value: wrapper.panelPagerTileWidth
+        delayed: true
+    }
+
+    Binding {
+        target: wrapper.panelPagerGrid
+        restoreMode: wrapper.panelPagerRestoreMode
+        property: "rowHeight"
+        when: wrapper.panelPagerFollowsEdge && wrapper.panelPagerGrid.state === ""
+        value: wrapper.panelPagerTileHeight
+        delayed: true
+    }
+
     readonly property real length: {
         if (appletItem.isScheduledForDestruction) {
             return 0;
@@ -50,6 +151,13 @@ Item{
         if (appletItem.isAutoFillApplet) {
             var scrollableTasks = root.singleRowLayoutEnabled && appletItem.indexerIsSupported
                     && appletItem.applet && appletItem.applet.scrollingEnabled;
+            if (appletItem.nativePanelTasks) {
+                // The native task manager's preferred length can change with
+                // its viewport. Use Latte's allocated slot to avoid feeding
+                // that dependent hint back into the visible task area.
+                return Math.max(appletItem.metrics.iconSize, appletItem.maxAutoFillLength);
+            }
+
             if (appletItem.layouter.maxMetricsInHigherPriority && !scrollableTasks) {
                 return isInternalViewSplitter ? appletItem.maxAutoFillLength + 1 : appletItem.maxAutoFillLength;
             }
@@ -297,6 +405,10 @@ Item{
               && !appletItem.isAutoFillApplet
               && (wrapper.zoomScale === 1 || appletItem.externalAppletUsesFixedSlotSizing || wrapper.appletItem.isGlobalMenuApplet)
         value: {
+            if (wrapper.panelPagerFollowsEdge) {
+                return wrapper.panelPagerLength;
+            }
+
             // Global Menu's native Layout hints change with its model. Reserve
             // that length immediately, including short menus, instead of using
             // an icon slot until the delayed parabolic classifier catches up.
@@ -322,13 +434,21 @@ Item{
             }
 
             if (appletItem.externalAppletUsesFixedSlotSizing) {
-                // Text-based external applets (e.g. digital clock) whose
-                // natural width was captured get that exact width instead
-                // of a grid-cell multiple, so the slot hugs the content.
-                if (appletItem.externalAppletNaturalWidth > appletItem.metrics.iconSize) {
-                    return appletItem.externalAppletNaturalWidth;
+                const fixedLength = Math.max(appletItem.metrics.iconSize, appletItem.externalAppletNaturalWidth);
+                if (isPanelPager && root.isHorizontal) {
+                    // Pager derives its preferred length from its rendered
+                    // thickness. Keep native aspect ratios with smaller tiles.
+                    return Math.max(horizontalPagerThickness, appletMinimumLength, appletPreferredLength);
                 }
-                return appletItem.metrics.iconSize;
+                if (root.effectiveViewType === LatteCore.types.PanelView) {
+                    // Panel widgets such as Pager can paint at their native
+                    // minimum length, even when hosted in a fixed icon slot.
+                    // Read the hints along this panel's current layout axis.
+                    const minimum = Number.isFinite(appletMinimumLength) ? appletMinimumLength : 0;
+                    const preferred = Number.isFinite(appletPreferredLength) ? appletPreferredLength : 0;
+                    return Math.max(fixedLength, minimum, preferred);
+                }
+                return fixedLength;
             }
 
             if (applet && ( appletMaximumLength < appletItem.metrics.iconSize
@@ -678,7 +798,9 @@ Item{
                 return appliedEdgeMargin + (wrapper.zoomMarginScale * appletItem.metrics.marginsArea.tailThickness);
             }
 
-            return appliedEdgeMargin + (wrapper.zoomMarginScale * appletItem.metrics.margin.tailThickness);
+            const pagerInset = wrapper.isPanelPager && root.isHorizontal
+                    ? (wrapper.proposedItemThickness - wrapper.horizontalPagerThickness) / 2 : 0;
+            return appliedEdgeMargin + (wrapper.zoomMarginScale * appletItem.metrics.margin.tailThickness) + pagerInset;
         }
 
         readonly property int headThicknessMargin: {
@@ -700,6 +822,14 @@ Item{
             value: {
                 if (appletItem.isInternalViewSplitter) {
                     return wrapper.layoutThickness;
+                }
+
+                if (wrapper.isPanelPager && root.isHorizontal) {
+                    return wrapper.horizontalPagerThickness;
+                }
+
+                if (wrapper.panelPagerFollowsEdge) {
+                    return wrapper.proposedItemThickness;
                 }
 
                 var canfillthickness = (appletItem.canFillScreenEdge || appletItem.canFillThickness);

@@ -330,6 +330,16 @@ Item{
                 return background.offset + lengthTailPadding;
             }
 
+            if (root.panelJustifyGroupsEnabled) {
+                // Clamp the center to the space between the anchored groups.
+                // Grid length includes the spacers that the anchors position.
+                const available = root.isHorizontal ? layoutsContainer.width : layoutsContainer.height;
+                const halfFree = (available - (root.isHorizontal ? width : height)) / 2;
+                const minimumOffset = startLayout.length + layoutsContainer.lengthTailPadding - halfFree;
+                const maximumOffset = halfFree - endLayout.length - layoutsContainer.lengthHeadPadding;
+                return Math.max(minimumOffset, Math.min(0, maximumOffset));
+            }
+
             if (root.myView.alignment === LatteCore.types.Justify && !root.singleRowLayoutEnabled) {
                 return inJustifyCenterOffset;
             }
@@ -343,7 +353,7 @@ Item{
         readonly property alias endParabolicSpacer: _endParabolicSpacer
 
         readonly property int effectiveItemsAlignment: layoutsContainer.effectiveItemsAlignment
-        readonly property bool centered: effectiveItemsAlignment === LatteCore.types.Center
+        readonly property bool centered: root.panelJustifyGroupsEnabled || effectiveItemsAlignment === LatteCore.types.Center
         readonly property bool reversed: Qt.application.layoutDirection === Qt.RightToLeft
         readonly property real parabolicOffsetting: (startParabolicSpacer.length - endParabolicSpacer.length) / 2
         property int inJustifyCenterOffset: 0

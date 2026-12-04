@@ -25,7 +25,8 @@ public:
 
     enum ViewType
     {
-        DockView = 0
+        DockView = 0,
+        PanelView = 1
     };
     Q_ENUM(ViewType);
 

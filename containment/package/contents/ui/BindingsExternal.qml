@@ -72,13 +72,6 @@ Item {
 
     Binding{
         target: latteView
-        property: "type"
-        when: latteView
-        value: LatteCore.types.DockView
-    }
-
-    Binding{
-        target: latteView
         property: "fontPixelSize"
         when: true
         value: Kirigami.Theme.defaultFont.pixelSize

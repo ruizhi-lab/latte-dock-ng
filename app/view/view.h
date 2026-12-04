@@ -283,6 +283,7 @@ protected:
 #endif
 
 Q_SIGNALS:
+    void qmlAboutToBeDestroyed();
     void eventTriggered(QEvent *ev);
     void mousePressed(const QPoint pos, const int button);
     void mouseReleased(const QPoint pos, const int button);

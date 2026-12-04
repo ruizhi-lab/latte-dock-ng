@@ -13,6 +13,7 @@
 #include "pluginids.h"
 #include <coretypes.h>
 #include "manager.h"
+#include "storage.h"
 #include "../lattecorona.h"
 #include "../screenpool.h"
 #include "../layout/abstractlayout.h"
@@ -606,12 +607,21 @@ QString Importer::importLayoutHelper(const QString &fileName, const QString &sug
         QDir(Latte::configPath()).mkdir(QStringLiteral("latte"));
     }
 
-    QFile(fileName).copy(newPath);
+    if (!QFile(fileName).copy(newPath)) {
+        qCWarning(latteLayout) << "Could not copy layout for import:" << fileName;
+        return QString();
+    }
 
     QFileInfo newFileInfo(newPath);
 
     if (newFileInfo.exists() && !newFileInfo.isWritable()) {
         QFile(newPath).setPermissions(QFileDevice::ReadUser | QFileDevice::WriteUser | QFileDevice::ReadGroup | QFileDevice::ReadOther);
+    }
+
+    if (!Storage::self()->enableImportedPanelBehavior(KSharedConfig::openConfig(newPath))) {
+        qCWarning(latteLayout) << "Could not prepare imported layout:" << newPath;
+        QFile::remove(newPath);
+        return QString();
     }
 
     return newLayoutName;

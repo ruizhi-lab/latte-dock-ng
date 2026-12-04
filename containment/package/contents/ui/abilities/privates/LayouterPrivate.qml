@@ -82,6 +82,12 @@ Item {
 
             if (curApplet && curApplet.isAutoFillApplet && !curApplet.isHidden
                     && (curApplet.applet || curApplet.isInternalViewSplitter)) {
+                // Native panel tasks derive their preferred length from the
+                // assigned viewport. Leave them for the remaining-space pass.
+                if (curApplet.nativePanelTasks) {
+                    continue;
+                }
+
                 var minSize = curApplet.appletMinimumLength;
                 var prefSize = curApplet.appletPreferredLength;
                 var maxSize = curApplet.appletMaximumLength;
@@ -465,7 +471,7 @@ Item {
         // fillWidth applets (e.g. digital clock) from ever receiving their
         // slot size.  Still honour appletsInParentChange.
         var canRun = inNormalFillCalculationsState
-                  || (layouterPrivate.singleRowLayoutEnabled && !appletsInParentChange);
+                  || ((layouterPrivate.singleRowLayoutEnabled || root.panelJustifyGroupsEnabled) && !appletsInParentChange);
         if (canRun) {
             var noA = startLayout.fillApplets + mainLayout.fillApplets + endLayout.fillApplets;
 
@@ -475,6 +481,15 @@ Item {
 
             if (layouterPrivate.singleRowLayoutEnabled) {
                 updateModernFillApplets();
+                return;
+            }
+
+            if (root.panelJustifyGroupsEnabled) {
+                // Share one length budget across the three anchored groups.
+                // The Dock two-pass path reads the previous center length
+                // while resizing it, which can over-allocate a Panel group.
+                updateFillAppletsWithOneStep(true);
+                updateFillAppletsWithOneStep(false);
                 return;
             }
 
