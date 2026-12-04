@@ -530,7 +530,11 @@ Item {
 
     property Item applet: null
     property Item latteStyleApplet: applet && ((pluginName === "org.kde.latte.spacer") || (pluginName === "org.kde.latte.separator")) ?
-                                        (applet.children[0] ? applet.children[0] : null) : null
+                                        (typeof applet.increaseLength === "function" ? applet : (applet.children[0] ?? null)) : null
+    readonly property bool canResizeInBlueprint: latteStyleApplet
+                                                   && typeof latteStyleApplet.increaseLength === "function"
+                                                   && typeof latteStyleApplet.decreaseLength === "function"
+                                                   && latteStyleApplet.canResizeWithWheel !== false
 
     property Item appletWrapper: wrapper.wrapperContainer
 

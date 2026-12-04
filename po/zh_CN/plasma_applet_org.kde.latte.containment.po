@@ -42,3 +42,6 @@ msgstr "禁用此小程序的抛物线动画缩放效果"
 #, kde-format
 msgid "Remove applet"
 msgstr "移除小程序"
+
+msgid "Scroll to change spacer length"
+msgstr "滚动调整间隔长度"

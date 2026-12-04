@@ -66,3 +66,6 @@ msgstr "移除元件"
 
 #~ msgid "Maximum Length"
 #~ msgstr "最大長度"
+
+msgid "Scroll to change spacer length"
+msgstr "捲動以調整間隔長度"

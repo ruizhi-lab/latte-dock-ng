@@ -1,0 +1,27 @@
+msgid ""
+msgstr ""
+"Language: zh_TW\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Appearance"
+msgstr "外觀"
+
+msgid "Length"
+msgstr "長度"
+
+msgid "Pixels"
+msgstr "像素"
+
+msgid "Percentage of icon size"
+msgstr "圖示大小百分比"
+
+msgid "Expanding"
+msgstr "延展"
+
+msgid "Icon size"
+msgstr "圖示大小"
+
+msgid "Percentage"
+msgstr "百分比"

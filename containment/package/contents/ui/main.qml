@@ -1763,6 +1763,7 @@ ContainmentItem {
     // Remove Dock). Accepting it here made all of them unreachable.
     MouseArea {
         anchors.fill: parent
+        id: editInputGuard
         z: 20000
         enabled: root.editMode
         hoverEnabled: true
@@ -1793,29 +1794,58 @@ ContainmentItem {
         onPressAndHold: (mouse) => { mouse.accepted = !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
         property real blueprintWheelDelta: 0
         property Item blueprintWheelTarget: null
-        onWheel: wheel => {
-            const widget = root.blueprintEditing ? root.blueprintWidget : null;
-            const resizable = widget && widget.containsPos(Qt.point(wheel.x, wheel.y)) ? widget.latteStyleApplet : null;
-            if (resizable !== blueprintWheelTarget) {
+
+        function resizableAt(position: point): Item {
+            if (root.blueprintEditing) {
+                for (const group of [layoutsContainer.startLayout, layoutsContainer.mainLayout, layoutsContainer.endLayout]) {
+                    for (const widget of group.children) {
+                        if (widget.canResizeInBlueprint === true && !widget.isHidden
+                                && !widget.isScheduledForDestruction && !widget.isSortDragging && widget.containsPos(position)) {
+                            return widget.latteStyleApplet;
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+
+        function stepSpacerWheel(position: point, delta: real, phase: int): bool {
+            const resizable = resizableAt(position);
+            if (resizable !== blueprintWheelTarget || phase === Qt.ScrollBegin) {
                 blueprintWheelTarget = resizable;
                 blueprintWheelDelta = 0;
             }
-            if (resizable && typeof resizable.increaseLength === "function"
-                    && typeof resizable.decreaseLength === "function" && wheel.angleDelta.y !== 0) {
-                blueprintWheelDelta += wheel.angleDelta.y;
-                const steps = Math.trunc(blueprintWheelDelta / 120);
-                blueprintWheelDelta -= steps * 120;
-                for (let step = 0; step < Math.min(4, Math.abs(steps)); ++step) {
-                    if (steps > 0) {
-                        resizable.increaseLength();
-                    } else {
-                        resizable.decreaseLength();
-                    }
-                }
-                wheel.accepted = true;
-                return;
+            if (!resizable || delta === 0) {
+                return false;
             }
-            wheel.accepted = !eventIsOverTasksPlasmoid(wheel.x, wheel.y);
+
+            blueprintWheelDelta += delta;
+            const steps = Math.trunc(blueprintWheelDelta / 120);
+            blueprintWheelDelta -= steps * 120;
+            for (let step = 0; step < Math.min(4, Math.abs(steps)); ++step) {
+                if (steps > 0) {
+                    resizable.increaseLength();
+                } else {
+                    resizable.decreaseLength();
+                }
+            }
+            if (phase === Qt.ScrollEnd) {
+                blueprintWheelDelta = 0;
+            }
+            blueprintWheelReset.restart();
+            return true;
+        }
+
+        onWheel: wheel => {
+            const delta = wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.pixelDelta.y * 3;
+            wheel.accepted = stepSpacerWheel(Qt.point(wheel.x, wheel.y), delta, wheel.phase)
+                             || !eventIsOverTasksPlasmoid(wheel.x, wheel.y);
+        }
+
+        Timer {
+            id: blueprintWheelReset
+            interval: 350
+            onTriggered: editInputGuard.blueprintWheelDelta = 0
         }
         onPositionChanged: (mouse) => { mouse.accepted = !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
     }
@@ -1856,6 +1886,11 @@ ContainmentItem {
             PlasmaComponents.Label {
                 text: parent.appletId >= 0
                       ? layoutsContainer.widgetMenu.widgetName(parent.appletId) : i18n("Justify Splitter")
+            }
+
+            PlasmaComponents.Label {
+                visible: root.blueprintWidget ? root.blueprintWidget.canResizeInBlueprint : false
+                text: i18n("Scroll to change spacer length")
             }
 
             Repeater {

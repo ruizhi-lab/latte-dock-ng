@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Category": "Utilities",
+        "Description": "Adjustable space between Dock and Panel widgets",
+        "EnabledByDefault": true,
+        "Icon": "distribute-horizontal-x",
+        "Id": "org.kde.latte.spacer",
+        "License": "GPL-2.0-or-later",
+        "Name": "Latte Spacer",
+        "Name[zh_CN]": "Latte 间隔件",
+        "Name[zh_TW]": "Latte 間隔元件",
+        "Version": "1.0.0",
+        "Website": "https://github.com/ruizhi-lab/latte-dock-ng"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -278,3 +278,24 @@ mouse events to the production control and checks partial wheel increments,
 both arrows, the pencil, fixed and variable bounds, and the centered offset.
 Isolated Plasma Wayland screenshots verified the horizontal Panel and the
 right-edge Dock with a rotated ruler.
+
+## Latte Spacer closeout
+
+The user reported no drag issues in the manual retest of the ruler build.
+The Plasma 6 port of [Latte Spacer](https://github.com/psifidotos/applet-latte-spacer)
+uses the original `org.kde.latte.spacer` ID, General group, and length keys so
+saved layouts can resolve the widget directly. It supports pixels, percentage,
+expanding space and icon size. The pixel and percentage modes retain the
+original wheel increments of 10 pixels and 20 percentage points. Expanding
+and icon-size modes derive their size from the layout and ignore wheel resizing.
+
+An isolated vertical Dock imported saved pixel and percentage settings of 48
+and 150. The production wheel path changed them to 58 and 170 and left the other
+two modes unchanged. The changes were written under the original settings keys.
+The containment smoke test also sends Qt wheel events and checks that only a
+supported target under the pointer is resized in pencil mode.
+
+The fixture was then restarted as a horizontal Panel. It restored a pixel
+length of 58 and a percentage of 170, and the expanding spacer filled the
+available remainder. A screenshot confirmed the spacer outlines, widgets,
+and blueprint ruler were visible together.

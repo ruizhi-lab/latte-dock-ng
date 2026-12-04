@@ -1219,6 +1219,9 @@ Item {
     id: root
     width: 300; height: 100
     property bool editMode: true
+    property bool blueprintEditing: false
+    property bool testSpacer: false
+    property int spacerLength: 48
     property int menuPresses: 0
     property int menuButton: Qt.NoButton
     property int appletClicks: 0
@@ -1245,7 +1248,15 @@ Item {
             id: _mainLayout
             anchors.fill: parent
             Item {
+                id: appletTarget
                 width: 100; height: 100
+                readonly property bool canResizeInBlueprint: root.testSpacer
+                readonly property bool isScheduledForDestruction: false
+                readonly property bool isSortDragging: false
+                readonly property Item latteStyleApplet: appletTarget
+                function containsPos(position) { return contains(mapFromItem(root, position)); }
+                function increaseLength() { root.spacerLength += 10; }
+                function decreaseLength() { root.spacerLength -= 10; }
                 readonly property bool indexerIsSupported: false
                 readonly property bool isHidden: false
                 MouseArea {
@@ -1305,6 +1316,26 @@ Item {
     QCOMPARE(object->property("appletHolds").toInt(), 0);
     QCOMPARE(object->property("appletWheels").toInt(), 0);
     QCOMPARE(object->property("menuPresses").toInt(), 2);
+
+    QVERIFY(object->setProperty("testSpacer", true));
+    auto sendSpacerWheel = [&](QPoint position, QPoint delta) {
+        QWheelEvent event(QPointF(position), QPointF(view.mapToGlobal(position)), QPoint(), delta,
+                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(&view, &event);
+    };
+    sendSpacerWheel(applet, QPoint(0, 120));
+    QCOMPARE(object->property("spacerLength").toInt(), 48);
+    QVERIFY(object->setProperty("blueprintEditing", true));
+    sendSpacerWheel(applet, QPoint(0, 60));
+    QCOMPARE(object->property("spacerLength").toInt(), 48);
+    sendSpacerWheel(applet, QPoint(0, 60));
+    QCOMPARE(object->property("spacerLength").toInt(), 58);
+    sendSpacerWheel(emptyArea, QPoint(0, 120));
+    sendSpacerWheel(applet, QPoint(120, 0));
+    QCOMPARE(object->property("spacerLength").toInt(), 58);
+    sendSpacerWheel(applet, QPoint(0, -120));
+    QCOMPARE(object->property("spacerLength").toInt(), 48);
+    QVERIFY(object->setProperty("blueprintEditing", false));
 
     // The applet's sort-drag handler takes over the blocked left press once
     // the pointer passes its drag threshold.
