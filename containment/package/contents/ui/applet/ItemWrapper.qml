@@ -125,19 +125,21 @@ Item{
         }
     }
 
+    // An unconstrained row count lets Grid derive it from the columns.
+    // Setting both axes on relocation can briefly leave one cell for all desktops.
     Binding {
         target: wrapper.panelPagerGrid
         restoreMode: wrapper.panelPagerRestoreMode
         property: "rows"
         when: wrapper.panelPagerFollowsEdge
-        value: wrapper.root.isHorizontal ? 1 : wrapper.panelPagerCount
+        value: -1
     }
 
     Binding {
         target: wrapper.panelPagerGrid
         restoreMode: wrapper.panelPagerRestoreMode
         property: "columns"
-        when: wrapper.panelPagerFollowsEdge
+        when: wrapper.panelPagerFollowsEdge && wrapper.panelPagerGrid.rows === -1
         value: wrapper.root.isHorizontal ? wrapper.panelPagerCount : 1
     }
 
