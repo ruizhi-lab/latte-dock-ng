@@ -41,6 +41,7 @@
 #include <QScreen>
 #include <QPointer>
 #include <QTimer>
+#include <QUrl>
 
 
 namespace Plasma {
@@ -79,6 +80,7 @@ class View : public PlasmaQuick::ContainmentView
 
     Q_PROPERTY(bool inEditMode READ inEditMode NOTIFY inEditModeChanged)
     Q_PROPERTY(bool blueprintEditing READ blueprintEditing WRITE setBlueprintEditing NOTIFY blueprintEditingChanged)
+    Q_PROPERTY(QUrl blueprintTexture READ blueprintTexture CONSTANT)
     Q_PROPERTY(bool isPreferredForShortcuts READ isPreferredForShortcuts WRITE setIsPreferredForShortcuts NOTIFY isPreferredForShortcutsChanged)
     Q_PROPERTY(bool onPrimary READ onPrimary WRITE setOnPrimary NOTIFY onPrimaryChanged)
     Q_PROPERTY(bool screenEdgeMarginEnabled READ screenEdgeMarginEnabled WRITE setScreenEdgeMarginEnabled NOTIFY screenEdgeMarginEnabledChanged)
@@ -149,6 +151,7 @@ public:
 
     bool inEditMode() const;
     bool blueprintEditing() const;
+    QUrl blueprintTexture() const;
     void setBlueprintEditing(bool enabled);
 
     virtual bool isPreferredForShortcuts() const;

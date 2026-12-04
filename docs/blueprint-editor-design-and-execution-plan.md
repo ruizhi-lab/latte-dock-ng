@@ -272,3 +272,9 @@ The ruler was visible in both edit modes. GCC and Clang Debug passed all
 68 tests each, including the handbook document test. The QML syntax gate
 passed. Build-aware lint generated reports, but the local tool fingerprint
 differed from the reviewed KDE Neon baseline.
+
+A visual follow-up verified the blueprint through translucent Dock and Panel
+backgrounds on Plasma Wayland. The canvas and the edited view now draw
+complementary parts of the same tile in screen coordinates. Screenshots of
+both view types showed a continuous grid with widgets and Justify handles
+visible on top.

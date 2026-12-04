@@ -1427,6 +1427,37 @@ ContainmentItem {
         id: backDropArea
         anchors.fill: parent
 
+        // The canvas leaves this rectangle open so applets stay visible when
+        // Wayland stacks the canvas above the view. Continue its tile under the
+        // view's own background, using the same origin in screen coordinates.
+        Loader {
+            active: root.editMode && !!root.latteView
+            sourceComponent: Item {
+                id: blueprintUnderlay
+                readonly property rect canvas: root.latteView.positioner.canvasGeometry
+                readonly property rect panel: root.latteView.absoluteGeometry
+                readonly property real globalLeft: Math.max(canvas.x, panel.x)
+                readonly property real globalTop: Math.max(canvas.y, panel.y)
+
+                x: globalLeft - root.latteView.x
+                y: globalTop - root.latteView.y
+                width: Math.max(0, Math.min(canvas.x + canvas.width, panel.x + panel.width) - globalLeft)
+                height: Math.max(0, Math.min(canvas.y + canvas.height, panel.y + panel.height) - globalTop)
+                clip: true
+                opacity: root.blueprintEditing
+                         ? 1 : Math.max(0, Math.min(1, plasmoid.configuration.editBackgroundOpacity))
+
+                Image {
+                    x: blueprintUnderlay.canvas.x - blueprintUnderlay.globalLeft
+                    y: blueprintUnderlay.canvas.y - blueprintUnderlay.globalTop
+                    width: blueprintUnderlay.canvas.width
+                    height: blueprintUnderlay.canvas.height
+                    fillMode: Image.Tile
+                    source: root.latteView.blueprintTexture
+                }
+            }
+        }
+
         Item{
             // Follow slide animations on the thickness axis, but undo content
             // avoidance on the length axis. Anchoring to the shortened content

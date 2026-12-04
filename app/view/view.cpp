@@ -1110,6 +1110,12 @@ bool View::blueprintEditing() const
     return m_blueprintEditing;
 }
 
+QUrl View::blueprintTexture() const
+{
+    const auto canvas = QUrl::fromLocalFile(corona()->kPackage().filePath("canvasconfigurationui"));
+    return canvas.resolved(QUrl(QStringLiteral("../images/canvas/blueprint.jpg")));
+}
+
 void View::setBlueprintEditing(bool enabled)
 {
     if (m_blueprintEditing == enabled || (enabled && !inEditMode())) {

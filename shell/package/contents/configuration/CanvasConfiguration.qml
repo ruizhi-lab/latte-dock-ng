@@ -129,7 +129,7 @@ Loader {
                         width: blueprint.width
                         height: blueprint.height
                         fillMode: Image.Tile
-                        source: "../images/canvas/blueprint.jpg"
+                        source: root.latteView.blueprintTexture
                     }
                 }
             }
