@@ -241,6 +241,14 @@ order and with both group boundaries before the first item.
   times through the normal actions. After bindings settled, the two
   handles were present on every entry and absent on every exit. The
   Debug instance exited cleanly without a new coredump.
+- A live Wayland editor probe drove a widget from the start group to
+  the end group through the production placement and drop methods.
+  The saved order and both boundaries matched the resulting groups.
+  The probe then staged a move back through the edit-mode MouseArea
+  state and closed the real editor. The widget returned to its last
+  committed group, drag state and opacity reset, and the saved order
+  and boundaries were unchanged. The probe did not synthesize pointer
+  events. Both 68-test Debug suites and the QML syntax gate passed.
 - One later switch back to the mixed layout produced a SIGSEGV in the Qt
   6.11.3 QML garbage collector. The stack identifies the collection path but
   does not identify what triggered the invalid reference. Twelve subsequent

@@ -92,6 +92,12 @@ ContainmentItem {
         layouter.updateSizeForAppletsInFill();
     }
 
+    function restoreCommittedPanelOrder() {
+        fastLayoutManager.requestAppletsOrder(fastLayoutManager.order);
+        root.updateIndexes();
+        layouter.updateSizeForAppletsInFill();
+    }
+
     onPanelJustifyGroupsEnabledChanged: {
         if (!root.inStartup && fastLayoutManager) {
             fastLayoutManager.moveAppletsBasedOnJustifyAlignment();
@@ -485,9 +491,7 @@ ContainmentItem {
                 for (var i = 0; i < children.length; ++i) {
                     var child = children[i];
                     if (child && child.isSortDragging) {
-                        child.resetSortDragHistory();
-                        child.opacity = 1.0;
-                        child.sortDragMoved = false;
+                        child.cancelSortDrag();
                     }
                 }
             }
