@@ -284,3 +284,20 @@ order and with both group boundaries before the first item.
   and that run quit cleanly. The aggressive Qt GC diagnostic did not reach
   a responsive startup and could not exercise layout switching. The regular
   Debug instance was restored without that environment override.
+
+## Acceptance closeout
+
+The user confirmed that the remaining manual retest passed after the
+automated template creation, export, and reimport checks. The manual retest
+covered the editor interactions that the probes did not synthesize,
+including the export dialog and pointer-driven edit interactions. The
+coredump list was unchanged after this retest and the user Debug instance
+was still running the mixed layout.
+
+The Panel implementation and feature acceptance are complete. The remaining
+items are the branch's full CI result and the unreproduced QML garbage
+collection crash recorded above. The QML syntax job passed in CI run
+47150640267 and again for the branch at `118b6f497` (run 47246502091).
+The full CI matrix for the latter was still running at closeout. The
+historical deviations and the distinction between manual and automated
+checks are recorded in the audit and verification evidence above.
