@@ -220,11 +220,10 @@ PlasmaComponents.Page {
                     }
                 }
 
-                // KActivities support is unreliable in Plasma 6, hidden until restored
                 LatteComponents.CheckBox {
                     Layout.maximumWidth: _tasksPage.dialog.optionsWidth
                     text: i18n("Show only tasks from the current activity")
-                    visible: false
+                    tooltip: i18n("When activity information is unavailable, all tasks are shown")
                     enabled: !_tasksPage.disableAllWindowsFunctionality
                     value: _tasksPage.cfg.showOnlyCurrentActivity
 

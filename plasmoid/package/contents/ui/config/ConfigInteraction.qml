@@ -145,6 +145,8 @@ Item {
             CheckBox {
                 id: showOnlyCurrentActivity
                 text: i18n("Show only tasks from the current activity")
+                ToolTip.text: i18n("When activity information is unavailable, all tasks are shown")
+                ToolTip.visible: hovered
             }
         }
 
