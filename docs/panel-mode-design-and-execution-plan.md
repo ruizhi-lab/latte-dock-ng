@@ -249,6 +249,8 @@ order and with both group boundaries before the first item.
   committed group, drag state and opacity reset, and the saved order
   and boundaries were unchanged. The probe did not synthesize pointer
   events. Both 68-test Debug suites and the QML syntax gate passed.
+  The containment-layout autotest now covers the same save and rollback
+  sequence, including the on-disk-format applet order and both boundaries.
 - The upgrade probe loaded unmarked Classic and Modern Dock fixtures
   whose alignment, themed background, thickness and zoom satisfied the
   Panel predicate. Both retained Dock type. A third view with the same
@@ -259,6 +261,12 @@ order and with both group boundaries before the first item.
   task animations. Returning to Dock restored zoom 16, size 5, automatic
   sizing, and the three animations. A second switch to Panel repeated
   the result and the view kept its original applet ID throughout.
+- A live predicate probe confirmed both the Justify and equal-length Panel
+  paths. Nonzero zoom, unequal lengths under Center, a thin background,
+  a custom radius, and a forced internal gap with a configured edge gap
+  each resolved to Dock. An external edge gap retained Panel type. After
+  the final manual settings were saved, an uninstrumented restart kept
+  Dock type, zoom 12, background size 87, and the original applet order.
 - One later switch back to the mixed layout produced a SIGSEGV in the Qt
   6.11.3 QML garbage collector. The stack identifies the collection path but
   does not identify what triggered the invalid reference. Twelve subsequent

@@ -859,6 +859,27 @@ void ContainmentLayoutUnitTest::restoresAndSavesLegacyJustifyFromPersistedMap()
         QVERIFY(end.childItems().isEmpty());
         QCOMPARE(configuration.value(QStringLiteral("splitterPosition2")).toInt(), 6);
         QCOMPARE(configuration.value(QStringLiteral("appletOrder")).toString(), QStringLiteral("45;44;46;47"));
+
+        auto *moved = start.childItems().constFirst();
+        manager.insertAppletAtSlot(main.childItems().constFirst(), moved, false);
+        manager.save();
+        QCOMPARE(moved->parentItem(), &main);
+        QCOMPARE(manager.order(), (QList<int>{ 44, 46, 45, 47 }));
+        QCOMPARE(configuration.value(QStringLiteral("appletOrder")).toString(), QStringLiteral("44;46;45;47"));
+        QCOMPARE(configuration.value(QStringLiteral("splitterPosition")).toInt(), 2);
+        QCOMPARE(configuration.value(QStringLiteral("splitterPosition2")).toInt(), 6);
+
+        // Closing edit mode rolls back the live preview to the saved order
+        // and boundaries, even when the preview entered another group.
+        manager.insertAppletAtSlot(start.childItems().constFirst(), moved, true);
+        QCOMPARE(moved->parentItem(), &start);
+        manager.requestAppletsOrder(manager.order());
+        QCOMPARE(moved->parentItem(), &main);
+        QCOMPARE(main.childItems().at(1), moved);
+        QCOMPARE(manager.order(), (QList<int>{ 44, 46, 45, 47 }));
+        QCOMPARE(configuration.value(QStringLiteral("appletOrder")).toString(), QStringLiteral("44;46;45;47"));
+        QCOMPARE(configuration.value(QStringLiteral("splitterPosition")).toInt(), 2);
+        QCOMPARE(configuration.value(QStringLiteral("splitterPosition2")).toInt(), 6);
     }
 }
 
