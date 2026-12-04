@@ -81,6 +81,7 @@ private Q_SLOTS:
     void containerWheelPreservesTaskCyclingWithOverflow();
     void containmentWheelScrollsTaskViewport();
     void editModeBlockerLeavesRightClicksToContextMenu();
+    void appletSortRequiresPencil();
     void blueprintRulerHandlesWheelAndPencil();
     void activeTaskScrollsIntoView();
     void edgeHoverScrollsWithStationaryPointer_data();
@@ -1362,6 +1363,117 @@ Item {
     QCOMPARE(object->property("appletClicks").toInt(), 1);
     QTest::mouseClick(&view, Qt::RightButton, Qt::NoModifier, applet);
     QCOMPARE(object->property("menuPresses").toInt(), 3);
+}
+
+void QmlSmokeTest::appletSortRequiresPencil()
+{
+    QFile file(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/applet/AppletItem.qml"));
+    QVERIFY(file.open(QFile::ReadOnly | QIODevice::Text));
+    const QString source = QString::fromUtf8(file.readAll());
+    const int stateStart = source.indexOf(QStringLiteral("    property bool isSortDragging:"));
+    const int stateEnd = source.indexOf(QStringLiteral("\n    }"), stateStart);
+    const int handlersStart = source.indexOf(QStringLiteral("    // Edit-mode drag via"));
+    const int handlersEnd = source.indexOf(QStringLiteral("    Timer {\n        id: trackedWindowsStateDebouncer"), handlersStart);
+    QVERIFY(stateStart >= 0 && stateEnd > stateStart && handlersStart >= 0 && handlersEnd > handlersStart);
+
+    QQuickView view;
+    QQmlComponent component(view.engine());
+    const QByteArray harness = QByteArrayLiteral(R"(
+import QtQuick
+
+Item {
+    id: root
+    width: 240
+    height: 100
+    property bool editMode: true
+    property bool blueprintEditing: false
+    property bool tasksWidget: false
+    property int previews: 0
+    property int commits: 0
+    property int cancellations: 0
+    readonly property QtObject myView: QtObject { readonly property bool isShownFully: true }
+
+    QtObject { id: plasmoid; readonly property bool immutable: false }
+
+    Item {
+        id: appletItem
+        anchors.fill: parent
+        readonly property var root: appletRoot
+        readonly property var appletRoot: parent
+        readonly property bool indexerIsSupported: appletRoot.tasksWidget
+        readonly property bool isInternalViewSplitter: false
+        readonly property bool isSeparator: false
+        readonly property bool isSpacer: false
+        property bool sortDragMoved: false
+        property Item tooltipVisualParent: null
+        readonly property QtObject thinTooltip: QtObject { function hide(item) {} }
+
+        function resetSortDragHistory() {}
+        function updateSortDrag(x, y) {
+            ++root.previews;
+            sortDragMoved = true;
+        }
+        function finishSortDrag() {
+            if (sortDragMoved) {
+                ++root.commits;
+            }
+            sortDragMoved = false;
+        }
+        function cancelSortDrag() {
+            if (sortDragMoved) {
+                ++root.cancellations;
+            }
+            sortDragMoved = false;
+            editModeDragArea.dragging = false;
+            appletSortDragPoller.stop();
+        }
+)")
+        + source.mid(stateStart, stateEnd - stateStart + 6).toUtf8()
+        + source.mid(handlersStart, handlersEnd - handlersStart).toUtf8()
+        + QByteArrayLiteral("\n    }\n}\n");
+
+    const QUrl url(QStringLiteral("qrc:/pencil-applet-sort-test.qml"));
+    component.setData(harness, url);
+    QObject *object = component.create();
+    QVERIFY2(object, qPrintable(component.errorString()));
+    view.setContent(url, &component, object);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+    const QPoint from(30, 50);
+    const QPoint to(110, 50);
+    const auto startDrag = [&] {
+        QTest::mouseMove(&view, from);
+        QTest::mousePress(&view, Qt::LeftButton, Qt::NoModifier, from);
+        QTest::mouseMove(&view, from + QPoint(30, 0), 20);
+        QTest::mouseMove(&view, to, 20);
+    };
+
+    startDrag();
+    QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, to);
+    QCOMPARE(object->property("previews").toInt(), 0);
+    QCOMPARE(object->property("commits").toInt(), 0);
+
+    QVERIFY(object->setProperty("blueprintEditing", true));
+    startDrag();
+    QTRY_VERIFY(object->property("previews").toInt() > 0);
+    QVERIFY(object->setProperty("blueprintEditing", false));
+    QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, to);
+    QCOMPARE(object->property("cancellations").toInt(), 1);
+    QCOMPARE(object->property("commits").toInt(), 0);
+
+    QVERIFY(object->setProperty("blueprintEditing", true));
+    const int before = object->property("previews").toInt();
+    startDrag();
+    QTRY_VERIFY(object->property("previews").toInt() > before);
+    QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, to);
+    QTRY_COMPARE(object->property("commits").toInt(), 1);
+
+    QVERIFY(object->setProperty("tasksWidget", true));
+    const int beforeTasks = object->property("previews").toInt();
+    startDrag();
+    QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, to);
+    QCOMPARE(object->property("previews").toInt(), beforeTasks);
 }
 
 void QmlSmokeTest::blueprintRulerHandlesWheelAndPencil()

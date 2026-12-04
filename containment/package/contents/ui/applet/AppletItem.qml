@@ -245,6 +245,14 @@ Item {
 
     property bool isScheduledForDestruction: (fastLayoutManager && applet && fastLayoutManager.appletsInScheduledDestruction.indexOf(applet.id)>=0)
     property bool isSortDragging: appletSortDragHandler.active || editModeDragArea.dragging
+    readonly property bool canSortApplet: root.blueprintEditing
+                                          && !indexerIsSupported && !isInternalViewSplitter && !plasmoid.immutable
+
+    onCanSortAppletChanged: {
+        if (!canSortApplet && (isSortDragging || sortDragMoved)) {
+            cancelSortDrag();
+        }
+    }
     property bool sortDragMoved: false
     property Item sortDragLastTarget: null
     property bool sortDragLastInsertBefore: false
@@ -701,49 +709,12 @@ Item {
 
     /// BEGIN functions
     function isSortCandidate(item) {
-        if (!item || item === appletItem) {
-            return false;
-        }
-
-        // In edit mode, all visible applets (except splitters and spacers) are sort candidates.
-        if (root.editMode) {
-            return !item.isParabolicEdgeSpacer
+        return item && item !== appletItem
+                    && !item.isParabolicEdgeSpacer
                     && !item.isPlaceHolder
                     && !item.isScheduledForDestruction
                     && !item.isHidden
                     && !item.isInternalViewSplitter;
-        }
-
-        return item.externalAppletDrawsAboveTasks
-                && !item.isParabolicEdgeSpacer
-                && !item.isPlaceHolder
-                && !item.isScheduledForDestruction
-                && !item.isHidden
-                && !item.isInternalViewSplitter;
-    }
-
-    function isSortBoundaryItem(item) {
-        if (!item || item === appletItem) {
-            return false;
-        }
-
-        var isBoundary = item.pluginName === "org.kde.latte.plasmoid" || item.indexerIsSupported;
-
-        // In edit mode, treat all non-hidden items as potential boundaries for side-layout placement.
-        if (root.editMode) {
-            return !item.isParabolicEdgeSpacer
-                    && !item.isPlaceHolder
-                    && !item.isScheduledForDestruction
-                    && !item.isHidden
-                    && !item.isInternalViewSplitter;
-        }
-
-        return isBoundary
-                && !item.isParabolicEdgeSpacer
-                && !item.isPlaceHolder
-                && !item.isScheduledForDestruction
-                && !item.isHidden
-                && !item.isInternalViewSplitter;
     }
 
     function normalizeTrackedAppId(rawId) {
@@ -1016,7 +987,7 @@ Item {
         for (var i = 0; i < children.length; ++i) {
             var child = children[i];
 
-            if (!isSortBoundaryItem(child)) {
+            if (!isSortCandidate(child)) {
                 continue;
             }
 
@@ -1195,7 +1166,7 @@ Item {
     }
 
     function updateSortDrag(rootX, rootY) {
-        if (!fastLayoutManager || (!sortDragMoved && !appletSortDragHandler.active)) {
+        if (!canSortApplet || !fastLayoutManager || (!sortDragMoved && !appletSortDragHandler.active)) {
             return;
         }
 
@@ -1272,6 +1243,10 @@ Item {
     }
 
     function finishSortDrag() {
+        if (!canSortApplet) {
+            cancelSortDrag();
+            return;
+        }
         if (!sortDragMoved || !fastLayoutManager) {
             sortDragMoved = false;
             return;
@@ -1295,15 +1270,15 @@ Item {
     }
 
     function cancelSortDrag() {
-        const restorePanelOrder = sortDragMoved && root.panelJustifyGroupsEnabled;
+        const restoreOrder = sortDragMoved && !!fastLayoutManager;
         // Stop both input paths before reapplying the last committed layout.
         appletSortDragPoller.stop();
         editModeDragArea.dragging = false;
         sortDragMoved = false;
         resetSortDragHistory();
         opacity = 1.0;
-        if (restorePanelOrder) {
-            root.restoreCommittedPanelOrder();
+        if (restoreOrder) {
+            root.restoreCommittedAppletOrder();
         }
     }
 
@@ -1583,8 +1558,7 @@ Item {
         anchors.fill: parent
         // Only activate when DragHandler is NOT active — avoids double-processing
         // which would feed updateSortDrag from two independent paths.
-        enabled: root.editMode
-                 && !appletItem.isInternalViewSplitter
+        enabled: appletItem.canSortApplet
                  && !appletItem.isSeparator
                  && !appletItem.isSpacer
                  && !appletSortDragHandler.active
@@ -1657,27 +1631,19 @@ Item {
         // which can fire on any press + micro-move, producing the
         // rapid-fire sort-commits perceived as flashing icons.
         dragThreshold: 24
-        property bool startedInEditMode: false
-        // In edit mode, indexer-supported applets (Latte Tasks plasmoid) and internal
-        // splitters are excluded from container-level sort-drag. The plasmoid handles
-        // its own internal task reorder via TaskMouseArea.qml.
-        enabled: (appletItem.externalAppletDrawsAboveTasks || (root.editMode && !appletItem.indexerIsSupported && !appletItem.isInternalViewSplitter))
-                 && root.myView.isShownFully
-                 && !plasmoid.immutable
+        // The Tasks plasmoid owns its internal reorder in TaskMouseArea.qml.
+        // A fallback drag that already owns the press must reach its release
+        // without the passive handler taking over and canceling its preview.
+        enabled: appletItem.canSortApplet && root.myView.isShownFully && !editModeDragArea.dragging
 
         onActiveChanged: {
             if (active) {
-                startedInEditMode = appletItem.root.editMode;
                 appletItem.sortDragMoved = false;
                 appletItem.resetSortDragHistory();
                 appletItem.thinTooltip.hide(appletItem.tooltipVisualParent);
                 appletItem.opacity = 0.4;
                 appletSortDragPoller.restart();
             } else {
-                if (startedInEditMode && !appletItem.root.editMode) {
-                    appletItem.cancelSortDrag();
-                    return;
-                }
                 appletSortDragPoller.stop();
                 appletItem.finishSortDrag();
                 appletItem.resetSortDragHistory();

@@ -84,7 +84,7 @@ ContainmentItem {
                                                   && presetOptionEnabled(plasmoid.configuration.singleRowLayout)
 
     function movePanelBoundary(boundary, appletsBefore) {
-        if (!root.editMode || !root.panelJustifyGroupsEnabled) {
+        if (!root.blueprintEditing || !root.panelJustifyGroupsEnabled) {
             return;
         }
         layouter.appletsInParentChange = true;
@@ -94,7 +94,7 @@ ContainmentItem {
         layouter.updateSizeForAppletsInFill();
     }
 
-    function restoreCommittedPanelOrder() {
+    function restoreCommittedAppletOrder() {
         fastLayoutManager.requestAppletsOrder(fastLayoutManager.order);
         root.updateIndexes();
         layouter.updateSizeForAppletsInFill();
@@ -521,20 +521,6 @@ ContainmentItem {
     onEditModeChanged: {
         if (!editMode) {
             layouter.updateSizeForAppletsInFill();
-        }
-
-        // Cancel any in-progress applet sort-drag when leaving edit mode.
-        if (!editMode) {
-            var layouts = [layoutsContainer.startLayout, layoutsContainer.mainLayout, layoutsContainer.endLayout];
-            for (var li = 0; li < layouts.length; ++li) {
-                var children = layouts[li].children;
-                for (var i = 0; i < children.length; ++i) {
-                    var child = children[i];
-                    if (child && child.isSortDragging) {
-                        child.cancelSortDrag();
-                    }
-                }
-            }
         }
 
         //! This is used in case the dndspacer has been left behind
@@ -1662,7 +1648,7 @@ ContainmentItem {
         readonly property real firstOnAxis: clampAxis(Math.min(firstGap, secondGap), 9, 9 + separation)
         readonly property real secondOnAxis: clampAxis(Math.max(firstOnAxis + separation, firstGap, secondGap), 9 + separation, 9)
 
-        model: root.editMode && root.panelJustifyGroupsEnabled && !plasmoid.immutable ? 2 : 0
+        model: root.blueprintEditing && root.panelJustifyGroupsEnabled && !plasmoid.immutable ? 2 : 0
 
         delegate: Rectangle {
             id: panelBoundary

@@ -34,8 +34,8 @@ as a capability to verify on a real item before claiming compatibility.
 | --- | --- | --- |
 | Blueprint background | Tile the shipped blueprint at its native logical scale. Show a compact canvas-opacity control that accepts the wheel in 10-percentage-point steps. | Show the same tile at full opacity. Restore the regular editor's opacity on exit. |
 | Pencil | Put the toggle at the center of the blueprint ruler and give it the accessible name “Rearrange and configure your widgets”. | Show its checked state. Clicking again leaves pencil mode. Keep the regular editor open. |
-| Widgets | Preserve NG drag and right-click behavior. | Highlight the hovered widget and show the move affordance and popup. Keep existing drag and menu paths available. Hide hover UI during a drag or another popup. |
-| Justify boundaries | Keep the two current handles. | Keep the same hit targets, optionally show “Justify Splitter” on hover, and use the existing preview and release behavior. |
+| Widgets | Keep right-click actions and widget explorer drops available. | Drag an existing widget to reorder it. Highlight the hovered widget and show the move affordance and popup. Hide hover UI during a drag or another popup. |
+| Justify boundaries | Show widgets in their configured groups. | Show both boundary handles and their hover labels. Preview while dragging and save on release. |
 | Length ruler | Draw the configured maximum span with arrows at both ends and the percentage at the center. Accept the wheel across the ruler. | Use the same controls on Dock and Panel. Rotate the ruler on vertical edges. |
 | Resizable widget | Preserve current behavior. | Offer wheel length adjustment only for a verified compatible widget under the pointer. Show the shortcut in its popup only when available. |
 
@@ -309,3 +309,9 @@ Before the fix, the fixed spacer changed from 58 to 14.5 logical pixels during
 zoom. With the fix, it stayed at 58 while the neighboring widget received the
 first scale in the wave. The QML smoke test also verifies that the spacer
 stays out of hover ownership and relays that scale without consuming it.
+
+The original pencil gate now applies to the applet reorder handlers and
+Justify handles. Leaving pencil mode restores the last committed widget order
+when a sort preview is active. The pointer regression test covers the regular
+editor, placing a widget with the pencil active, canceling by turning the
+pencil off, and leaving the Tasks widget's own handler in control.
