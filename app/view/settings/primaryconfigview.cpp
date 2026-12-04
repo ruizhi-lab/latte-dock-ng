@@ -310,6 +310,9 @@ void PrimaryConfigView::setParentView(Latte::View *view, const bool &immediate)
 
 void PrimaryConfigView::initParentView(Latte::View *view)
 {
+    if (m_latteView) {
+        m_latteView->setBlueprintEditing(false);
+    }
     setIsReady(false);
 
     //! This window is shared by all docks, so SubConfigView publishes the new

@@ -5,9 +5,11 @@
 */
 
 import QtQuick
+import QtQuick.Controls as QtControls
 import QtQuick.Layouts
 import QtQuick.Window
 import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasmoid
 import org.kde.kirigami as Kirigami
 
@@ -166,6 +168,47 @@ ContainmentItem {
     // wrapper may miss an exit, and writing false from a poll breaks re-entry.
     // qmllint disable missing-property
     readonly property bool editMode: root.latteView ? root.latteView.inEditMode : plasmoid.userConfiguring
+    readonly property bool blueprintEditing: editMode && root.latteView && root.latteView.blueprintEditing
+    property Item blueprintWidget: null
+
+    onBlueprintEditingChanged: {
+        if (!blueprintEditing) {
+            blueprintHoverLeave.stop();
+            blueprintWidget = null;
+        }
+    }
+
+    function updateBlueprintHover(widget, hovered) {
+        if (hovered && blueprintEditing) {
+            blueprintHoverLeave.stop();
+            blueprintWidget = widget;
+        } else if (blueprintWidget === widget) {
+            blueprintHoverLeave.restart();
+        }
+    }
+
+    function stepBlueprintLength(steps: int) {
+        const config = plasmoid.configuration;
+        const oldMaximum = config.maxLength;
+        const fixed = oldMaximum === config.minLength;
+        const floor = oldMaximum < 30 ? 1 : 30;
+        const maximum = Math.max(floor, fixed ? floor : config.minLength,
+                                 Math.min(100, oldMaximum + 6 * steps));
+        if (maximum === oldMaximum) {
+            return;
+        }
+        const centered = config.alignment === LatteCore.types.Center || config.alignment === LatteCore.types.Justify;
+        const limit = centered ? Math.floor((100 - maximum) / 2) : 100 - maximum;
+        config.offset = Math.max(centered ? -limit : 0, Math.min(limit, config.offset));
+        if (fixed && maximum < oldMaximum) {
+            config.minLength = maximum;
+        }
+        config.maxLength = maximum;
+        if (fixed && maximum > oldMaximum) {
+            config.minLength = maximum;
+        }
+    }
+
     // qmllint enable missing-property
     property bool windowIsTouching: latteView && latteView.windowsTracker
                                     && (latteView.windowsTracker.currentScreen.activeWindowTouching
@@ -1710,13 +1753,130 @@ ContainmentItem {
         onClicked: (mouse) => { mouse.accepted = !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
         onDoubleClicked: (mouse) => { mouse.accepted = !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
         onPressAndHold: (mouse) => { mouse.accepted = !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
-        onWheel: (wheel) => { wheel.accepted = !eventIsOverTasksPlasmoid(wheel.x, wheel.y); }
+        property real blueprintWheelDelta: 0
+        property Item blueprintWheelTarget: null
+        onWheel: wheel => {
+            const widget = root.blueprintEditing ? root.blueprintWidget : null;
+            const resizable = widget && widget.containsPos(Qt.point(wheel.x, wheel.y)) ? widget.latteStyleApplet : null;
+            if (resizable !== blueprintWheelTarget) {
+                blueprintWheelTarget = resizable;
+                blueprintWheelDelta = 0;
+            }
+            if (resizable && typeof resizable.increaseLength === "function"
+                    && typeof resizable.decreaseLength === "function" && wheel.angleDelta.y !== 0) {
+                blueprintWheelDelta += wheel.angleDelta.y;
+                const steps = Math.trunc(blueprintWheelDelta / 120);
+                blueprintWheelDelta -= steps * 120;
+                for (let step = 0; step < Math.min(4, Math.abs(steps)); ++step) {
+                    if (steps > 0) {
+                        resizable.increaseLength();
+                    } else {
+                        resizable.decreaseLength();
+                    }
+                }
+                wheel.accepted = true;
+                return;
+            }
+            wheel.accepted = !eventIsOverTasksPlasmoid(wheel.x, wheel.y);
+        }
         onPositionChanged: (mouse) => { mouse.accepted = !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
     }
 
     Colorizer.Manager {
         id: colorizerManager
     }
+
+    Timer {
+        id: blueprintHoverLeave
+        interval: 260
+        onTriggered: {
+            if (!blueprintWidgetPopup.containsMouse) {
+                root.blueprintWidget = null;
+            }
+        }
+    }
+
+    LatteCore.Dialog {
+        id: blueprintWidgetPopup
+        type: PlasmaCore.Dialog.Tooltip
+        flags: Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.ToolTip
+        location: plasmoid.location
+        edge: plasmoid.location
+        visualParent: root.blueprintWidget
+        visible: root.blueprintEditing && visualParent && !visualParent.isSortDragging
+                 && !visualParent.isScheduledForDestruction && !layoutsContainer.contextMenuIsShown
+        onContainsMouseChanged: {
+            if (!containsMouse && visible) {
+                blueprintHoverLeave.restart();
+            }
+        }
+
+        mainItem: RowLayout {
+            PlasmaComponents.Label {
+                text: root.blueprintWidget
+                      ? layoutsContainer.widgetMenu.widgetName(root.blueprintWidget.backendAppletId) : ""
+            }
+            PlasmaComponents.ToolButton {
+                text: i18n("Widget Actions")
+                icon.name: "application-menu"
+                onClicked: {
+                    if (root.blueprintWidget) {
+                        const appletId = root.blueprintWidget.backendAppletId;
+                        root.blueprintWidget = null;
+                        layoutsContainer.widgetMenu.showWidgetMenu(appletId);
+                    }
+                }
+            }
+        }
+    }
+
+    LatteCore.Dialog {
+        type: PlasmaCore.Dialog.Tooltip
+        flags: Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.ToolTip
+        location: plasmoid.location
+        edge: plasmoid.location
+        visualParent: root
+        visible: root.blueprintEditing && !root.blueprintWidget && !layoutsContainer.contextMenuIsShown
+
+        mainItem: RowLayout {
+            PlasmaComponents.Label {
+                text: i18nc("maximum dock or panel length", "Length: %1%", plasmoid.configuration.maxLength)
+            }
+
+            PlasmaComponents.ToolButton {
+                icon.name: "list-remove"
+                text: i18n("Decrease Length")
+                display: QtControls.AbstractButton.IconOnly
+                onClicked: root.stepBlueprintLength(-1)
+            }
+
+            PlasmaComponents.ToolButton {
+                icon.name: "list-add"
+                text: i18n("Increase Length")
+                display: QtControls.AbstractButton.IconOnly
+                onClicked: root.stepBlueprintLength(1)
+            }
+
+            WheelHandler {
+                orientation: Qt.Vertical
+                property real pendingDelta: 0
+                onActiveChanged: {
+                    if (!active) {
+                        pendingDelta = 0;
+                    }
+                }
+                onWheel: event => {
+                    pendingDelta += event.angleDelta.y;
+                    const steps = Math.trunc(pendingDelta / 120);
+                    if (steps !== 0) {
+                        pendingDelta -= steps * 120;
+                        root.stepBlueprintLength(steps);
+                    }
+                }
+            }
+        }
+    }
+
 
     Item {
         id: dndSpacer

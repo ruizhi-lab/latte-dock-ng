@@ -64,6 +64,7 @@ Loader {
         readonly property var units: Kirigami.Units
 
         property var latteView: configurationLoader.latteView
+        readonly property var plasmoid: configurationLoader.plasmoid
         property var layoutsManager: configurationLoader.layoutsManager
         property var themeExtended: configurationLoader.themeExtended
         property var universalSettings: configurationLoader.universalSettings
@@ -235,6 +236,57 @@ Loader {
                 Item{
                     id: headerSpacer
                     Layout.minimumHeight: advancedSettings.height + 2*units.smallSpacing
+                }
+
+                RowLayout {
+                    Layout.alignment: Qt.AlignRight | Qt.AlignTop
+                    Layout.topMargin: units.smallSpacing * 3
+                    spacing: units.smallSpacing
+
+                    PlasmaComponents3.ToolButton {
+                        icon.name: "document-edit"
+                        text: i18n("Rearrange and configure your widgets")
+                        display: QtQuickControls212.AbstractButton.IconOnly
+                        Accessible.name: text
+                        QtQuickControls212.ToolTip.text: text
+                        QtQuickControls212.ToolTip.visible: hovered
+                        checkable: true
+                        checked: dialog.latteView.blueprintEditing
+                        onToggled: dialog.latteView.blueprintEditing = checked
+                    }
+
+                    PlasmaComponents3.ToolButton {
+                        icon.name: "preferences-desktop-color"
+                        text: i18n("Canvas opacity")
+                        display: QtQuickControls212.AbstractButton.IconOnly
+                        Accessible.name: text
+                        QtQuickControls212.ToolTip.text: i18n("Canvas opacity: %1%", Math.round(dialog.plasmoid.configuration.editBackgroundOpacity * 100))
+                        QtQuickControls212.ToolTip.visible: hovered
+                        enabled: !dialog.latteView.blueprintEditing
+                        onClicked: {
+                            const value = dialog.plasmoid.configuration.editBackgroundOpacity;
+                            dialog.plasmoid.configuration.editBackgroundOpacity = value >= 1 ? 0 : Math.min(1, value + 0.1);
+                        }
+
+                        WheelHandler {
+                            orientation: Qt.Vertical
+                            property real pendingDelta: 0
+                            onActiveChanged: {
+                                if (!active) {
+                                    pendingDelta = 0;
+                                }
+                            }
+                            onWheel: event => {
+                                pendingDelta += event.angleDelta.y;
+                                const steps = Math.trunc(pendingDelta / 120);
+                                if (steps !== 0) {
+                                    pendingDelta -= steps * 120;
+                                    const value = dialog.plasmoid.configuration.editBackgroundOpacity;
+                                    dialog.plasmoid.configuration.editBackgroundOpacity = Math.max(0, Math.min(1, value + steps * 0.1));
+                                }
+                            }
+                        }
+                    }
                 }
 
                 // Help belongs to the window toolbar, outside the settings tabs.

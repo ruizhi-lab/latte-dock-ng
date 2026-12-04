@@ -52,6 +52,7 @@ Item{
     readonly property alias mainLayout: _mainLayout
     readonly property alias endLayout: _endLayout
     readonly property alias contextMenuIsShown: contextMenuLayer.menuIsShown
+    readonly property alias widgetMenu: contextMenuLayer
 
     signal contentsLengthChanged();
 

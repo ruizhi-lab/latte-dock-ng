@@ -309,6 +309,39 @@ void ContextMenuLayerQuickItem::mousePressEvent(QMouseEvent *event)
     }
 
 
+    showMenu(applet, trigger, event->globalPosition().toPoint());
+    event->accept();
+}
+
+Plasma::Applet *ContextMenuLayerQuickItem::editedWidget(int appletId) const
+{
+    if (appletId < 0 || !m_latteView || !m_latteView->blueprintEditing() || !m_latteView->containment()) {
+        return nullptr;
+    }
+    for (auto *applet : m_latteView->containment()->applets()) {
+        if (applet->id() == static_cast<uint>(appletId) && !applet->destroyed()) {
+            return applet;
+        }
+    }
+    return nullptr;
+}
+
+QString ContextMenuLayerQuickItem::widgetName(int appletId) const
+{
+    auto *applet = editedWidget(appletId);
+    return applet ? applet->title() : QString();
+}
+
+void ContextMenuLayerQuickItem::showWidgetMenu(int appletId)
+{
+    auto *applet = editedWidget(appletId);
+    if (applet && !m_contextMenu) {
+        showMenu(applet, QStringLiteral("RightButton;NoModifier"), {});
+    }
+}
+
+void ContextMenuLayerQuickItem::showMenu(Plasma::Applet *applet, const QString &trigger, const QPoint &position)
+{
     QMenu *desktopMenu = new QMenu;
 
     //this is a workaround where Qt now creates the menu widget
@@ -332,9 +365,9 @@ void ContextMenuLayerQuickItem::mousePressEvent(QMouseEvent *event)
 
     if (applet && applet != m_latteView->containment()) {
         Q_EMIT applet->contextualActionsAboutToShow();
-        addAppletActions(desktopMenu, applet, event);
+        addAppletActions(desktopMenu, applet, trigger);
     } else {
-        addContainmentActions(desktopMenu, event);
+        addContainmentActions(desktopMenu, trigger);
     }
 
     //!plasma official code
@@ -359,7 +392,7 @@ void ContextMenuLayerQuickItem::mousePressEvent(QMouseEvent *event)
     //in .exec before oxygen can polish it and set the following attribute
     desktopMenu->setAttribute(Qt::WA_TranslucentBackground);
     //end workaround
-    QPoint globalPos = event->globalPosition().toPoint();
+    QPoint globalPos = position;
     desktopMenu->adjustSize();
 
     QRect popUpRect(globalPos.x(), globalPos.y(), desktopMenu->width(), desktopMenu->height());
@@ -373,7 +406,6 @@ void ContextMenuLayerQuickItem::mousePressEvent(QMouseEvent *event)
 
     if (desktopMenu->isEmpty()) {
         delete desktopMenu;
-        event->accept();
         return;
     }
 
@@ -397,7 +429,6 @@ void ContextMenuLayerQuickItem::mousePressEvent(QMouseEvent *event)
     }
 
     desktopMenu->popup(globalPos);
-    event->setAccepted(true);
 }
 
 //! update the appletContainsPos method from Panel view
@@ -426,7 +457,7 @@ void ContextMenuLayerQuickItem::updateAppletContainsMethod()
     }
 }
 
-void ContextMenuLayerQuickItem::addAppletActions(QMenu *desktopMenu, Plasma::Applet *applet, QEvent *event)
+void ContextMenuLayerQuickItem::addAppletActions(QMenu *desktopMenu, Plasma::Applet *applet, const QString &trigger)
 {
     if (!m_latteView || !m_latteView->containment()) {
         return;
@@ -505,7 +536,7 @@ void ContextMenuLayerQuickItem::addAppletActions(QMenu *desktopMenu, Plasma::App
     containmentAction->setText(i18nc("%1 is the name of the containment", "%1 Options", m_latteView->containment()->title()));
 
     if (desktopMenu->actions().count() > 1) { /*take into account the Applet Name Section*/
-        addContainmentActions(containmentAction->menu(), event);
+        addContainmentActions(containmentAction->menu(), trigger);
     }
 
     if (!containmentAction->menu()->isEmpty()) {
@@ -543,7 +574,7 @@ void ContextMenuLayerQuickItem::addAppletActions(QMenu *desktopMenu, Plasma::App
             // the Plasma notification.  Final cleanup happens when the
             // applet is actually destroyed later.
             QPointer<QObject> layoutMgr = m_latteView->extendedInterface()->layoutManager();
-            connect(closeApplet, &QAction::triggered, this, [applet, layoutMgr]() mutable {
+            connect(closeApplet, &QAction::triggered, desktopMenu, [applet, layoutMgr]() mutable {
                 //! Every follow-up below only drives the layout manager, so
                 //! it is their context: they end with it instead of outliving it.
                 if (!layoutMgr) {
@@ -596,7 +627,7 @@ void ContextMenuLayerQuickItem::addAppletActions(QMenu *desktopMenu, Plasma::App
     }
 }
 
-void ContextMenuLayerQuickItem::addContainmentActions(QMenu *desktopMenu, QEvent *event)
+void ContextMenuLayerQuickItem::addContainmentActions(QMenu *desktopMenu, const QString &trigger)
 {
     if (!m_latteView || !m_latteView->containment()) {
         return;
@@ -607,9 +638,6 @@ void ContextMenuLayerQuickItem::addContainmentActions(QMenu *desktopMenu, QEvent
         return;
     }
 
-    //this is what ContainmentPrivate::prepareContainmentActions was
-    const QString trigger = Plasma::ContainmentActions::eventToString(event);
-    //"RightButton;NoModifier"
     Plasma::ContainmentActions *plugin = m_latteView->containment()->containmentActions().value(trigger);
 
     if (!plugin) {

@@ -78,6 +78,7 @@ class View : public PlasmaQuick::ContainmentView
     Q_PROPERTY(bool inSettingsAdvancedMode READ inSettingsAdvancedMode NOTIFY inSettingsAdvancedModeChanged)
 
     Q_PROPERTY(bool inEditMode READ inEditMode NOTIFY inEditModeChanged)
+    Q_PROPERTY(bool blueprintEditing READ blueprintEditing WRITE setBlueprintEditing NOTIFY blueprintEditingChanged)
     Q_PROPERTY(bool isPreferredForShortcuts READ isPreferredForShortcuts WRITE setIsPreferredForShortcuts NOTIFY isPreferredForShortcutsChanged)
     Q_PROPERTY(bool onPrimary READ onPrimary WRITE setOnPrimary NOTIFY onPrimaryChanged)
     Q_PROPERTY(bool screenEdgeMarginEnabled READ screenEdgeMarginEnabled WRITE setScreenEdgeMarginEnabled NOTIFY screenEdgeMarginEnabledChanged)
@@ -147,6 +148,8 @@ public:
     bool containsMouse() const;
 
     bool inEditMode() const;
+    bool blueprintEditing() const;
+    void setBlueprintEditing(bool enabled);
 
     virtual bool isPreferredForShortcuts() const;
     void setIsPreferredForShortcuts(bool preferred);
@@ -312,6 +315,7 @@ Q_SIGNALS:
     void headThicknessGapChanged();
     void heightChanged(); // clazy:exclude=overloaded-signal
     void inEditModeChanged();
+    void blueprintEditingChanged();
     void indicatorChanged();
     void inSettingsAdvancedModeChanged();
     void interfacesGraphicObjChanged();
@@ -412,6 +416,7 @@ private:
     bool m_containsMouse{false};
     QSet<QWindow *> m_pointerWindows; //!< dock windows currently under the pointer (event-driven)
     bool m_inDelete{false};
+    bool m_blueprintEditing{false};
     bool m_isPreferredForShortcuts{false};
     bool m_onPrimary{true};
     bool m_screenEdgeMarginEnabled{false};

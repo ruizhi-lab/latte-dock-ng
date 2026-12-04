@@ -48,6 +48,8 @@ public:
     void setView(QObject *view);
 
     bool menuIsShown() const;
+    Q_INVOKABLE QString widgetName(int appletId) const;
+    Q_INVOKABLE void showWidgetMenu(int appletId);
 
     bool closeActiveWindowEnabled() const;
     void setCloseActiveWindowEnabled(bool enabled);
@@ -65,8 +67,10 @@ private Q_SLOTS:
     void onMenuAboutToHide();
 
 private:
-    void addAppletActions(QMenu *desktopMenu, Plasma::Applet *applet, QEvent *event);
-    void addContainmentActions(QMenu *desktopMenu, QEvent *event);
+    Plasma::Applet *editedWidget(int appletId) const;
+    void showMenu(Plasma::Applet *applet, const QString &trigger, const QPoint &position);
+    void addAppletActions(QMenu *desktopMenu, Plasma::Applet *applet, const QString &trigger);
+    void addContainmentActions(QMenu *desktopMenu, const QString &trigger);
     void updateAppletContainsMethod();
 
     QPoint popUpRelevantToParent(const QRect &parentItem, const QRect popUpRect);

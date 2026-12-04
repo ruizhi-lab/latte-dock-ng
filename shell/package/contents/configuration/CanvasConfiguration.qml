@@ -93,6 +93,48 @@ Loader {
                                                   && (GraphicsInfo.api !== GraphicsInfo.Unknown)
         }
 
+        // Keep the edited view visible even when the compositor stacks the
+        // canvas above it after a Dock/Panel change.
+        Item {
+            id: blueprint
+            anchors.fill: parent
+            readonly property rect panel: root.latteView.absoluteGeometry
+            readonly property rect canvas: root.latteView.positioner.canvasGeometry
+            readonly property real cutLeft: Math.max(0, Math.min(width, panel.x - canvas.x))
+            readonly property real cutRight: Math.max(cutLeft, Math.min(width, panel.x + panel.width - canvas.x))
+            readonly property real cutTop: Math.max(0, Math.min(height, panel.y - canvas.y))
+            readonly property real cutBottom: Math.max(cutTop, Math.min(height, panel.y + panel.height - canvas.y))
+
+            opacity: root.latteView.blueprintEditing
+                     ? 1 : Math.max(0, Math.min(1, root.plasmoid.configuration.editBackgroundOpacity))
+
+            Repeater {
+                model: [Qt.rect(0, 0, blueprint.width, blueprint.cutTop),
+                        Qt.rect(0, blueprint.cutBottom, blueprint.width, blueprint.height - blueprint.cutBottom),
+                        Qt.rect(0, blueprint.cutTop, blueprint.cutLeft, blueprint.cutBottom - blueprint.cutTop),
+                        Qt.rect(blueprint.cutRight, blueprint.cutTop, blueprint.width - blueprint.cutRight, blueprint.cutBottom - blueprint.cutTop)]
+                delegate: Item {
+                    id: tileRegion
+                    required property rect modelData
+                    x: modelData.x
+                    y: modelData.y
+                    width: modelData.width
+                    height: modelData.height
+                    clip: true
+                    visible: width > 0 && height > 0
+
+                    Image {
+                        x: -tileRegion.x
+                        y: -tileRegion.y
+                        width: blueprint.width
+                        height: blueprint.height
+                        fillMode: Image.Tile
+                        source: "../images/canvas/blueprint.jpg"
+                    }
+                }
+            }
+        }
+
         LatteApp.ContextMenuLayer {
             id: contextMenuLayer
             anchors.fill: parent

@@ -27,6 +27,29 @@ Item {
     readonly property var root: containmentRoot
     readonly property var appletItemReference: appletItem
     readonly property var appletReference: applet
+
+    HoverHandler {
+        id: blueprintHover
+        enabled: appletItem.root.editMode && appletItem.latteViewObject
+                 && appletItem.latteViewObject.blueprintEditing && appletItem.backendAppletRef !== null
+                 && !appletItem.isHidden && !appletItem.isScheduledForDestruction
+                 && !appletItem.isSortDragging && !appletItem.layoutsContainerObject.contextMenuIsShown
+        blocking: false
+        cursorShape: Qt.SizeAllCursor
+        onHoveredChanged: appletItem.root.updateBlueprintHover(appletItem, hovered)
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        z: 100
+        visible: blueprintHover.hovered
+        color: "transparent"
+        border.color: blueprintPalette.highlight
+        border.width: 2
+        radius: 3
+
+        SystemPalette { id: blueprintPalette }
+    }
     readonly property var communicatorReference: communicator
     readonly property var layoutsContainerReference: layoutsContainerObject
     readonly property var latteViewReference: latteViewObject

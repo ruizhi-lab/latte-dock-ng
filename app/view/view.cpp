@@ -250,6 +250,9 @@ View::View(Plasma::Corona *corona, QScreen *targetScreen)
         connect(this->containment(), &Plasma::Applet::statusChanged, this, &View::statusChanged);
         connect(this->containment(), &Plasma::Containment::showAddWidgetsInterface, this, &View::showWidgetExplorer);
         connect(this->containment(), &Plasma::Containment::userConfiguringChanged, this, [this]() {
+            if (!inEditMode()) {
+                setBlueprintEditing(false);
+            }
             Q_EMIT inEditModeChanged();
         });
 
@@ -1100,6 +1103,21 @@ void View::setHeadThicknessGap(int thickness)
 bool View::inEditMode() const
 {
     return containment() && containment()->isUserConfiguring();
+}
+
+bool View::blueprintEditing() const
+{
+    return m_blueprintEditing;
+}
+
+void View::setBlueprintEditing(bool enabled)
+{
+    if (m_blueprintEditing == enabled || (enabled && !inEditMode())) {
+        return;
+    }
+
+    m_blueprintEditing = enabled;
+    Q_EMIT blueprintEditingChanged();
 }
 
 bool View::isPreferredForShortcuts() const

@@ -86,7 +86,10 @@ void CanvasConfigView::syncGeometry()
         return;
     }
 
-    if (m_geometryWhenVisible == geometry) {
+    // Wayland can constrain the initial size before the surface enters its
+    // target output. Retry once the output is known even when the requested
+    // geometry has stayed the same.
+    if (m_geometryWhenVisible == geometry && size() == geometry.size()) {
         return;
     }
 
