@@ -92,7 +92,6 @@ public:
 
     void switchToNextVirtualDesktop() override;
     void switchToPreviousVirtualDesktop() override;
-    void activateVirtualDesktop(const QString &id) override;
 
     void setFrameExtents(QWindow *view, const QMargins &margins) override;
     void setInputMask(QWindow *window, const QRect &rect) override;

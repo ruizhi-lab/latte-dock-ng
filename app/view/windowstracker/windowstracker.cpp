@@ -109,10 +109,5 @@ void WindowsTracker::switchToPreviousVirtualDesktop()
     m_wm->switchToPreviousVirtualDesktop();
 }
 
-void WindowsTracker::activateVirtualDesktop(const QString &id)
-{
-    m_wm->activateVirtualDesktop(id);
-}
-
 }
 }

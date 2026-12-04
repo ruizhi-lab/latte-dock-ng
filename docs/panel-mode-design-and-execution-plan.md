@@ -142,7 +142,8 @@ Restoration clamps both counts and permits equal counts for an empty center.
 The Default Panel template uses the Plasma 6 application launcher, pager,
 Icons-only Task Manager, margins separator, system tray with its private
 containment, digital clock and Show Desktop. Empty Panel starts with no applet
-order and with both group boundaries before the first item.
+order and with both group boundaries before the first item. Panel views host
+the native Plasma Pager on all edges.
 
 | Historical control audited | Current interaction |
 | --- | --- |

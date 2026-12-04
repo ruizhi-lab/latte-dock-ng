@@ -35,7 +35,6 @@ Item{
 
     readonly property bool isPanelPager: root.effectiveViewType === LatteCore.types.PanelView
                                          && appletItem.pluginName === "org.kde.plasma.pager"
-    readonly property bool verticalPagerActive: verticalPager.item !== null
     readonly property int horizontalPagerThickness: Math.min(proposedItemThickness,
                                                               Math.max(18, Math.round(proposedItemThickness * 0.6)))
 
@@ -46,10 +45,6 @@ Item{
 
         if (appletItem.isInternalViewSplitter) {
             return 0;
-        }
-
-        if (verticalPagerActive) {
-            return verticalPager.item.implicitHeight;
         }
 
         if ((isSeparator && appletItem.parabolic.isEnabled)
@@ -744,7 +739,7 @@ Item{
             property: "_length"
             when: !visibilityManager.inRelocationHiding
             value: {
-                if (appletItem.isAutoFillApplet || wrapper.verticalPagerActive) {
+                if (appletItem.isAutoFillApplet) {
                     return wrapper.length;
                 }
 
@@ -896,32 +891,11 @@ Item{
         ]
     }
 
-    Loader {
-        id: verticalPager
-        anchors.fill: _wrapperContainer
-        z: 1001
-        active: wrapper.isPanelPager && root.isVertical
-        sourceComponent: VerticalDesktopSwitcher {
-            windowsTracker: latteView ? latteView.windowsTracker : null
-            buttonSize: wrapper.proposedItemThickness
-            editing: root.editMode
-        }
-    }
-
-    // Keep the native applet and its configuration available when the panel
-    // moves back to a horizontal edge. The vertical view owns input meanwhile.
-    Binding {
-        target: wrapper.applet
-        property: "visible"
-        value: false
-        when: wrapper.verticalPagerActive && wrapper.applet !== null
-    }
-
     //! EventsSink
     Loader {
         id: eventsSinkLoader
         anchors.fill: _wrapperContainer
-        active: !wrapper.verticalPagerActive && !communicator.parabolicEffectIsSupported && !isSeparator && !isSpacer && !isHidden && !isInternalViewSplitter
+        active: !communicator.parabolicEffectIsSupported && !isSeparator && !isSpacer && !isHidden && !isInternalViewSplitter
         //! The following can be added in case EventsSink creates slaginess with parabolic effect
         //!(appletItem.lockZoom || !appletItem.parabolic.isEnabled || !appletItem.parabolicEffectIsSupported)
 
