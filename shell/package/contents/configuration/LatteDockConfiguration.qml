@@ -249,18 +249,6 @@ Loader {
                     spacing: units.smallSpacing
 
                     PlasmaComponents3.ToolButton {
-                        icon.name: "document-edit"
-                        text: i18n("Rearrange and configure your widgets")
-                        display: QtQuickControls212.AbstractButton.IconOnly
-                        Accessible.name: text
-                        QtQuickControls212.ToolTip.text: text
-                        QtQuickControls212.ToolTip.visible: hovered
-                        checkable: true
-                        checked: dialog.latteView.blueprintEditing
-                        onToggled: dialog.latteView.blueprintEditing = checked
-                    }
-
-                    PlasmaComponents3.ToolButton {
                         icon.name: "preferences-desktop-color"
                         text: i18n("Canvas opacity")
                         display: QtQuickControls212.AbstractButton.IconOnly

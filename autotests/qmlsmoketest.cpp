@@ -9,6 +9,7 @@
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickView>
+#include <KLocalizedQmlContext>
 #include <QSignalSpy>
 #include <QStandardItemModel>
 #include <QWheelEvent>
@@ -80,6 +81,7 @@ private Q_SLOTS:
     void containerWheelPreservesTaskCyclingWithOverflow();
     void containmentWheelScrollsTaskViewport();
     void editModeBlockerLeavesRightClicksToContextMenu();
+    void blueprintRulerHandlesWheelAndPencil();
     void activeTaskScrollsIntoView();
     void edgeHoverScrollsWithStationaryPointer_data();
     void edgeHoverScrollsWithStationaryPointer();
@@ -1328,6 +1330,84 @@ Item {
     QCOMPARE(object->property("appletClicks").toInt(), 1);
     QTest::mouseClick(&view, Qt::RightButton, Qt::NoModifier, applet);
     QCOMPARE(object->property("menuPresses").toInt(), 3);
+}
+
+void QmlSmokeTest::blueprintRulerHandlesWheelAndPencil()
+{
+    QTemporaryDir importRoot;
+    QQuickView view;
+    addLatteCoreImport(*view.engine(), importRoot);
+    auto *translations = new KLocalizedQmlContext(&view);
+    translations->setTranslationDomain(QStringLiteral("latte-dock"));
+    view.rootContext()->setContextObject(translations);
+    QQmlComponent component(view.engine());
+    const QUrl url = QUrl::fromLocalFile(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/canvas/blueprint-wheel-test.qml"));
+    component.setData(R"(
+import QtQuick
+import org.kde.latte.core as LatteCore
+import "." as Containment
+
+Containment.BlueprintLengthControls {
+    width: 500
+    height: implicitHeight
+    configuration: QtObject {
+        property real minLength: 64
+        property real maxLength: 64
+        property real offset: -17
+        property int alignment: LatteCore.types.Center
+    }
+    view: QtObject {
+        property bool blueprintEditing: false
+    }
+}
+)", url);
+
+    QObject *object = component.create();
+    QVERIFY2(object, qPrintable(component.errorString()));
+    view.setContent(url, &component, object);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+    auto *configuration = object->property("configuration").value<QObject *>();
+    auto *state = object->property("view").value<QObject *>();
+    QVERIFY(configuration);
+    QVERIFY(state);
+
+    const QPoint position(view.width() / 2, view.height() / 2);
+    auto sendWheel = [&](QPoint delta) {
+        QWheelEvent wheel(QPointF(position), QPointF(view.mapToGlobal(position)), QPoint(), delta,
+                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(&view, &wheel);
+    };
+
+    sendWheel(QPoint(0, -60));
+    QCOMPARE(configuration->property("maxLength").toReal(), 64.0);
+    sendWheel(QPoint(0, -60));
+    QCOMPARE(configuration->property("maxLength").toReal(), 58.0);
+    QCOMPARE(configuration->property("minLength").toReal(), 58.0);
+    sendWheel(QPoint(120, 0));
+    QCOMPARE(configuration->property("maxLength").toReal(), 58.0);
+
+    auto click = [&](const QString &name) {
+        auto *button = object->findChild<QQuickItem *>(name);
+        QVERIFY(button);
+        const QPoint center = button->mapToScene(QPointF(button->width() / 2, button->height() / 2)).toPoint();
+        QTest::mouseMove(&view, center);
+        QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, center, 30);
+    };
+    click(QStringLiteral("blueprintPencil"));
+    QVERIFY(state->property("blueprintEditing").toBool());
+
+    click(QStringLiteral("increaseLength"));
+    sendWheel(QPoint(0, 120));
+    QCOMPARE(configuration->property("maxLength").toReal(), 70.0);
+    QCOMPARE(configuration->property("minLength").toReal(), 70.0);
+    QCOMPARE(configuration->property("offset").toReal(), -15.0);
+
+    QVERIFY(configuration->setProperty("minLength", 40.0));
+    click(QStringLiteral("decreaseLength"));
+    QCOMPARE(configuration->property("maxLength").toReal(), 64.0);
+    QCOMPARE(configuration->property("minLength").toReal(), 40.0);
 }
 
 void

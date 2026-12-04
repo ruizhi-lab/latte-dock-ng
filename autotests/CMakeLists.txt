@@ -225,6 +225,7 @@ target_link_libraries(qmlsmoketest
     Qt6::Qml
     Qt6::Quick
     Qt6::Test
+    KF6::I18nQml
 )
 
 latte_add_offscreen_test(qmlsmoketest)

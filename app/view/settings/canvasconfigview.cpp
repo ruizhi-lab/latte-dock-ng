@@ -29,10 +29,8 @@ CanvasConfigView::CanvasConfigView(Latte::View *view, PrimaryConfigView *parent)
 {
     setResizeMode(QQuickView::SizeRootObjectToView);
 
-    // Allow pointer events to pass through to the dock beneath during edit
-    // mode so that drag-to-reorder and other interactions on applet icons
-    // work while the containment is in user-configuring state.
-    setFlags(flags() | Qt::WindowTransparentForInput);
+    setFlags(flags() | Qt::WindowDoesNotAcceptFocus);
+    setRulerInputRect({});
 
     setParentView(view);
     init();
@@ -110,6 +108,15 @@ void CanvasConfigView::syncGeometry()
     if (m_parent) {
         m_parent->requestActivate();
     }
+}
+
+void CanvasConfigView::setRulerInputRect(const QRectF &rect)
+{
+    // On Wayland the window mask sets the surface input region. The canvas
+    // still paints in full and the containment receives events outside the
+    // ruler. A nonempty region outside the surface requests zero input.
+    const QRect ruler = rect.toAlignedRect().intersected(QRect(QPoint(), size()));
+    setMask(QRegion(ruler.isEmpty() ? QRect(-1, -1, 1, 1) : ruler));
 }
 
 bool CanvasConfigView::event(QEvent *e)

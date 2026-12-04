@@ -60,6 +60,7 @@ public:
 
 public Q_SLOTS:
     Q_INVOKABLE void syncGeometry() override;
+    Q_INVOKABLE void setRulerInputRect(const QRectF &rect);
 
 Q_SIGNALS:
     void showSignal();

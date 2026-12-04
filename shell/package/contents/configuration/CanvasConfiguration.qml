@@ -141,6 +141,37 @@ Loader {
             view: latteView
         }
 
+        CanvasComponent.BlueprintLengthControls {
+            id: ruler
+            readonly property rect panel: root.latteView.absoluteGeometry
+            readonly property rect canvas: root.latteView.positioner.canvasGeometry
+            readonly property int edge: root.plasmoid.location
+            readonly property bool vertical: root.isVertical
+            readonly property real span: (vertical ? root.height : root.width) * configuration.maxLength / 100
+            readonly property real displayedSpan: Math.min(vertical ? root.height : root.width, Math.max(implicitWidth, span))
+            readonly property real center: vertical ? panel.y + panel.height / 2 - canvas.y : panel.x + panel.width / 2 - canvas.x
+            readonly property real lead: Math.max(0, Math.min((vertical ? root.height : root.width) - displayedSpan, center - displayedSpan / 2))
+            readonly property real cross: edge === PlasmaCore.Types.TopEdge || edge === PlasmaCore.Types.LeftEdge
+                                          ? (vertical ? root.width : root.height) - height - 4 : 4
+            readonly property rect inputRect: visible
+                                             ? Qt.rect(vertical ? cross : lead, vertical ? lead : cross,
+                                                       vertical ? height : width, vertical ? width : height)
+                                             : Qt.rect(0, 0, 0, 0)
+
+            configuration: root.plasmoid.configuration
+            view: root.latteView
+            width: displayedSpan
+            height: implicitHeight
+            x: vertical ? cross + (height - width) / 2 : lead
+            y: vertical ? lead + (width - height) / 2 : cross
+            rotation: vertical ? (edge === PlasmaCore.Types.LeftEdge ? 90 : -90) : 0
+            visible: panel.width > 0 && panel.height > 0 && displayedSpan > 0
+            z: 1
+
+            onInputRectChanged: configurationLoader.viewConfig.setRulerInputRect(inputRect)
+            Component.onCompleted: configurationLoader.viewConfig.setRulerInputRect(inputRect)
+        }
+
         //! Settings Overlay
         CanvasComponent.SettingsOverlay {
             id: settingsOverlay

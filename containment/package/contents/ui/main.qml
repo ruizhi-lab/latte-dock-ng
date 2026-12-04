@@ -206,27 +206,6 @@ ContainmentItem {
         layoutsContainer.widgetMenu.triggerWidgetEditAction(appletId, actionId);
     }
 
-    function stepBlueprintLength(steps: int) {
-        const config = plasmoid.configuration;
-        const oldMaximum = config.maxLength;
-        const fixed = oldMaximum === config.minLength;
-        const floor = oldMaximum < 30 ? 1 : 30;
-        const maximum = Math.max(floor, fixed ? floor : config.minLength,
-                                 Math.min(100, oldMaximum + 6 * steps));
-        if (maximum === oldMaximum) {
-            return;
-        }
-        const centered = config.alignment === LatteCore.types.Center || config.alignment === LatteCore.types.Justify;
-        config.offset = LatteCore.Tools.boundedViewOffset(maximum, config.offset, centered);
-        if (fixed && maximum < oldMaximum) {
-            config.minLength = maximum;
-        }
-        config.maxLength = maximum;
-        if (fixed && maximum > oldMaximum) {
-            config.minLength = maximum;
-        }
-    }
-
     // qmllint enable missing-property
     property bool windowIsTouching: latteView && latteView.windowsTracker
                                     && (latteView.windowsTracker.currentScreen.activeWindowTouching
@@ -1896,73 +1875,6 @@ ContainmentItem {
             }
         }
     }
-
-    LatteCore.Dialog {
-        type: PlasmaCore.Dialog.Tooltip
-        flags: Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.ToolTip
-        location: plasmoid.location
-        edge: plasmoid.location
-        visualParent: root
-        visible: root.editMode && !root.blueprintWidget && !root.blueprintBoundary && !layoutsContainer.contextMenuIsShown
-
-        mainItem: ColumnLayout {
-            spacing: 2
-
-            RowLayout {
-                PlasmaComponents.Label {
-                    text: i18nc("maximum dock or panel length", "Length: %1%", plasmoid.configuration.maxLength)
-                }
-
-                PlasmaComponents.ToolButton {
-                    icon.name: "list-remove"
-                    text: i18n("Decrease Length")
-                    display: QtControls.AbstractButton.IconOnly
-                    onClicked: root.stepBlueprintLength(-1)
-                }
-
-                PlasmaComponents.ToolButton {
-                    icon.name: "list-add"
-                    text: i18n("Increase Length")
-                    display: QtControls.AbstractButton.IconOnly
-                    onClicked: root.stepBlueprintLength(1)
-                }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 2
-                color: rulerPalette.mid
-
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width * Math.max(0, Math.min(1, plasmoid.configuration.maxLength / 100))
-                    height: parent.height
-                    color: rulerPalette.highlight
-                }
-
-                SystemPalette { id: rulerPalette }
-            }
-
-            WheelHandler {
-                orientation: Qt.Vertical
-                property real pendingDelta: 0
-                onActiveChanged: {
-                    if (!active) {
-                        pendingDelta = 0;
-                    }
-                }
-                onWheel: event => {
-                    pendingDelta += event.angleDelta.y;
-                    const steps = Math.trunc(pendingDelta / 120);
-                    if (steps !== 0) {
-                        pendingDelta -= steps * 120;
-                        root.stepBlueprintLength(steps);
-                    }
-                }
-            }
-        }
-    }
-
 
     Item {
         id: dndSpacer

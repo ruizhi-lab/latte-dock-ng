@@ -33,10 +33,10 @@ as a capability to verify on a real item before claiming compatibility.
 | Target | In the regular editor | With the pencil active |
 | --- | --- | --- |
 | Blueprint background | Tile the shipped blueprint at its native logical scale. Show a compact canvas-opacity control that accepts the wheel in 10-percentage-point steps. | Show the same tile at full opacity. Restore the regular editor's opacity on exit. |
-| Pencil | Show a keyboard-focusable toggle in the interactive settings window. Give it the accessible name “Rearrange and configure your widgets”. | Show its checked state. Clicking again leaves pencil mode. Keep the regular editor open. |
+| Pencil | Put the toggle at the center of the blueprint ruler and give it the accessible name “Rearrange and configure your widgets”. | Show its checked state. Clicking again leaves pencil mode. Keep the regular editor open. |
 | Widgets | Preserve NG drag and right-click behavior. | Highlight the hovered widget and show the move affordance and popup. Keep existing drag and menu paths available. Hide hover UI during a drag or another popup. |
 | Justify boundaries | Keep the two current handles. | Keep the same hit targets, optionally show “Justify Splitter” on hover, and use the existing preview and release behavior. |
-| Length ruler | Show the resolved span, a percentage label, and a wheel target next to the span. | Offer the same ruler behavior, including for a Dock where length controls apply. |
+| Length ruler | Draw the configured maximum span with arrows at both ends and the percentage at the center. Accept the wheel across the ruler. | Use the same controls on Dock and Panel. Rotate the ruler on vertical edges. |
 | Resizable widget | Preserve current behavior. | Offer wheel length adjustment only for a verified compatible widget under the pointer. Show the shortcut in its popup only when available. |
 
 Use the committed [blueprint tile](../shell/package/contents/images/canvas/blueprint.jpg),
@@ -64,22 +64,13 @@ that setting.
 | Widget order, Justify boundaries and per-widget options | The existing containment layout manager, through the current drag, boundary and applet action paths. |
 | Length, offset and canvas opacity settings | The edited containment configuration. Both ruler input and Appearance use the same length normalization and write path. |
 
-Keep [CanvasConfigView](../app/view/settings/canvasconfigview.cpp) transparent
-to input. It already relies on `Qt::WindowTransparentForInput` to let events
-reach the dock. A QML handler in that window cannot receive those events on its
-own. Use the existing settings window for the pencil toggle and canvas opacity.
-Put applet hit testing in the edited containment. Give the ruler a narrow,
-interactive target on the inward side of the panel aligned with the visual
-ruler. Reuse same-surface routing if the target is already within the
-containment's valid input region. Otherwise use a tightly sized,
-non-activating editor companion through the existing
-[dialog adapter](../declarativeimports/core/dialog.cpp). Verify the event route
-on Plasma Wayland before expanding scope. The target must leave applets,
-Justify handles, neighboring views and the underlying desktop reachable. Avoid
-forwarding synthetic pointer events between windows. For floating Plasma
-popups, use `visualParent`, the actual screen edge and
-`PlasmaQuick::Dialog::adjustGeometry()` through the adapter. Confirm the popup
-coexists with the primary editor's focus and dismissal rules.
+[CanvasConfigView](../app/view/settings/canvasconfigview.cpp) applies a Wayland
+input region for the ruler and pencil. The rest of the canvas passes events to
+the window underneath it. The QML ruler publishes its rectangle in canvas
+coordinates and rotates with the screen edge. Keep widget hit testing and
+Justify handles in the edited containment. For floating widget action popups,
+use `visualParent` and `PlasmaQuick::Dialog::adjustGeometry()` through the
+[dialog adapter](../declarativeimports/core/dialog.cpp).
 
 The normal editor continues to own the containment's configuring state. Pencil
 mode is session-only and clears on toggle off, editor close, edited view
@@ -278,3 +269,12 @@ backgrounds on Plasma Wayland. The canvas and the edited view now draw
 complementary parts of the same tile in screen coordinates. Screenshots of
 both view types showed a continuous grid with widgets and Justify handles
 visible on top.
+
+The final ruler is drawn at the blueprint's inward edge with two end arrows,
+a centered maximum-length readout and the pencil beneath it. The wheel
+resizes the full ruler span in six-percentage-point steps. Only the ruler's
+rectangle accepts input on the canvas. The smoke test sends Qt wheel and
+mouse events to the production control and checks partial wheel increments,
+both arrows, the pencil, fixed and variable bounds, and the centered offset.
+Isolated Plasma Wayland screenshots verified the horizontal Panel and the
+right-edge Dock with a rotated ruler.
