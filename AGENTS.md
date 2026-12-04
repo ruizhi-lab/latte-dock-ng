@@ -1,265 +1,107 @@
-# Latte Dock NG — Universal AI Instructions & Knowledge Base
+# Latte Dock NG
 
-This file defines repository-wide AI rules and links to the canonical
-architecture, testing and release guides. It is tool-neutral and intended for
-pi, Claude Code, OpenAI Codex, Cursor and every other AGENTS.md-aware assistant.
-Keep cross-component rules here and local design knowledge beside its
-implementation; do not create tool-specific `CLAUDE.md` or `CODEX.md` files.
+Universal repository instructions. Keep component invariants beside their code and
+procedures in the linked guides. Use this file across agents and avoid parallel
+tool-specific instruction files.
 
-Shared testing/release procedures live in `docs/`: `development-testing-guide.md`
-documents the autotest suite and the Runtime Retest Workflow (clean-quit and
-coredump A/B verification after runtime fixes).
+## Repository rules
 
-The current component map and integration boundaries are documented in
-`docs/architecture-overview.md`. Read the relevant entries before changing
-ownership, QML registration, layout coordination or process boundaries.
+- **Git** — On `main`, commit and push require explicit authorization for each
+  operation. A request for both authorizes both after verification. A request
+  for commit alone authorizes only commit. On other branches, explicitly
+  requested implementations may be committed and pushed after verification.
+  Preserve published history, work on the intended branch, and announce branch
+  switches. Release tags and other remote mutations require separate authorization.
+- **Writing** — Use English for source, comments, base documentation, commit
+  messages, release notes, and GitHub descriptions. Keep localized guides in
+  their own languages. Commit messages must omit `Co-Authored-By`,
+  `Signed-off-by`, and similar attribution trailers.
+- **Scope** — Keep changes focused. Reuse existing logic and avoid unrelated
+  refactoring and unnecessary abstractions. Before removing code, trace all
+  consumers. Verify compilation, runtime behavior, and Debug logs after removal.
+- **Verification** — After each change run the relevant checks. Code/build
+  changes require affected GCC and Clang builds, tests, and QML checks. Both
+  compilers must produce zero warnings and errors under KDECompilerSettings.
+  Explain any warning suppression. Build with `-j8` unless resource limits
+  require otherwise. For documentation-only changes, check accuracy, links,
+  and whitespace. Report skipped checks. After two consecutive failed fixes
+  for the same issue, stop editing and provide a root-cause analysis.
+- **User-visible changes** — Update [help](docs/help/README.md) in the same
+  change. Keep English and affected translations aligned on labels, defaults,
+  presets, scope, Advanced-mode visibility, and behavior. Run
+  `handbookdocumenttest`. When changing supported languages, update the language
+  selectors and check English fallback. Review changes again before release
+  and record skipped languages or checks in the release notes.
+- **Local infrastructure** — Prefer China-hosted Docker and package/Nix mirrors
+  for local runs. Set them via local Compose args or environment overrides and
+  preserve upstream Dockerfile defaults and GitHub workflow settings. Retry
+  GitHub network failures through the configured local HTTP proxy. Use the
+  `debian-stable` and `archlinux` VMs for dependency upgrades and compatibility work.
 
-Deferred architecture and performance candidates are documented in
-`docs/modernization-execution-queue.md`.
+## On-demand references
 
-The rules below are always in effect. Consult the later knowledge-base sections
-when working on releases, compatibility problems or known runtime behavior.
+| Task | Read |
+| --- | --- |
+| Architecture, lifecycle, process boundaries, and QML registration | [Architecture overview](docs/architecture-overview.md) |
+| Builds, tests, QML lint, and verification | [Required verification](docs/development-testing-guide.md#required-verification) and [QML lint](docs/development-testing-guide.md#deep-qml-lint-and-baseline-review) |
+| Desktop retest, clean quit, or crash verification | [Runtime retest skill](.agents/skills/latte-runtime-retest/SKILL.md) and [canonical workflow](docs/development-testing-guide.md#runtime-retest-workflow) |
+| Release, only when explicitly requested | [Release workflow](docs/release-workflow.md). Build and test both `gcc-release` and `clang-release` presets before release. |
+| Deferred architecture and performance work | [Modernization queue](docs/modernization-execution-queue.md) |
+| Dock/Panel presets, effective type, templates, and Justify groups | [Panel implementation audit](docs/panel-mode-design-and-execution-plan.md#implementation-audit) |
 
-Local container builds and verification runs should prefer China-hosted Docker
-image mirrors and China-hosted package/Nix cache mirrors when available. Keep
-these as local Compose build arguments or runtime environment overrides, with
-upstream defaults in Dockerfiles so GitHub workflows continue using their
-configured upstream sources. Do not change GitHub workflow mirror settings as
-part of local mirror maintenance.
+## Design contracts
 
-## User Rules (always apply)
+- **View presets** — Dock/Panel and Modern/Classic are independent choices in
+  one editor, using one saved configuration per view. Explicit switches apply
+  preset values to shared settings. Dock/Panel switches preserve screen, edge,
+  widgets, and order, and recompute the effective type from the saved settings.
+  Reloading a view applies no type preset. Panel-specific runtime behavior
+  follows the effective type. Modern/Classic share all controls. Use the saved
+  style as a fallback for older layouts with unset options and verify equivalent
+  settings produce equivalent behavior across styles.
+- **Ownership** — `Corona` coordinates services, `View` composes per-view
+  behavior, and QML owns presentation. Layout coordination in `app/layouts/`
+  and applet arrangement in `containment/plugin/layoutmanager.cpp` are distinct.
+  Use one authoritative state source and define cache invalidation, ownership,
+  cancellation, and teardown at component boundaries.
+- **Compatibility** — Trace consumers of QML types and URIs, D-Bus APIs,
+  persisted configuration, and installation paths. Prefer capability probes.
+  Document the reason and removal condition for version-specific exceptions.
+  Keep preview process isolation and fallback. Use the `latte-dock-ng` icon
+  name to avoid old themes substituting legacy artwork.
+- **Plasma constraints** — For Wayland popup positioning use
+  `PlasmaQuick::Dialog::adjustGeometry()` as in
+  [the dialog adapter](declarativeimports/core/dialog.cpp). Raw
+  `QWindow::setPosition()` can report a coordinate the compositor ignored.
+  Debian Plasma 6.3 lacks the filesystem `org.kde.plasma.plasmoid` module.
+  Register it lazily so the Qt 6.8 attached-type lookup works.
 
-1. **Main branch commit/push protection** — On `main`, never commit or push
-   without explicit user approval. If the user explicitly requests both commit
-   and push in the same instruction (for example, “commit and push”), that
-   authorizes both operations in sequence after the required checks pass; do
-   not pause between them to ask again. If the user requests only a commit,
-   never infer permission to push. If commit and push are requested separately,
-   get approval for each before its operation. On every non-`main` branch, an
-   explicitly requested implementation may be committed and pushed automatically
-   after the required checks pass. Do not silently switch branches, rewrite
-   published history, or push a different branch than the one being worked on.
-   A user request to commit and push on `main` does not authorize release tags
-   or other remote mutations; get explicit authorization for those separately.
-2. **English only** — All codebase content in English: commit messages,
-   release notes/GitHub descriptions, code comments, documentation.
-3. **No AI attribution** — Commit messages must NOT include `Co-Authored-By`,
-   `Signed-off-by`, or similar AI attribution lines.
-4. **Zero warnings on GCC and Clang** — Every build (debug, development,
-   pre-commit, release) must compile with zero warnings and zero errors on
-   BOTH compilers. Warning flags come from KDE's KDECompilerSettings module;
-   when adding any warning suppression, document why.
-5. **No regressions when removing dead code** — Trace all consumers before
-   removal; keep working features intact even if they share code; verify
-   compilation AND runtime behavior afterwards; check the debug log for new
-   errors/warnings.
-6. **Release requires autotest** — Before every release, build the
-   `gcc-release` and `clang-release` presets and run `ctest --preset gcc-release`
-   and `ctest --preset clang-release`. The suites include source contracts for
-   digital clock, systray, volume, appmenu, clipboard, separator/spacer, middle-click
-   close, auto-pin on drag and scroll minimize.
-7. **Document non-obvious design constraints** — Add concise English code
-   comments for runtime workarounds and subtle ownership, lifecycle, timing or
-   cross-component state logic. Explain why the code exists, identify the
-   authoritative state source and record the failure mode that would return if
-   the constraint were removed. This context is required for both human and AI
-   maintainers; do not narrate self-evident code.
-8. **Update help with user-visible changes** — Update `docs/help/` in the
-   same change as code or configuration that affects the user. Keep the
-   English guide and every affected translation in sync with editor labels,
-   defaults, preset values, scope, Advanced-mode visibility, and behavior.
-   When adding or removing a guide language, update the language
-   `<select>` entries and verify that unsupported guide languages fall back
-   to English. Run `handbookdocumenttest` for help changes and review the
-   complete set of user-visible changes again before each release. Record
-   skipped languages or checks in the release notes.
-9. **Minimal changes only** — Modify only functions and files directly
-   related to the current task. Do not refactor surrounding code that was not
-   requested.
-10. **Avoid overengineering** — Do not add unnecessary abstraction layers,
-    redundant comments, or unrequested defensive exception handling.
-11. **Verify and stop after repeated failures** — Run the relevant unit tests
-    or build commands after every modification. After two consecutive failed
-    fix attempts for the same issue, stop changing code and provide a root
-    cause analysis before making any further edits.
+## Coding and validation
 
-## Development Debug & Retest Workflow
-
-For runtime changes, follow the canonical
-[Runtime Retest Workflow](docs/development-testing-guide.md#runtime-retest-workflow).
-It covers the isolated user-mode Debug installation, session-correct launch,
-log analysis and clean-quit/coredump A/B verification.
-
-Use `~/.local/bin/latte-dock-ng-dev`, which applies the generated developer
-environment before starting the binary under `~/.local/opt/latte-dock-ng-dev`.
-An AI agent must launch it through `systemd-run --user`, bound to the graphical
-session, rather than inheriting the agent shell's environment and cgroup.
-Stop the dock with `pkill -x latte-dock-ng`; never use `pkill -f` in a command
-that also contains `latte-dock-ng`.
-
-After retesting, inspect `/tmp/latte-ng.log` for new warnings and errors. Crash
-fixes also require the guide's coredump baseline and A/B check against the
-pre-fix binary.
-
-Commit and push according to the branch policy above. On `main`, stop after
-validation and request the required approvals.
-
-## Quick references
-
-- **Debug logging**: latte discards ALL output unless launched with `-d`
-  (`--debug`). In minimal or VM test environments, also pass
-  `--log-file /tmp/latte-ng.log` plus `QT_LOGGING_RULES='latte*=true'` for
-  latte's own qCDebug.
-- **Runtime retest & clean-quit/coredump verification**: see
-  `docs/development-testing-guide.md` (Runtime Retest Workflow) — canonical
-  steps for crash fixes are kept there, not duplicated here.
-- **Remote VM launches**: start the dock with `systemd-run --user` so it gets the
-  whole Plasma session environment. Do not launch from a bare SSH shell that only
-  sources `dev-env.sh`; the testing guide documents the resulting KSycoca rebuild
-  loop and the required session environment.
-- **GitHub proxy**: if git push/ls-remote hangs, retry through the local HTTP
-  proxy configured in the shell environment (machine-local; exact address is
-  not committed to the repo).
-- **Wayland popup positioning (hard rule)**: never position a
-  `LatteCore.Dialog` / plasma popup with a raw `QWindow::setPosition()`. For a
-  Plasma shell surface the compositor ignores it and keeps the position the
-  popup was first mapped at, while `x()` still reports the requested value.
-  Always route through `PlasmaQuick::Dialog::adjustGeometry()`
-  (`declarativeimports/core/dialog.cpp`). A stale `x()` in a diagnostic means
-  the compositor ignored the request — not that the position math is wrong.
-
-## Release Workflow (only on explicit request)
-
-Follow [`docs/release-workflow.md`](docs/release-workflow.md) for release
-preparation, package publication, repository availability and current
-validation status. Do not duplicate release-specific platform status here.
-The main-branch commit/push rules above still apply; release tags require their
-own explicit authorization and are not implied by approval to commit or push.
-
-## Architecture & Compatibility Notes
-
-- **Dock styles are presets**: Modern is a one-click macOS-like preset for
-  the same settings available in Classic. Both styles expose the same editor
-  controls, and every Modern effect is reproducible by setting those controls
-  manually in Classic. The selector applies preset values to shared settings.
-  Control availability and runtime behavior depend on the effective settings,
-  including layout, screen-edge bounds, and task overflow scrolling.
-  Use the saved style as a fallback for older layouts with unset options.
-  When changing either preset, verify that equivalent settings produce
-  equivalent results in both.
-- **Architecture charter**: `Corona` coordinates application services; `View`
-  composes per-dock behavior; QML composes presentation and interaction.
-  Layout coordination (`app/layouts/`) and containment item arrangement
-  (`containment/plugin/layoutmanager.cpp`) are different responsibilities.
-  Keep deterministic policy separate from UI/platform adapters where practical.
-  Directory names do not imply independent libraries or a strict dependency
-  chain: consult `docs/architecture-overview.md` and actual CMake targets.
-- **State and lifetime**: designate one authoritative source for each state;
-  derived caches need explicit invalidation. Make ownership and asynchronous
-  cancellation/stale-result rules visible at component boundaries. Preserve
-  QObject thread affinity and the established shutdown order; do not infer
-  destruction safety from parent ownership alone.
-- **Integration contracts**: QML URIs/type names, D-Bus interfaces, persisted
-  configuration and plugin installation paths are compatibility surfaces.
-  Trace consumers before changing them. Prefer API capability probes for build
-  compatibility and runtime capability checks for compositor services; use
-  version checks for behavior-specific workarounds with documented evidence.
-  Preserve the preview helper's process isolation and failure fallback.
-- Most application runtime sources are assembled into the main `latte-dock-ng`
-  executable by `app/CMakeLists.txt`; the preview and add-launcher helpers are
-  separate processes.
-- Use `-j8` for project builds unless a command has a specific resource limit.
-- The user's `debian-stable` and `archlinux` VMs are available as project
-  development environments for GCC/Clang build and runtime validation across
-  Qt/Plasma versions. Use them for dependency upgrades and compatibility
-  investigations; this is project memory, not user-facing documentation.
-- The application icon is `latte-dock-ng`; never fall back to the legacy
-  `latte-dock` name because third-party themes may supply old artwork for it.
-- Debian Plasma 6.3 lacks a filesystem `org.kde.plasma.plasmoid` QML module.
-  Register it lazily; an attached-type stub breaks Qt 6.8 Behavior resolution.
-- Keep detailed component invariants next to their implementation. In
-  particular, `TaskItem.qml` documents the task-tooltip ownership, hover and
-  enable-state contract; its source-contract autotests protect that design.
-
-## Coding Standards
-
-Apply these rules to new and changed code. Existing patterns are context, not
-permission to extend a known defect; keep unrelated cleanup out of the patch.
-
-### C++ and Qt
-
-- Use C++20 and the dependency floors in `CMakeLists.txt`. Follow nearby naming
-  and `.clang-format`; run `formatter.sh` only on touched C++ files and inspect
-  the diff. Its `Standard: Latest` setting does not raise the language standard.
-- Prefer const-correct interfaces, initialized members, `override`, and scoped
-  resource ownership. Use `auto` when it preserves readability, explicit types
-  when units/conversions matter, and `std::as_const` for read-only iteration of
-  mutable Qt containers when appropriate. Use `QStringLiteral` for fixed QString
-  values and KDE translation APIs for user-visible text.
-- Use QObject parent ownership or explicit RAII ownership without competing
-  owners. Guard retained non-owning QObject references with `QPointer` when the
-  referenced object can disappear independently; ordinary pointers/references
-  are valid when lifetime is guaranteed. `QPointer` is not thread synchronization
-  and does not prove an object is safe during partially completed destruction.
-- Prefer typed signal/slot connections and context-bound lambdas. Do not capture
-  short-lived locals by reference in deferred callbacks; guard independently
-  owned captures and reject stale results after state changes. Disconnecting a
-  producer alone is not a substitute for validating already queued work.
-- Keep UI objects on their owning thread. Use bounded asynchronous work for
-  potentially expensive I/O or computation; do not move QObjects to workers
-  without an explicit ownership/thread design. Avoid blocking waits or nested
-  event loops in interactive paths. Destructors must not depend on starting new
-  asynchronous work that requires a shutting-down event loop to finish.
-- For mutable C++ properties used in QML bindings, provide correct change
-  notification (`NOTIFY` or supported bindable semantics); use `CONSTANT` only
-  for values invariant over the object's lifetime. Notify on actual changes.
-- Validate external input, report actionable failures through the appropriate
-  logging category, and preserve documented fallbacks. New IPC needs bounded
-  input, failure handling and timeout/cancellation policy appropriate to its
-  transport; do not add silent success paths for failed operations.
-
-### QML
-
-- Declare typed properties and explicit component inputs/signals where the
-  interface is known. Qualify cross-object access with an id or explicit input;
-  avoid adding hidden context dependencies or mutating another component's
-  private state. Preserve necessary dynamic Plasma interfaces with local rationale.
-- Keep visual state and animation in QML; centralize shared decisions in a
-  clearly owned component or C++ policy object. Do not relocate every small
-  presentation decision to C++ merely for uniformity.
-- Prefer bindings for ongoing state synchronization. Imperative writes must
-  account for binding removal. `Component.onCompleted` initializes a component;
-  it does not replace subscriptions to later state changes. Give timers,
-  animations and deferred handlers a defined deactivation/teardown path.
-- Preserve module URI, type registration and import/install contracts. Verify
-  the generated `qmldir`, plugin and referenced `.qmltypes` metadata; filenames
-  differ by target and are not universally `plugins.qmltypes`. Test host-dependent
-  plugins in their intended host as well as checking tooling metadata.
-
-### Build, scripts and validation
-
-- For new targets use target-scoped sources, includes, definitions and link
-  dependencies. Avoid expanding global flags or include paths. Declare generated
-  output dependencies and preserve PIC, AUTOMOC and host symbol requirements.
-  Prefer linking shared production logic into tests when a suitable target
-  exists; direct source compilation remains valid for focused isolated tests.
-- For every code change, check whether build or runtime dependencies, dependency
-  scopes, or minimum versions need to change. Do not add dependencies unless the
-  implementation requires them; when dependency requirements change, update and
-  validate the affected build and packaging definitions.
-- Use capability probes and small adapters for compatibility. Document any
-  version-specific exception and its removal condition next to implementation.
-  When adding dependencies, inspect and update affected CI, Docker, Nix and
-  packaging definitions; distinguish build dependencies from runtime imports.
-- Quote shell paths and variables, propagate failures (including pipelines),
-  and keep temporary/test data isolated from user configuration. Document
-  intentionally tolerated failures. Do not hard-code developer-specific paths
-  in reusable tooling.
-- Test production behavior rather than duplicating its algorithm. Cover the
-  relevant boundary, failure and destruction cases for risky changes. Use
-  isolated D-Bus sessions and bounded event-driven waits. Source contracts are
-  useful regression locks but do not prove live QML/Wayland behavior.
-- Run affected GCC/Clang builds, tests and QML checks for code/build changes;
-  follow the canonical desktop retest for runtime changes. Documentation-only
-  edits need accuracy/link/whitespace review, not a rebuild or desktop restart.
-  Report skipped or unavailable checks explicitly; do not call them passed.
+- **C++/Qt** — Use C++20 and [CMake dependency floors](CMakeLists.txt). Follow
+  nearby code and run `formatter.sh` on touched C++ files. Review its diff.
+  Prefer const-correctness, initialized members, `override`, scoped ownership,
+  `QStringLiteral`, and KDE translations for UI text. Keep QObject ownership
+  unambiguous. Guard independently destroyed references with `QPointer`.
+  Respect thread affinity and shutdown order.
+- **Signals and state** — Use typed connections and context-bound callbacks.
+  Guard captures and reject stale queued work. Keep interactive paths
+  nonblocking and async work bounded. Give mutable C++ properties used by QML
+  change notification. Use `CONSTANT` only for lifetime invariants. Validate
+  external input and define IPC limits, timeout, cancellation, and failure paths.
+- **QML** — Use typed properties, explicit inputs, and qualified access.
+  Prefer bindings for ongoing updates and account for binding replacement.
+  Give timers, animations, and deferred handlers teardown paths. Keep visual
+  state in QML and shared policy with its owner. Document necessary dynamic
+  Plasma access. Verify generated `qmldir`, plugin, and named `.qmltypes`
+  metadata and test host-dependent modules in their intended host.
+- **Build and tests** — Scope targets and flags. Declare generated dependencies
+  and preserve PIC, AUTOMOC, and host symbol requirements. Review build vs
+  runtime dependency scope and affected CI, Docker, Nix, and packaging when
+  dependencies change. Quote shell paths, propagate errors, and isolate test
+  state. Test production logic and relevant boundary, failure, and teardown
+  cases with bounded waits and isolated D-Bus sessions. Source contracts
+  complement live QML and Wayland checks.
+- **Comments** — Explain non-obvious workarounds, ownership, timing, and
+  cross-component state beside the implementation. Record the authoritative
+  state and the failure that removing the constraint would recreate.
