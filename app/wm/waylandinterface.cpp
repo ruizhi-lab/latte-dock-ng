@@ -480,9 +480,14 @@ void WaylandInterface::setViewExtraFlags(QObject *view, bool isPanelWindow, Latt
                 break;
 
             case Latte::Types::AutoHide:
+                surface->setPanelBehavior(PlasmaShellSurface::PanelBehavior::AutoHide);
+                break;
+
             case Latte::Types::SidebarOnDemand:
             case Latte::Types::SidebarAutoHide:
-                surface->setPanelBehavior(PlasmaShellSurface::PanelBehavior::AutoHide);
+                // Sidebars open only through Latte's explicit visibility operation.
+                // WindowsGoBelow keeps them above windows without reserving work area.
+                surface->setPanelBehavior(PlasmaShellSurface::PanelBehavior::WindowsGoBelow);
                 break;
 
             case Latte::Types::WindowsCanCover:

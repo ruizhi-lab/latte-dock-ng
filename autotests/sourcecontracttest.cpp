@@ -183,6 +183,7 @@ private Q_SLOTS:
     void applicationLauncherUsesFixedExternalSlot();
     void globalMenuUsesNativeVisibilityAndSizing();
     void widgetsZoomCanBeDisabledIndependently();
+    void sidebarsAreConfigurableWithoutEdgeActivationOrWorkArea();
     void animationsSpeedFactorMapsToDurationMultipliers();
     void effectsConfigAnimationButtonsMatchDurationValues();
     void appletShadowFadesInsteadOfPoppingWhileWidgetsZoom();
@@ -538,6 +539,42 @@ void SourceContractTest::widgetsZoomCanBeDisabledIndependently()
     QVERIFY(behaviorConfig.open(QFile::ReadOnly));
     const QString behaviorSource = QString::fromUtf8(behaviorConfig.readAll());
     QVERIFY(behaviorSource.contains(QStringLiteral("plasmoid.configuration.appletsZoomEnabled")));
+}
+
+void SourceContractTest::sidebarsAreConfigurableWithoutEdgeActivationOrWorkArea()
+{
+    QFile behaviorConfig(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/pages/BehaviorConfig.qml"));
+    QVERIFY(behaviorConfig.open(QFile::ReadOnly));
+    const QString behaviorSource = QString::fromUtf8(behaviorConfig.readAll());
+    QVERIFY(behaviorSource.contains(QStringLiteral("id: sidebarModeBtn")));
+    QVERIFY(behaviorSource.contains(QStringLiteral("latteView: page.latteView")));
+    QVERIFY(behaviorSource.contains(QStringLiteral("mode: plasmoid.configuration.lastSidebarVisibilityMode")));
+    QVERIFY(behaviorSource.contains(QStringLiteral("pluginId: LatteCore.types.SidebarOnDemand")));
+    QVERIFY(behaviorSource.contains(QStringLiteral("pluginId: LatteCore.types.SidebarAutoHide")));
+    QVERIFY(behaviorSource.contains(QStringLiteral("name: i18n(\"On Demand Sidebar\")")));
+    QVERIFY(behaviorSource.contains(QStringLiteral("name: i18n(\"Auto Hide Sidebar\")")));
+    QVERIFY(behaviorSource.contains(QStringLiteral("checked: containsActiveMode")));
+    QVERIFY(behaviorSource.contains(QStringLiteral("plasmoid.configuration.lastSidebarVisibilityMode = page.latteView.visibility.mode")));
+
+    QFile config(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/config/main.xml"));
+    QVERIFY(config.open(QFile::ReadOnly));
+    const QString configSource = QString::fromUtf8(config.readAll());
+    QVERIFY(configSource.contains(QStringLiteral("<entry name=\"lastSidebarVisibilityMode\" type=\"Int\">")));
+    QVERIFY(configSource.contains(QStringLiteral("<default>8</default>")));
+
+    QFile wayland(QStringLiteral(LATTE_SOURCE_DIR "/app/wm/waylandinterface.cpp"));
+    QVERIFY(wayland.open(QFile::ReadOnly));
+    const QString waylandSource = QString::fromUtf8(wayland.readAll());
+    const int sidebarCases = waylandSource.indexOf(QStringLiteral("case Latte::Types::SidebarOnDemand:"));
+    QVERIFY(sidebarCases >= 0);
+    const int sidebarBehaviorEnd = waylandSource.indexOf(QStringLiteral("break;"), sidebarCases);
+    QVERIFY(sidebarBehaviorEnd > sidebarCases);
+    const QString sidebarBehavior = waylandSource.mid(sidebarCases, sidebarBehaviorEnd - sidebarCases);
+    QVERIFY(sidebarBehavior.contains(QStringLiteral("case Latte::Types::SidebarAutoHide:")));
+    QVERIFY(sidebarBehavior.contains(QStringLiteral("PanelBehavior::WindowsGoBelow")));
+    QVERIFY(!sidebarBehavior.contains(QStringLiteral("PanelBehavior::AutoHide")));
+    QVERIFY(!sidebarBehavior.contains(QStringLiteral("PanelBehavior::AlwaysVisible")));
+    QVERIFY(!sidebarBehavior.contains(QStringLiteral("PanelBehavior::WindowsCanCover")));
 }
 
 void SourceContractTest::animationsSpeedFactorMapsToDurationMultipliers()

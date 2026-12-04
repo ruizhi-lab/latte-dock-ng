@@ -969,6 +969,7 @@ latte_add_test(parabolicstatetest)
 
 set(visibilitylogictest_SRCS visibilitylogictest.cpp)
 add_executable(visibilitylogictest EXCLUDE_FROM_ALL ${visibilitylogictest_SRCS})
+target_include_directories(visibilitylogictest PRIVATE ${CMAKE_BINARY_DIR}/app)
 target_link_libraries(visibilitylogictest Qt6::Core Qt6::Gui Qt6::Test Plasma::Plasma)
 latte_add_test(visibilitylogictest)
 
