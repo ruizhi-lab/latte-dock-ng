@@ -1,3 +1,33 @@
+## [v1.4.0] - 2026-12-04
+
+### Added
+
+- Restore Panel mode alongside Dock mode. Apply either preset in the same
+  editor while retaining the view's screen, edge, and widgets.
+- Add Default Panel and Empty Panel templates, a length ruler in edit mode,
+  and draggable boundaries for the start, center, and end groups of
+  justified panels.
+
+### Changed
+
+- Panel uses Plasma's native virtual desktop previews. Previews run across
+  horizontal panels and stack in vertical panels independently of the
+  global virtual desktop grid.
+- The offline handbook describes the Panel editor and templates in every
+  supported guide language.
+- User-mode Debug installations use a separate prefix and launcher. Source
+  installation and removal protect files owned by a distribution package.
+
+### Fixed
+
+- Restore eligible panels when importing original Latte layouts and view
+  templates, including their saved justification groups.
+- Keep reserved Wayland work areas on the correct display when moving
+  panels across screens. Removing an always-visible panel releases its
+  space immediately, and Undo restores it.
+- Keep native task managers and applets within their allocated panel slots
+  and avoid restoring Pager size bindings while the view is being destroyed.
+
 ## [v1.3.7] - 2026-11-27
 
 ### Fixed
