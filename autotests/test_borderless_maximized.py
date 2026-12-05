@@ -57,6 +57,7 @@ with tempfile.TemporaryDirectory(prefix="latte-borderless-autotest-") as tempora
         "XDG_DATA_HOME": str(data),
         "XDG_RUNTIME_DIR": str(runtime),
         "QT_LOGGING_RULES": "js.debug=true;kwin_scripting=true",
+        "QT_FORCE_STDERR_LOGGING": "1",
         "QT_QPA_PLATFORM": "wayland",
     })
     kwin_log = kwin_log_path.open("w")
