@@ -898,10 +898,16 @@ void Positioner::updatePosition(QRect availableScreenRect)
         }
     }
 
+    const bool positionChanged = m_view->position() != position;
     m_view->setPosition(position);
 
     if (m_view->surface()) {
         m_view->surface()->setPosition(position);
+        if (positionChanged) {
+            // KWin applies the position on surface commit. A move without a
+            // resize may leave an idle dock with no frame to commit it.
+            m_view->update();
+        }
     }
 }
 
