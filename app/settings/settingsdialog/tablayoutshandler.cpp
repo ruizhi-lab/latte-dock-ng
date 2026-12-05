@@ -563,7 +563,12 @@ void TabLayouts::importLayout()
         qCDebug(latteSettings) << "VERSION :::: " << version;
 
         if (version == Latte::Layouts::Importer::LayoutVersion2) {
-            Latte::Data::Layout importedlayout = m_layoutsController->addLayoutForFile(file);
+            const auto importedlayout = m_layoutsController->addLayoutForFile(file);
+            if (importedlayout.isNull()) {
+                showInlineMessage(i18nc("settings:layout import failed", "Could not import layout <b>%1</b>.", QFileInfo(file).fileName().toHtmlEscaped()), KMessageWidget::Error, true);
+                return;
+            }
+
             const auto issues = Latte::Layouts::widgetCompatibilityIssues(file, Latte::Layouts::availableAppletPluginIds());
 
             if (issues.isEmpty()) {

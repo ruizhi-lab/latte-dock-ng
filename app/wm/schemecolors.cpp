@@ -16,6 +16,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QLatin1String>
+#include <QUuid>
 
 // KDE
 #include <KConfigGroup>
@@ -24,6 +25,26 @@
 
 namespace Latte {
 namespace WindowSystem {
+
+std::optional<WindowColorSchemeUpdate>
+parseWindowColorSchemeUpdate(QStringView payload)
+{
+    // The wire format is UUID-scheme. The fixed UUID boundary keeps dashes in the scheme intact.
+    const auto format = payload.startsWith(QLatin1Char('{')) ? QUuid::WithBraces : QUuid::WithoutBraces;
+    const qsizetype separator = format == QUuid::WithBraces ? 38 : 36;
+    if (payload.size() <= separator + 1 || payload[separator] != QLatin1Char('-')) {
+        return std::nullopt;
+    }
+
+    const auto suppliedId = payload.first(separator);
+    const auto uuid = QUuid::fromString(suppliedId);
+    if (uuid.isNull() || suppliedId.compare(uuid.toString(format), Qt::CaseInsensitive) != 0) {
+        return std::nullopt;
+    }
+
+    // KWin advertises the window ID in the default, braced QUuid format.
+    return WindowColorSchemeUpdate{ uuid.toByteArray(), payload.sliced(separator + 1).toString() };
+}
 
 SchemeColors::SchemeColors(QObject *parent, QString scheme, bool plasmaTheme) :
     QObject(parent),

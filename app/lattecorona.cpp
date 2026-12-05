@@ -68,7 +68,6 @@
 #include <QQuickItem>
 #include <QQmlContext>
 #include <QUrl>
-#include <QUuid>
 
 // Plasma
 #include <Plasma/Applet>
@@ -1476,24 +1475,14 @@ bool Corona::removeLauncher(QString launcherUrl, QString screenName)
 void
 Corona::windowColorScheme(QString windowIdAndScheme)
 {
-    const int separator = windowIdAndScheme.lastIndexOf(QLatin1Char('-'));
-
-    if (separator <= 0 || separator + 1 >= windowIdAndScheme.length()) {
+    const auto update = WindowSystem::parseWindowColorSchemeUpdate(windowIdAndScheme);
+    if (!update) {
         qWarning() << "Invalid windowColorScheme payload:" << windowIdAndScheme;
         return;
     }
 
-    const QString windowId = windowIdAndScheme.left(separator);
-    const QString scheme = windowIdAndScheme.mid(separator + 1);
-    const QUuid uuid = QUuid::fromString(windowId);
-
-    if (uuid.isNull()) {
-        qWarning() << "Invalid windowColorScheme window id:" << windowId;
-        return;
-    }
-
-    qCDebug(latteWm) << "Window color scheme:" << windowId << scheme;
-    m_wm->schemesTracker()->setColorSchemeForWindow(windowId.toUtf8(), scheme);
+    qCDebug(latteWm) << "Window color scheme:" << update->windowId << update->scheme;
+    m_wm->schemesTracker()->setColorSchemeForWindow(update->windowId, update->scheme);
 }
 
 void

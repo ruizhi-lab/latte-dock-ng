@@ -695,9 +695,7 @@ SourceContractTest::windowColorProviderUsesStableIdentityAndFallback()
     QFile corona(QStringLiteral(LATTE_SOURCE_DIR "/app/lattecorona.cpp"));
     QVERIFY(corona.open(QFile::ReadOnly));
     const QString coronaSource = QString::fromUtf8(corona.readAll());
-    QVERIFY(coronaSource.contains(QStringLiteral("lastIndexOf(QLatin1Char('-'))")));
-    QVERIFY(coronaSource.contains(QStringLiteral("const QUuid uuid = QUuid::fromString(windowId);")));
-    QVERIFY(coronaSource.contains(QStringLiteral("m_wm->schemesTracker()->setColorSchemeForWindow(windowId.toUtf8(), scheme);")));
+    QVERIFY(coronaSource.contains(QStringLiteral("m_wm->schemesTracker()->setColorSchemeForWindow(update->windowId, update->scheme);")));
     QVERIFY(!coronaSource.contains(QStringLiteral("setColorSchemeForWindow(activeWid")));
     QVERIFY(coronaSource.contains(QStringLiteral("isScriptLoaded")));
     QVERIFY(coronaSource.contains(QStringLiteral("lattewindowcolors")));

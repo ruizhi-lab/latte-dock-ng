@@ -10,9 +10,21 @@
 // Qt
 #include <QObject>
 #include <QColor>
+#include <QStringView>
+
+#include <optional>
 
 namespace Latte {
 namespace WindowSystem {
+
+struct WindowColorSchemeUpdate
+{
+    QByteArray windowId;
+    QString scheme;
+};
+
+std::optional<WindowColorSchemeUpdate>
+parseWindowColorSchemeUpdate(QStringView payload);
 
 class SchemeColors: public QObject
 {
