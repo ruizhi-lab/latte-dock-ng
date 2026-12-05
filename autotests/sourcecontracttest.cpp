@@ -748,14 +748,18 @@ SourceContractTest::borderlessMaximizedUsesOwnedLifecycleAndOptIn()
     QVERIFY(provider.open(QFile::ReadOnly));
     const QString providerSource = QString::fromUtf8(provider.readAll());
     QVERIFY(providerSource.contains(QStringLiteral("method: \"borderlessMaximizedEnabled\"")));
-    QVERIFY(providerSource.contains(QStringLiteral("root.missedCalls >= 3")));
+    QVERIFY(providerSource.contains(QStringLiteral("Qt.createQmlObject")));
+    QVERIFY(providerSource.contains(QStringLiteral("generation !== root.callGeneration")));
+    QVERIFY(providerSource.contains(QStringLiteral("root.cancelPolicyCall()")));
     QVERIFY(providerSource.contains(QStringLiteral("released[id] = true")));
-    QVERIFY(providerSource.contains(QStringLiteral("Component.onDestruction: disableAndRestore()")));
+    QVERIFY(providerSource.contains(QStringLiteral("Component.onDestruction: {")));
+    QVERIFY(providerSource.contains(QStringLiteral("maximizedChanged.disconnect(handlers.maximizedChanged)")));
 
     QFile corona(QStringLiteral(LATTE_SOURCE_DIR "/app/lattecorona.cpp"));
     QVERIFY(corona.open(QFile::ReadOnly));
     const QString coronaSource = QString::fromUtf8(corona.readAll());
     QVERIFY(coronaSource.contains(QStringLiteral("loadDeclarativeScript")));
+    QVERIFY(coronaSource.contains(QStringLiteral("unloadProviderMessage << scriptName")));
     QVERIFY(coronaSource.contains(QStringLiteral("m_layoutsManager->synchronizer()->borderlessMaximizedEnabled()")));
 
     QFile synchronizer(QStringLiteral(LATTE_SOURCE_DIR "/app/layouts/synchronizer.cpp"));

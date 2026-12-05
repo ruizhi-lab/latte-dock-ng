@@ -493,9 +493,11 @@ void Corona::onAboutToQuit()
 {
     m_inQuit = true;
     m_windowColorSchemeProviderTimer.stop();
-    auto unloadProviderMessage = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting"), QStringLiteral("org.kde.kwin.Scripting"), QStringLiteral("unloadScript"));
-    unloadProviderMessage << QStringLiteral("lattewindowcolors");
-    QDBusConnection::sessionBus().call(unloadProviderMessage, QDBus::NoBlock);
+    for (const auto &scriptName : {QStringLiteral("lattewindowcolors"), QStringLiteral("latteborderless")}) {
+        auto unloadProviderMessage = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting"), QStringLiteral("org.kde.kwin.Scripting"), QStringLiteral("unloadScript"));
+        unloadProviderMessage << scriptName;
+        QDBusConnection::sessionBus().call(unloadProviderMessage, QDBus::NoBlock);
+    }
 
     bool sessionEnding = (qEnvironmentVariableIntValue("LATTE_SESSION_ENDING") == 1)
                          || qApp->property("latte_session_ending").toBool();
