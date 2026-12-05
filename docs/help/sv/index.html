@@ -23,6 +23,8 @@
 <tr><td>Fönster går under</td><td>Håll dockan ovanför fönster; fönster kan placeras under den.</td></tr>
 <tr><td>Fönster kan täcka</td><td>Låt fönster täcka dockan. Dockan kommer framåt när pekaren når dess skärmkant.</td></tr>
 <tr><td>Fönster täcker alltid</td><td>Håll fönster ovanför dockan hela tiden; dockan stannar bakom dem.</td></tr>
+<tr><td>Sidorad på begäran</td><td>Sidoraden kan bara visas och döljas via ett externt miniprogram, genväg eller skript.</td></tr>
+<tr><td>Dölj sidorad automatiskt</td><td>Sidoraden kan bara visas via ett externt miniprogram, genväg eller skript, men den kan också döljas automatiskt när den inte innehåller musen</td></tr>
 <tr class="group"><td colspan="2">Fördröjning</td></tr>
 <tr><td>Fördröjning / Visa / Dölj</td><td>Ange hur länge det ska vänta innan det visas eller döljs, i millisekunder. Längre fördröjningar minskar oavsiktlig aktivering.</td></tr>
 <tr class="group"><td colspan="2">Åtgärder</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Visa endast uppgifter från startprogram<span class="advanced">Avancerat</span></td><td>Visa fönster endast för applikationer som redan finns i startprogramlistan.</td></tr>
 <tr><td>Visa endast startprogram och dölj alla uppgifter<span class="advanced">Avancerat</span></td><td>Visa startprogramikoner och dölj körande uppgifter. Detta inaktiverar även fönsterrelaterade åtgärder och filter.</td></tr>
 <tr><td>Visa endast grupperade uppgifter för samma applikation<span class="advanced">Avancerat</span></td><td>Gruppera fönster för samma applikation som standard.</td></tr>
+<tr><td>Visa bara aktiviteter från nuvarande aktivitet</td><td>Filtrerar fönster efter den aktuella aktiviteten. Om aktivitetsinformation inte är tillgänglig visas alla aktiviteter; det sparade valet återaktiveras när tjänsten kommer tillbaka.</td></tr>
 <tr class="group"><td colspan="2">Animationer</td></tr>
 <tr><td>Studsa startprogram när de utlöses<span class="advanced">Avancerat</span></td><td>Animera startprogram när de utlöses.</td></tr>
 <tr><td>Studsa uppgifter som behöver uppmärksamhet<span class="advanced">Avancerat</span></td><td>Animera uppgifter som begär uppmärksamhet.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Hjul <span class="advanced">Avancerat</span></td><td>Hjulåtgärder: Inget, Bläddra bland uppgifter eller Bläddra och minimera uppgifter.</td></tr>
 <tr><td>Modifierare + klick <span class="advanced">Avancerat</span></td><td>Håll Shift, Ctrl, Alt eller Meta och klicka vänster, mitten eller höger för att utföra en ytterligare åtgärd. Välj modifierare, knapp och åtgärd; detta är separat från huvudåtgärderna ovan.</td></tr>
 </tbody></table></div>
-<p class="note">Aktivitetsfiltret är dolt i Plasma 6 eftersom stödet för KActivities är otillförlitligt.</p></section><section id="configure-latte"><h2>Konfigurera Latte</h2><p class="note">Layoutredigeraren hanterar layouter och deras dockor. Inställningar styr beteendet för hela programmet. Tillämpa sparar väntande ändringar i aktuell flik; Återställ återställer den sparade statusen för den fliken; Återställ standardvärden förbereder standardvärden för granskning. Skärmar... hanterar lagrade skärmreferenser.</p>
+</section><section id="configure-latte"><h2>Konfigurera Latte</h2><p class="note">Layoutredigeraren hanterar layouter och deras dockor. Inställningar styr beteendet för hela programmet. Tillämpa sparar väntande ändringar i aktuell flik; Återställ återställer den sparade statusen för den fliken; Återställ standardvärden förbereder standardvärden för granskning. Skärmar... hanterar lagrade skärmreferenser.</p>
 <h3 id="layouts">Layoutredigerare</h3>
 <div class="table-wrap"><table><thead><tr><th>Alternativ i fönstret</th><th>Vad det styr</th></tr></thead><tbody>
 <tr><td>En enda layout hela tiden</td><td>Använd en layout för alla aktiviteter.</td></tr>
 <tr><td>Flera layouter baserat på aktiviteter</td><td>Tilldela olika layouter till aktiviteter; flera layouter kan förbli inlästa.</td></tr>
 <tr><td>Byt</td><td>Aktivera den valda layouten. Tillämpa väntande ändringar först; Latte byter inte layout om det finns osparade ändringar.</td></tr>
 <tr><td>Aktiviteter...</td><td>Öppna Plasmas aktivitetshanterare. Använd kolumnen Aktiviteter eller Aktiverad för att tilldela denna layout till aktiviteter.</td></tr>
-<tr><td>Ny / Duplicera / Ta bort</td><td>Skapa, kopiera eller ta bort en layout. Duplicera här kopierar hela layouten, inte en enskild docka. Aktiva och låsta layouter kan inte tas bort.</td></tr>
+<tr><td>Ny / Duplicera / Ta bort</td><td>Skapa, kopiera eller ta bort en layout. Duplicera här kopierar hela layouten, inte en enskild docka. Aktiva och låsta layouter kan inte tas bort.<br>Ny erbjuder också layouterna Plasma, Unity och Extended anpassade för Plasma 6. Valfria äldre widgets utan verifierad ersättning utelämnas.</td></tr>
 <tr><td>Aktiverad</td><td>Tilldela denna layout till en eller flera aktiviteter så att Plasma-aktiviteter kan aktivera den. Visas endast i läget med flera layouter.</td></tr>
 <tr><td>Endast läsning</td><td>Skydda layoutkonfigurationen från ändringar.</td></tr>
 <tr><td>Detaljer...</td><td>Öppna dialogrutan för layoutdetaljer för ikon, anpassade färger, popup-marginal och synlighet av kontextmeny.</td></tr>
 <tr><td>Dockor...</td><td>Öppna docklistan för denna layout: namn, skärm, kant, justering, inkluderade widgets, samt ny/duplicera/ta bort/importera/exportera.</td></tr>
-<tr><td>Importera... / Exportera...</td><td>Importera en layout från en lokal fil eller KDE Store; exportera den för säkerhetskopiering eller som en mall. Fil → Importera konfiguration / Exportera konfiguration hanterar en fullständig programbackup.</td></tr>
+<tr><td>Importera... / Exportera...</td><td>Importera en layout från en lokal fil eller KDE Store; exportera den för säkerhetskopiering eller som en mall. Fil → Importera konfiguration / Exportera konfiguration hanterar en fullständig programbackup.<br>Efter import listar Latte ID:n för saknade widgets och berörda dockor, inklusive eventuella verifierade ersättningar. Installera kompatibla paket och läs in igen för att återställa dem.</td></tr>
 <tr><td>Namn / I meny / Aktiviteter</td><td>Layoutlistan har kolumnerna Namn, I meny och Aktiviteter. Redigera Namn och Aktiviteter direkt i listan; I meny styr om layouten visas i dockans Layouts-meny.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Layoutdetaljer</h3>
@@ -191,7 +194,7 @@
 <tr><td>Parabolisk effekt / Liten / Medel / Stor</td><td>Ange den globala spridningen av hover-zoom över intilliggande objekt.</td></tr>
 <tr><td>Aktivera autostart vid start</td><td>Starta Latte när du loggar in.</td></tr>
 <tr><td>Använd 3D-stil för meddelande- och genvägsbrickor</td><td>Använd en dimensionell stil för meddelande- och genvägsbrickor.</td></tr>
-<tr><td>Håll ⌘ intryckt för att visa genvägsbrickor</td><td>Av som standard. Håll Meta-tangenten intryckt i cirka en sekund för att visa dolda dockor och genvägsbrickorna för deras uppgifter och widgets; släpp tangenten för att dölja dem igen. Med Plasmas standardinställningar öppnas dess egen startmeny också när Meta släpps; ändra den genvägen i Systeminställningar om du inte vill ha detta.</td></tr>
+<tr><td>Håll ⌘ intryckt för att visa genvägsbrickor</td><td>Av som standard. Håll Meta-tangenten intryckt i cirka en sekund för att visa dolda dockor och genvägsbrickorna för deras uppgifter och widgets; släpp tangenten för att dölja dem igen. Med Plasmas standardinställningar öppnas dess egen startmeny också när Meta släpps; ändra den genvägen i Systeminställningar om du inte vill ha detta.<br>Åtgärden Open Latte Application Launcher har ingen standardgenväg; tilldela Meta i Systeminställningar → Genvägar. Ett kort tryck öppnar Lattes programstartare; att hålla Meta nedtryckt för att visa märken öppnar den inte vid släpp.</td></tr>
 <tr><td>Påverkan av tjockleksmarginal</td><td>Välj hur mycket objektens tjockleksmarginaler påverkar layouten: 0 %, 50 % eller 100 %.</td></tr>
 <tr><td>Informera Plasma-skrivbordet om tillgängligt skrivbordsutrymme</td><td>Publicera tillgängligt skrivbordsutrymme till Plasma så att paneler och fönster kan använda det.</td></tr>
 <tr><td>Kontextmeny / Åtgärder...</td><td>Välj vilka dock-kontextmenyåtgärder som alltid visas. Åtgärder som inte är valda är endast tillgängliga i redigeringsläge.</td></tr>

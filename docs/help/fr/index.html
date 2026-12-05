@@ -23,6 +23,8 @@
 <tr><td>Les fenêtres passent en dessous</td><td>Gardez le dock au-dessus des fenêtres ; les fenêtres peuvent être placées en dessous.</td></tr>
 <tr><td>Les fenêtres peuvent recouvrir</td><td>Laissez les fenêtres recouvrir le dock. Le dock passe au premier plan lorsque le curseur atteint son bord d'écran.</td></tr>
 <tr><td>Les fenêtres recouvrent toujours</td><td>Gardez les fenêtres au-dessus du dock en permanence ; le dock reste derrière elles.</td></tr>
+<tr><td>Barre latérale à la demande</td><td>La barre latérale ne peut être affichée et être masquée que grâce à une applet externe, un raccourci ou un script.</td></tr>
+<tr><td>Masquer automatiquement la barre latérale</td><td>La barre latérale peut être affichée uniquement grâce à un module externe, raccourci ou script. Mais, il peut se masquer lui-même quand il n'y a pas de pointeur de souris.</td></tr>
 <tr class="group"><td colspan="2">Délai</td></tr>
 <tr><td>Délai / Affichage / Masquage</td><td>Définissez le délai d'attente avant l'affichage ou la dissimulation, en millisecondes. Des délais plus longs réduisent les activations accidentelles.</td></tr>
 <tr class="group"><td colspan="2">Actions</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Afficher uniquement les tâches des lanceurs <span class="advanced">Avancé</span></td><td>Afficher les fenêtres uniquement pour les applications déjà présentes dans la liste des lanceurs.</td></tr>
 <tr><td>Afficher uniquement les lanceurs et masquer toutes les tâches <span class="advanced">Avancé</span></td><td>Afficher les icônes des lanceurs et masquer les tâches en cours. Cela désactive également les actions et les filtres liés aux fenêtres.</td></tr>
 <tr><td>Afficher uniquement les tâches groupées pour la même application <span class="advanced">Avancé</span></td><td>Grouper par défaut les fenêtres de la même application.</td></tr>
+<tr><td>Afficher uniquement les tâches provenant de l'activité actuelle</td><td>Filtre les tâches selon l’activité actuelle. Si les informations d’activité sont indisponibles, toutes les tâches sont affichées ; le choix enregistré est réactivé au retour du service.</td></tr>
 <tr class="group"><td colspan="2">Animations</td></tr>
 <tr><td>Faire rebondir les lanceurs lorsqu'ils sont déclenchés <span class="advanced">Avancé</span></td><td>Animer les lanceurs lorsqu'ils sont déclenchés.</td></tr>
 <tr><td>Faire rebondir les tâches nécessitant une attention <span class="advanced">Avancé</span></td><td>Animer les tâches demandant une attention.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Molette <span class="advanced">Avancé</span></td><td>Actions de la molette : Aucune, Parcourir les tâches, ou Parcourir et réduire les tâches.</td></tr>
 <tr><td>Modificateur + clic <span class="advanced">Avancé</span></td><td>Maintenez Maj, Ctrl, Alt ou Méta et cliquez avec le bouton gauche, du milieu ou droit pour exécuter une action supplémentaire. Choisissez le modificateur, le bouton et l'action ; ceci est distinct des actions principales ci-dessus.</td></tr>
 </tbody></table></div>
-<p class="note">Le filtre d'activité actuelle est masqué dans Plasma 6 car la prise en charge de KActivities n'est pas fiable.</p></section><section id="configure-latte"><h2>Configurer Latte</h2><p class="note">L'éditeur de dispositions gère les dispositions et leurs docks. Les préférences contrôlent le comportement de l'application. Appliquer enregistre les modifications en attente dans l'onglet actuel ; Réinitialiser restaure l'état enregistré de cet onglet ; Restaurer les valeurs par défaut prépare les valeurs par défaut pour examen. Écrans... gère les références d'écrans enregistrées.</p>
+</section><section id="configure-latte"><h2>Configurer Latte</h2><p class="note">L'éditeur de dispositions gère les dispositions et leurs docks. Les préférences contrôlent le comportement de l'application. Appliquer enregistre les modifications en attente dans l'onglet actuel ; Réinitialiser restaure l'état enregistré de cet onglet ; Restaurer les valeurs par défaut prépare les valeurs par défaut pour examen. Écrans... gère les références d'écrans enregistrées.</p>
 <h3 id="layouts">Éditeur de dispositions</h3>
 <div class="table-wrap"><table><thead><tr><th>Option dans la fenêtre</th><th>Ce qu'il contrôle</th></tr></thead><tbody>
 <tr><td>Une seule disposition en permanence</td><td>Utiliser une seule disposition pour toutes les activités.</td></tr>
 <tr><td>Plusieurs dispositions basées sur les activités</td><td>Attribuer différentes dispositions aux activités ; plusieurs dispositions peuvent rester chargées.</td></tr>
 <tr><td>Basculer</td><td>Activer la disposition sélectionnée. Appliquez d'abord les modifications en attente ; Latte ne basculera pas s'il y a des modifications non enregistrées.</td></tr>
 <tr><td>Activités...</td><td>Ouvrir le gestionnaire d'activités de Plasma. Utilisez la colonne Activités ou Activé pour attribuer cette disposition aux activités.</td></tr>
-<tr><td>Nouveau / Dupliquer / Supprimer</td><td>Créer, copier ou supprimer une disposition. Dupliquer ici copie l'ensemble de la disposition, et non un dock individuel. Les dispositions actives et verrouillées ne peuvent pas être supprimées.</td></tr>
+<tr><td>Nouveau / Dupliquer / Supprimer</td><td>Créer, copier ou supprimer une disposition. Dupliquer ici copie l'ensemble de la disposition, et non un dock individuel. Les dispositions actives et verrouillées ne peuvent pas être supprimées.<br>Nouvelle propose également les dispositions Plasma, Unity et Extended adaptées à Plasma 6. Les anciens composants graphiques facultatifs sans remplacement vérifié sont omis.</td></tr>
 <tr><td>Activé</td><td>Attribuer cette disposition à une ou plusieurs activités afin que les Activités Plasma puissent l'activer. Affiché uniquement en mode plusieurs dispositions.</td></tr>
 <tr><td>Lecture seule</td><td>Protéger la configuration de la disposition contre les modifications.</td></tr>
 <tr><td>Détails...</td><td>Ouvrir la boîte de dialogue des détails de la disposition pour les icônes, les couleurs personnalisées, la marge des fenêtres contextuelles et la visibilité du menu contextuel.</td></tr>
 <tr><td>Docks...</td><td>Ouvrir la liste des docks pour cette disposition : nom, écran, bord, alignement, widgets inclus, et nouveau/dupliquer/supprimer/importer/exporter.</td></tr>
-<tr><td>Importer... / Exporter...</td><td>Importer une disposition à partir d'un fichier local ou du KDE Store ; l'exporter pour une sauvegarde ou comme modèle. Fichier → Importer la configuration / Exporter la configuration gère une sauvegarde complète de l'application.</td></tr>
+<tr><td>Importer... / Exporter...</td><td>Importer une disposition à partir d'un fichier local ou du KDE Store ; l'exporter pour une sauvegarde ou comme modèle. Fichier → Importer la configuration / Exporter la configuration gère une sauvegarde complète de l'application.<br>Après l’importation, Latte répertorie les identifiants des composants graphiques manquants et les docks concernés, avec tout remplacement vérifié. Installez les paquets compatibles et rechargez pour les restaurer.</td></tr>
 <tr><td>Nom / Dans le menu / Activités</td><td>La liste des dispositions comporte les colonnes Nom, Dans le menu et Activités. Modifiez directement le Nom et les Activités dans la liste ; Dans le menu contrôle si la disposition apparaît dans le menu Dispositions du dock.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Détails de la disposition</h3>
@@ -191,7 +194,7 @@
 <tr><td>Effet parabolique / Petit / Moyen / Grand</td><td>Définir la propagation globale du zoom au survol sur les éléments voisins.</td></tr>
 <tr><td>Activer le démarrage automatique au démarrage</td><td>Démarrer Latte lors de la connexion.</td></tr>
 <tr><td>Utiliser le style 3D pour les badges de notification et de raccourci</td><td>Utiliser un style dimensionnel pour les badges de notification et de raccourci.</td></tr>
-<tr><td>Maintenir ⌘ enfoncé pour afficher les badges de raccourci</td><td>Désactivé par défaut. Maintenez la touche Meta enfoncée pendant environ une seconde pour afficher les docks masqués et les badges de raccourci de leurs tâches et widgets ; relâchez la touche pour les masquer à nouveau. Avec les paramètres par défaut de Plasma, son propre lanceur s'ouvre également lorsque Meta est relâchée ; modifiez ce raccourci dans les Paramètres système si vous ne souhaitez pas ce comportement.</td></tr>
+<tr><td>Maintenir ⌘ enfoncé pour afficher les badges de raccourci</td><td>Désactivé par défaut. Maintenez la touche Meta enfoncée pendant environ une seconde pour afficher les docks masqués et les badges de raccourci de leurs tâches et widgets ; relâchez la touche pour les masquer à nouveau. Avec les paramètres par défaut de Plasma, son propre lanceur s'ouvre également lorsque Meta est relâchée ; modifiez ce raccourci dans les Paramètres système si vous ne souhaitez pas ce comportement.<br>L’action Open Latte Application Launcher n’a aucun raccourci par défaut ; vous pouvez lui attribuer Meta dans Préférences du système → Raccourcis. Une pression brève ouvre le lanceur de Latte ; maintenir Meta pour afficher les badges ne l’ouvre pas au relâchement.</td></tr>
 <tr><td>Influence de la marge d'épaisseur</td><td>Choisissez dans quelle mesure les marges d'épaisseur des éléments affectent la mise en page : 0 %, 50 % ou 100 %.</td></tr>
 <tr><td>Informer le bureau Plasma de l'espace disponible</td><td>Publier l'espace disponible sur le bureau pour Plasma afin que les panneaux et les fenêtres puissent l'utiliser.</td></tr>
 <tr><td>Menu contextuel / Actions...</td><td>Choisissez quelles actions du menu contextuel du dock sont toujours affichées. Les actions non sélectionnées ne sont disponibles qu'en mode édition.</td></tr>

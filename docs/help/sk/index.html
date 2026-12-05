@@ -23,6 +23,8 @@
 <tr><td>Okná idú pod dok</td><td>Udržujte dok nad oknami; okná môžu byť umiestnené pod ním.</td></tr>
 <tr><td>Okná môžu zakrývať dok</td><td>Umožniť oknám zakrývať dok. Dok sa dostane do popredia, keď kurzor dosiahne okraj obrazovky.</td></tr>
 <tr><td>Okná vždy zakrývajú dok</td><td>Udržujte okná nad dokom za všetkých okolností; dok zostáva za nimi.</td></tr>
+<tr><td>Bočný panel na požiadanie</td><td>Bočný panel je možné zobraziť a skryť iba cez externý aplet, skratku alebo skript</td></tr>
+<tr><td>Automaticky skrývať</td><td>Bočný panel je možné zobraziť iba cez externý aplet, skratku alebo skript, ale môže sa aj automaticky skryť, keď neobsahuje myš</td></tr>
 <tr class="group"><td colspan="2">Oneskorenie</td></tr>
 <tr><td>Oneskorenie / Zobraziť / Skryť</td><td>Nastavte, ako dlho čakať pred zobrazením alebo skrytím, v milisekundách. Dlhšie oneskorenia znižujú náhodnú aktiváciu.</td></tr>
 <tr class="group"><td colspan="2">Akcie</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Zobraziť iba úlohy zo spúšťačov<span class="advanced">Rozšírené</span></td><td>Zobraziť okná iba pre aplikácie, ktoré sú už v zozname spúšťačov.</td></tr>
 <tr><td>Zobraziť iba spúšťače a skryť všetky úlohy<span class="advanced">Rozšírené</span></td><td>Zobraziť ikony spúšťačov a skryť bežiace úlohy. Tým sa tiež zakážu akcie a filtre súvisiace s oknami.</td></tr>
 <tr><td>Zobraziť iba zoskupené úlohy pre rovnakú aplikáciu<span class="advanced">Rozšírené</span></td><td>Predvolene zoskupiť okná rovnakej aplikácie.</td></tr>
+<tr><td>Zobraziť iba úlohy z aktuálnej aktivity</td><td>Filtruje úlohy podľa aktuálnej aktivity. Ak informácie o aktivite nie sú dostupné, zobrazia sa všetky úlohy; uložená voľba sa obnoví po návrate služby.</td></tr>
 <tr class="group"><td colspan="2">Animácie</td></tr>
 <tr><td>Odskakovanie spúšťačov pri spustení<span class="advanced">Rozšírené</span></td><td>Animovať spúšťače pri ich spustení.</td></tr>
 <tr><td>Odskakovanie úloh, ktoré vyžadujú pozornosť<span class="advanced">Rozšírené</span></td><td>Animovať úlohy, ktoré požadujú pozornosť.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Koliesko <span class="advanced">Rozšírené</span></td><td>Akcie kolieska: Žiadne, Prepnúť medzi úlohami alebo Prepnúť a minimalizovať úlohy.</td></tr>
 <tr><td>Modifikátor + klik <span class="advanced">Rozšírené</span></td><td>Podržaním Shift, Ctrl, Alt alebo Meta a kliknutím ľavým, stredným alebo pravým tlačidlom spustíte ďalšiu akciu. Vyberte modifikátor, tlačidlo a akciu; táto možnosť je oddelená od hlavných akcií uvedených vyššie.</td></tr>
 </tbody></table></div>
-<p class="note">Filter aktuálnej aktivity je v Plasma 6 skrytý, pretože podpora KActivities je nespoľahlivá.</p></section><section id="configure-latte"><h2>Konfigurovať Latte</h2><p class="note">Editor rozložení spravuje rozloženia a ich doky. Predvoľby ovládajú správanie aplikácie. Použiť uloží čakajúce zmeny na aktuálnej karte; Obnoviť obnoví uložený stav tejto karty; Obnoviť predvolené pripraví predvolené hodnoty na kontrolu. Obrazy... spravuje uložené odkazy na obrazovky.</p>
+</section><section id="configure-latte"><h2>Konfigurovať Latte</h2><p class="note">Editor rozložení spravuje rozloženia a ich doky. Predvoľby ovládajú správanie aplikácie. Použiť uloží čakajúce zmeny na aktuálnej karte; Obnoviť obnoví uložený stav tejto karty; Obnoviť predvolené pripraví predvolené hodnoty na kontrolu. Obrazy... spravuje uložené odkazy na obrazovky.</p>
 <h3 id="layouts">Editor rozložení</h3>
 <div class="table-wrap"><table><thead><tr><th>Možnosť v okne</th><th>Čo ovláda</th></tr></thead><tbody>
 <tr><td>Jedno rozloženie vždy</td><td>Použiť jedno rozloženie pre všetky aktivity.</td></tr>
 <tr><td>Viacero rozložení podľa aktivít</td><td>Priradiť rôzne rozloženia aktivitám; viacero rozložení môže zostať načítaných.</td></tr>
 <tr><td>Prepnúť</td><td>Aktivovať vybrané rozloženie. Najprv použite čakajúce zmeny; Latte neprepne rozloženie s neuloženými zmenami.</td></tr>
 <tr><td>Aktivity...</td><td>Otvoriť Správcu aktivít Plasma. Použite stĺpec Aktivity alebo Povolené na priradenie tohto rozloženia aktivitám.</td></tr>
-<tr><td>Nové / Duplikovať / Odstrániť</td><td>Vytvoriť, skopírovať alebo odstrániť rozloženie. Duplikovanie tu kopíruje celé rozloženie, nie jednotlivý dok. Aktívne a zamknuté rozloženia nemožno odstrániť.</td></tr>
+<tr><td>Nové / Duplikovať / Odstrániť</td><td>Vytvoriť, skopírovať alebo odstrániť rozloženie. Duplikovanie tu kopíruje celé rozloženie, nie jednotlivý dok. Aktívne a zamknuté rozloženia nemožno odstrániť.<br>Nové tiež ponúka rozloženia Plasma, Unity a Extended prispôsobené pre Plasma 6. Voliteľné staré widgety bez overenej náhrady sa vynechajú.</td></tr>
 <tr><td>Povolené</td><td>Priradiť toto rozloženie jednej alebo viacerým aktivitám, aby ho Aktivity Plasma mohli aktivovať. Zobrazuje sa iba v režime viacerých rozložení.</td></tr>
 <tr><td>Len na čítanie</td><td>Chrániť konfiguráciu rozloženia pred zmenami.</td></tr>
 <tr><td>Podrobnosti...</td><td>Otvoriť dialógové okno podrobností rozloženia pre ikony, vlastné farby, okraje vyskakovacích okien a viditeľnosť kontextovej ponuky.</td></tr>
 <tr><td>Doky...</td><td>Otvoriť zoznam dokov pre toto rozloženie: názov, obrazovka, okraj, zarovnanie, zahrnuté widgety a nové/kopírovať/odstrániť/importovať/exportovať.</td></tr>
-<tr><td>Importovať... / Exportovať...</td><td>Importovať rozloženie z lokálneho súboru alebo z KDE Store; exportovať ho pre zálohu alebo ako šablónu. Súbor → Importovať konfiguráciu / Exportovať konfiguráciu spracováva úplnú zálohu aplikácie.</td></tr>
+<tr><td>Importovať... / Exportovať...</td><td>Importovať rozloženie z lokálneho súboru alebo z KDE Store; exportovať ho pre zálohu alebo ako šablónu. Súbor → Importovať konfiguráciu / Exportovať konfiguráciu spracováva úplnú zálohu aplikácie.<br>Po importe Latte zobrazí ID chýbajúcich widgetov a dotknuté doky vrátane prípadných overených náhrad. Nainštalujte kompatibilné balíky a znovu načítajte, aby ste ich obnovili.</td></tr>
 <tr><td>Názov / V ponuke / Aktivity</td><td>Zoznam rozložení má stĺpce Názov, V ponuke a Aktivity. Názov a Aktivity upravujte priamo v zozname; V ponuke určuje, či sa rozloženie zobrazí v ponuke Rozloženia doku.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Podrobnosti rozloženia</h3>
@@ -191,7 +194,7 @@
 <tr><td>Parabolický efekt / Malý / Stredný / Veľký</td><td>Nastaví globálne rozšírenie priblíženia pri prejdení myšou na susedné položky.</td></tr>
 <tr><td>Povoliť automatické spustenie pri štarte</td><td>Spustiť Latte pri prihlásení.</td></tr>
 <tr><td>Použiť 3D štýl pre odznaky oznámení a skratiek</td><td>Použiť priestorový štýl pre odznaky oznámení a skratiek.</td></tr>
-<tr><td>Podržaním klávesu ⌘ zobrazíte odznaky skratiek</td><td>Predvolene vypnuté. Podržaním klávesu Meta na približne sekundu zobrazíte skryté doky a odznaky skratiek ich úloh a widgetov; uvoľnením klávesu ich znova skryjete. Pri predvolenom nastavení Plasma sa po uvoľnení klávesu Meta otvorí aj vlastný spúšťač; ak to nechcete, zmeňte túto skratku v Nastaveniach systému.</td></tr>
+<tr><td>Podržaním klávesu ⌘ zobrazíte odznaky skratiek</td><td>Predvolene vypnuté. Podržaním klávesu Meta na približne sekundu zobrazíte skryté doky a odznaky skratiek ich úloh a widgetov; uvoľnením klávesu ich znova skryjete. Pri predvolenom nastavení Plasma sa po uvoľnení klávesu Meta otvorí aj vlastný spúšťač; ak to nechcete, zmeňte túto skratku v Nastaveniach systému.<br>Akcia Open Latte Application Launcher nemá predvolene priradenú skratku; v Nastaveniach systému → Skratky jej môžete priradiť Meta. Krátke stlačenie otvorí spúšťač Latte; podržanie Meta na zobrazenie odznakov ho pri uvoľnení neotvorí.</td></tr>
 <tr><td>Vplyv okrajov hrúbky</td><td>Vyberte, ako veľmi okraje hrúbky položiek ovplyvňujú rozloženie: 0 %, 50 % alebo 100 %.</td></tr>
 <tr><td>Informovať Plasma desktop o dostupnom priestore na ploche</td><td>Zverejniť dostupný priestor na ploche pre Plasma, aby ho mohli využívať panely a okná.</td></tr>
 <tr><td>Kontextová ponuka / Akcie...</td><td>Vyberte, ktoré akcie kontextovej ponuky doku sa majú zobrazovať vždy. Akcie, ktoré nie sú vybrané, sú dostupné iba v režime úprav.</td></tr>

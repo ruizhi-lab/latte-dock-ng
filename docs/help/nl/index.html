@@ -23,6 +23,8 @@
 <tr><td>Vensters gaan eronder</td><td>Houd het dock boven vensters; vensters kunnen eronder worden geplaatst.</td></tr>
 <tr><td>Vensters kunnen bedekken</td><td>Laat vensters het dock bedekken. Het dock komt naar voren wanneer de cursor de schermrand bereikt.</td></tr>
 <tr><td>Vensters bedekken altijd</td><td>Houd vensters altijd boven het dock; het dock blijft erachter.</td></tr>
+<tr><td>Zijbalk op afroep</td><td>Zijbalk kan alleen getoond en verborgen worden via een externe applet, sneltoets of script</td></tr>
+<tr><td>Zijbalk automatisch verbergen</td><td>Zijbalk kan alleen getoond via een externe applet, sneltoets of script maar het kan ook zichzelf automatisch verbergen wanneer het geen muis bevat</td></tr>
 <tr class="group"><td colspan="2">Vertraging</td></tr>
 <tr><td>Vertraging / Tonen / Verbergen</td><td>Stel in hoe lang er gewacht wordt voordat iets wordt weergegeven of verborgen, in milliseconden. Langere vertragingen verminderen onbedoelde activering.</td></tr>
 <tr class="group"><td colspan="2">Acties</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Toon alleen taken van launchers <span class="advanced">Geavanceerd</span></td><td>Toon alleen vensters voor applicaties die al in de launcherlijst staan.</td></tr>
 <tr><td>Toon alleen launchers en verberg alle taken <span class="advanced">Geavanceerd</span></td><td>Toon launcher-pictogrammen en verberg lopende taken. Dit schakelt ook venstergerelateerde acties en filters uit.</td></tr>
 <tr><td>Toon alleen gegroepeerde taken voor dezelfde applicatie <span class="advanced">Geavanceerd</span></td><td>Groepeer standaard vensters van dezelfde applicatie.</td></tr>
+<tr><td>Alleen taken van de huidige activiteit tonen</td><td>Filtert taken op de huidige activiteit. Als activiteitsinformatie niet beschikbaar is, worden alle taken getoond; de opgeslagen keuze wordt hervat zodra de service terugkeert.</td></tr>
 <tr class="group"><td colspan="2">Animaties</td></tr>
 <tr><td>Laat launchers stuiteren wanneer ze worden geactiveerd <span class="advanced">Geavanceerd</span></td><td>Animeer launchers wanneer ze worden geactiveerd.</td></tr>
 <tr><td>Laat taken die aandacht nodig hebben stuiteren <span class="advanced">Geavanceerd</span></td><td>Animeer taken die aandacht vragen.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Scrollwiel <span class="advanced">Geavanceerd</span></td><td>Acties met het scrollwiel: Geen, Door taken bladeren, of Door taken bladeren en minimaliseren.</td></tr>
 <tr><td>Modifier + klik <span class="advanced">Geavanceerd</span></td><td>Houd Shift, Ctrl, Alt of Meta ingedrukt en klik links, midden of rechts om een extra actie uit te voeren. Kies de modifier, knop en actie; dit is gescheiden van de bovenstaande hoofdacties.</td></tr>
 </tbody></table></div>
-<p class="note">Het filter voor de huidige activiteit is verborgen in Plasma 6 omdat de ondersteuning voor KActivities onbetrouwbaar is.</p></section><section id="configure-latte"><h2>Latte configureren</h2><p class="note">De Layouts Editor beheert lay-outs en hun docks. Voorkeuren regelt het gedrag van de hele applicatie. Toepassen slaat openstaande wijzigingen op in het huidige tabblad; Herstellen herstelt de opgeslagen staat van dat tabblad; Standaardwaarden herstellen bereidt standaardwaarden voor ter beoordeling. Schermen... beheert opgeslagen schermverwijzingen.</p>
+</section><section id="configure-latte"><h2>Latte configureren</h2><p class="note">De Layouts Editor beheert lay-outs en hun docks. Voorkeuren regelt het gedrag van de hele applicatie. Toepassen slaat openstaande wijzigingen op in het huidige tabblad; Herstellen herstelt de opgeslagen staat van dat tabblad; Standaardwaarden herstellen bereidt standaardwaarden voor ter beoordeling. Schermen... beheert opgeslagen schermverwijzingen.</p>
 <h3 id="layouts">Layouts Editor</h3>
 <div class="table-wrap"><table><thead><tr><th>Optie in het venster</th><th>Wat het regelt</th></tr></thead><tbody>
 <tr><td>Eén lay-out op elk moment</td><td>Gebruik één lay-out voor alle activiteiten.</td></tr>
 <tr><td>Meerdere lay-outs op basis van activiteiten</td><td>Wijs verschillende lay-outs toe aan activiteiten; meerdere lay-outs kunnen geladen blijven.</td></tr>
 <tr><td>Wisselen</td><td>Activeer de geselecteerde lay-out. Pas openstaande wijzigingen eerst toe; Latte schakelt niet over bij niet-opgeslagen wijzigingen.</td></tr>
 <tr><td>Activiteiten...</td><td>Open de Activiteitenbeheerder van Plasma. Gebruik de kolom Activiteiten of Ingeschakeld om deze lay-out toe te wijzen aan activiteiten.</td></tr>
-<tr><td>Nieuw / Dupliceren / Verwijderen</td><td>Maak, kopieer of verwijder een lay-out. Dupliceren hier kopieert de hele lay-out, niet een individueel dock. Actieve en vergrendelde lay-outs kunnen niet worden verwijderd.</td></tr>
+<tr><td>Nieuw / Dupliceren / Verwijderen</td><td>Maak, kopieer of verwijder een lay-out. Dupliceren hier kopieert de hele lay-out, niet een individueel dock. Actieve en vergrendelde lay-outs kunnen niet worden verwijderd.<br>Nieuw biedt ook de voor Plasma 6 aangepaste indelingen Plasma, Unity en Extended. Optionele oude widgets zonder geverifieerde vervanging worden weggelaten.</td></tr>
 <tr><td>Ingeschakeld</td><td>Wijs deze lay-out toe aan een of meer activiteiten zodat Plasma Activities deze kan activeren. Alleen zichtbaar in modus met meerdere lay-outs.</td></tr>
 <tr><td>Alleen lezen</td><td>Bescherm de lay-outconfiguratie tegen wijzigingen.</td></tr>
 <tr><td>Details...</td><td>Open het dialoogvenster voor lay-outdetails voor pictogram, aangepaste kleuren, pop-upmarge en zichtbaarheid van het contextmenu.</td></tr>
 <tr><td>Docks...</td><td>Open de docklijst voor deze lay-out: naam, scherm, rand, uitlijning, opgenomen widgets, en nieuw/dupliceren/verwijderen/importeren/exporteren.</td></tr>
-<tr><td>Importeren... / Exporteren...</td><td>Importeer een lay-out uit een lokaal bestand of de KDE Store; exporteer deze voor back-up of als sjabloon. Bestand → Configuratie importeren / Configuratie exporteren verzorgt een volledige applicatieback-up.</td></tr>
+<tr><td>Importeren... / Exporteren...</td><td>Importeer een lay-out uit een lokaal bestand of de KDE Store; exporteer deze voor back-up of als sjabloon. Bestand → Configuratie importeren / Configuratie exporteren verzorgt een volledige applicatieback-up.<br>Na het importeren toont Latte de ID's van ontbrekende widgets en de betrokken docks, met eventuele geverifieerde vervangingen. Installeer compatibele pakketten en laad opnieuw om ze te herstellen.</td></tr>
 <tr><td>Naam / In menu / Activiteiten</td><td>De lay-outlijst heeft kolommen Naam, In menu en Activiteiten. Bewerk Naam en Activiteiten direct in de lijst; In menu bepaalt of de lay-out verschijnt in het Lay-outmenu van de dock.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Lay-outdetails</h3>
@@ -191,7 +194,7 @@
 <tr><td>Parabolisch effect / Klein / Middelgroot / Groot</td><td>Stel de globale spreiding van hover-zoom over aangrenzende items in.</td></tr>
 <tr><td>Schakel automatisch starten in bij het opstarten</td><td>Start Latte wanneer u zich aanmeldt.</td></tr>
 <tr><td>Gebruik 3D-stijl voor meldings- en snelkoppelingsbadges</td><td>Gebruik een dimensionale stijl voor meldings- en snelkoppelingsbadges.</td></tr>
-<tr><td>Houd ⌘ ingedrukt om snelkoppelingsbadges weer te geven</td><td>Standaard uitgeschakeld. Houd de Meta-toets ongeveer een seconde ingedrukt om verborgen docks en de snelkoppelingsbadges van hun taken en widgets weer te geven; laat de toets los om ze weer te verbergen. Met de standaardinstellingen van Plasma opent de eigen launcher ook wanneer Meta wordt losgelaten; wijzig die snelkoppeling in Systeeminstellingen als u dit niet wilt.</td></tr>
+<tr><td>Houd ⌘ ingedrukt om snelkoppelingsbadges weer te geven</td><td>Standaard uitgeschakeld. Houd de Meta-toets ongeveer een seconde ingedrukt om verborgen docks en de snelkoppelingsbadges van hun taken en widgets weer te geven; laat de toets los om ze weer te verbergen. Met de standaardinstellingen van Plasma opent de eigen launcher ook wanneer Meta wordt losgelaten; wijzig die snelkoppeling in Systeeminstellingen als u dit niet wilt.<br>De actie Open Latte Application Launcher heeft standaard geen sneltoets; wijs Meta toe in Systeeminstellingen → Sneltoetsen. Een korte druk opent de Latte-starter; Meta ingedrukt houden om badges te tonen opent deze niet bij loslaten.</td></tr>
 <tr><td>Invloed van diktemarges</td><td>Kies hoeveel de diktemarges van items de lay-out beïnvloeden: 0%, 50% of 100%.</td></tr>
 <tr><td>Informeer Plasma-desktop over beschikbare desktopruimte</td><td>Publiceer beschikbare desktopruimte naar Plasma zodat panelen en vensters deze kunnen gebruiken.</td></tr>
 <tr><td>Contextmenu / Acties...</td><td>Kies welke acties in het contextmenu van het dock altijd worden weergegeven. Acties die niet zijn opgenomen, zijn alleen beschikbaar in de bewerkingsmodus.</td></tr>

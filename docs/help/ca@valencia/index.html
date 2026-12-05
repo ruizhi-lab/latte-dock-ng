@@ -23,6 +23,8 @@
 <tr><td>Les finestres van per sota</td><td>Mantén el panell per sobre de les finestres; les finestres es poden col·locar per sota d'ell.</td></tr>
 <tr><td>Les finestres poden cobrir</td><td>Deixa que les finestres cobrin el panell. El panell passa al davant quan el punter arriba a la vora de la pantalla.</td></tr>
 <tr><td>Les finestres sempre cobren</td><td>Mantén les finestres per sobre del panell en tot moment; el panell es queda darrere d'elles.</td></tr>
+<tr><td>Barra lateral sota demanda</td><td>La barra lateral es pot mostrar i ocultar només a través d'una miniaplicació externa, drecera o script</td></tr>
+<tr><td>Oculta automàticament la barra lateral</td><td>La barra lateral només es pot mostrar a través d'una miniaplicació externa, drecera o script, però també es pot ocultar automàticament quan no conté el ratolí</td></tr>
 <tr class="group"><td colspan="2">Retard</td></tr>
 <tr><td>Retard / Mostra / Amaga</td><td>Estableix el temps d'espera abans de mostrar o ocultar, en mil·lisegons. Els retards més llargs redueixen l'activació accidental.</td></tr>
 <tr class="group"><td colspan="2">Accions</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Mostra només les tasques dels llançadors<span class="advanced">Avançat</span></td><td>Mostra finestres només per a aplicacions que ja estan a la llista de llançadors.</td></tr>
 <tr><td>Mostra només els llançadors i amaga totes les tasques<span class="advanced">Avançat</span></td><td>Mostra les icones dels llançadors i amaga les tasques en execució. Això també desactiva les accions i els filtres relacionats amb les finestres.</td></tr>
 <tr><td>Mostra només les tasques agrupades per a la mateixa aplicació<span class="advanced">Avançat</span></td><td>Agrupa les finestres de la mateixa aplicació per defecte.</td></tr>
+<tr><td>Mostra només les tasques de l'activitat actual</td><td>Filtra les tasques per l'activitat actual. Si la informació d'activitat no està disponible, es mostren totes les tasques; l'opció desada es reprèn quan torna el servei.</td></tr>
 <tr class="group"><td colspan="2">Animacions</td></tr>
 <tr><td>Fes rebotar els llançadors quan es desencadenen<span class="advanced">Avançat</span></td><td>Anima els llançadors quan es desencadenen.</td></tr>
 <tr><td>Fes rebotar les tasques que necessiten atenció<span class="advanced">Avançat</span></td><td>Anima les tasques que sol·liciten atenció.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Roda del ratolí <span class="advanced">Avançat</span></td><td>Accions de la roda: Cap, Cicle per les tasques o Cicle i minimitza les tasques.</td></tr>
 <tr><td>Modificador + clic <span class="advanced">Avançat</span></td><td>Manteniu premut Shift, Ctrl, Alt o Meta i feu clic esquerre, central o dret per executar una acció addicional. Trieu el modificador, el botó i l'acció; això és independent de les accions principals anteriors.</td></tr>
 </tbody></table></div>
-<p class="note">El filtre d'activitat actual està ocult a Plasma 6 perquè el suport de KActivities no és fiable.</p></section><section id="configure-latte"><h2>Configura Latte</h2><p class="note">L'Editor de dissenys gestiona els dissenys i els seus panells. Les Preferències controlen el comportament de tota l'aplicació. Aplicar desa els canvis pendents a la pestanya actual; Restablir recupera l'estat desat d'aquesta pestanya; Restaurar els valors per defecte prepara els valors per defecte per a la seva revisió. Pantalles... gestiona les referències de pantalla emmagatzemades.</p>
+</section><section id="configure-latte"><h2>Configura Latte</h2><p class="note">L'Editor de dissenys gestiona els dissenys i els seus panells. Les Preferències controlen el comportament de tota l'aplicació. Aplicar desa els canvis pendents a la pestanya actual; Restablir recupera l'estat desat d'aquesta pestanya; Restaurar els valors per defecte prepara els valors per defecte per a la seva revisió. Pantalles... gestiona les referències de pantalla emmagatzemades.</p>
 <h3 id="layouts">Editor de dissenys</h3>
 <div class="table-wrap"><table><thead><tr><th>Opció a la finestra</th><th>Què controla</th></tr></thead><tbody>
 <tr><td>Un sol disseny en tot moment</td><td>Utilitza un sol disseny per a totes les activitats.</td></tr>
 <tr><td>Diversos dissenys basats en activitats</td><td>Assigna diferents dissenys a les activitats; diversos dissenys poden romandre carregats.</td></tr>
 <tr><td>Canvia</td><td>Activa el disseny seleccionat. Apliqueu primer els canvis pendents; Latte no canviarà si hi ha canvis no desats.</td></tr>
 <tr><td>Activitats...</td><td>Obre el gestor d'Activitats de Plasma. Utilitzeu la columna Activitats o Activat per assignar aquest disseny a les activitats.</td></tr>
-<tr><td>Nou / Duplica / Elimina</td><td>Crea, copia o elimina un disseny. Duplicar aquí copia tot el disseny, no un panell individual. Els dissenys actius i bloquejats no es poden eliminar.</td></tr>
+<tr><td>Nou / Duplica / Elimina</td><td>Crea, copia o elimina un disseny. Duplicar aquí copia tot el disseny, no un panell individual. Els dissenys actius i bloquejats no es poden eliminar.<br>Nova també ofereix les disposicions Plasma, Unity i Extended adaptades a Plasma 6. S'ometen els ginys antics opcionals sense un substitut verificat.</td></tr>
 <tr><td>Activat</td><td>Assigna aquest disseny a una o més activitats perquè les Activitats de Plasma el puguin activar. Només es mostra en el mode de diversos dissenys.</td></tr>
 <tr><td>Només lectura</td><td>Protegeix la configuració del disseny de canvis.</td></tr>
 <tr><td>Detalls...</td><td>Obre el diàleg de detalls del disseny per a icona, colors personalitzats, marge de la finestra emergent i visibilitat del menú contextual.</td></tr>
 <tr><td>Docks...</td><td>Obre la llista de docks per a aquest disseny: nom, pantalla, vora, alineació, ginys inclosos, i nou/duplicar/eliminar/importar/exportar.</td></tr>
-<tr><td>Importar... / Exportar...</td><td>Importa un disseny des d'un fitxer local o de la KDE Store; exporta'l per a còpia de seguretat o com a plantilla. Fitxer → Importar Configuració / Exportar Configuració gestiona una còpia de seguretat completa de l'aplicació.</td></tr>
+<tr><td>Importar... / Exportar...</td><td>Importa un disseny des d'un fitxer local o de la KDE Store; exporta'l per a còpia de seguretat o com a plantilla. Fitxer → Importar Configuració / Exportar Configuració gestiona una còpia de seguretat completa de l'aplicació.<br>Després d'importar, Latte mostra els identificadors dels ginys que falten i els panells afectats, amb qualsevol substitut verificat. Instal·leu paquets compatibles i torneu a carregar per restaurar-los.</td></tr>
 <tr><td>Nom / Al Menú / Activitats</td><td>La llista de dissenys té les columnes Nom, Al Menú i Activitats. Edita Nom i Activitats directament a la llista; Al Menú controla si el disseny apareix al menú de Dissenys del dock.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Detalls del Dissenys</h3>
@@ -191,7 +194,7 @@
 <tr><td>Efecte Parabòlic / Petit / Mitjà / Gran</td><td>Estableix la dispersió global del zoom en passar el ratolí sobre els elements veïns.</td></tr>
 <tr><td>Activa l'inici automàtic durant l'arrencada</td><td>Inicia Latte quan inicies sessió.</td></tr>
 <tr><td>Utilitza l'estil 3D per a les insígnies de notificació i dreceres</td><td>Utilitza un estil dimensional per a les insígnies de notificació i dreceres.</td></tr>
-<tr><td>Mantén premut ⌘ per mostrar les insígnies de dreceres</td><td>Desactivat per defecte. Mantén premuda la tecla Meta durant aproximadament un segon per mostrar els docks ocults i les insígnies de dreceres de les seves tasques i ginys; deixa anar la tecla per ocultar-los de nou. Amb la configuració predeterminada de Plasma, el seu propi llançador també s'obre quan es deixa anar Meta; canvia aquesta drecera a Configuració del sistema si no vols això.</td></tr>
+<tr><td>Mantén premut ⌘ per mostrar les insígnies de dreceres</td><td>Desactivat per defecte. Mantén premuda la tecla Meta durant aproximadament un segon per mostrar els docks ocults i les insígnies de dreceres de les seves tasques i ginys; deixa anar la tecla per ocultar-los de nou. Amb la configuració predeterminada de Plasma, el seu propi llançador també s'obre quan es deixa anar Meta; canvia aquesta drecera a Configuració del sistema si no vols això.<br>L'acció Open Latte Application Launcher no té cap drecera assignada per defecte; podeu assignar-hi Meta a Preferències del sistema → Dreceres. Una premuda breu obre el llançador de Latte; mantenir Meta per mostrar les insígnies no l'obre en deixar anar.</td></tr>
 <tr><td>Influència del marge de gruix</td><td>Tria com afecten els marges de gruix dels elements al disseny: 0%, 50% o 100%.</td></tr>
 <tr><td>Informa l'escriptori de Plasma sobre l'espai d'escriptori disponible</td><td>Publica l'espai d'escriptori disponible a Plasma perquè els panells i les finestres el puguin utilitzar.</td></tr>
 <tr><td>Menú contextual / Accions...</td><td>Tria quines accions del menú contextual del dock es mostren sempre. Les accions excloses només estan disponibles en mode d'edició.</td></tr>

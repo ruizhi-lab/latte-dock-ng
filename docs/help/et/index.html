@@ -23,6 +23,8 @@
 <tr><td>Aken jääb alla</td><td>Hoidke dokki akende kohal; aknaid saab paigutada selle alla.</td></tr>
 <tr><td>Aken võib katte</td><td>Laske akendel dokki katta. Dokk tuleb ette, kui kursor jõuab ekraani servani.</td></tr>
 <tr><td>Aken on alati peal</td><td>Hoidke aknad dokist alati kõrgemal; dokk jääb nende taha.</td></tr>
+<tr><td>Külgriba nõudmisel</td><td>Külgriba võib lasta näidata ainult siis, kui kasutaja seda otseselt nõuab, näiteks välise apleti, kiirklahvi või skriptiga</td></tr>
+<tr><td>Automaatne peitmine</td><td>Külgriba saab kuvada ainult välise vidina, kiirklahvi või skripti abil, kuid see võib ka automaatselt peituda, kui kursor sellelt lahkub.</td></tr>
 <tr class="group"><td colspan="2">Viivitus</td></tr>
 <tr><td>Viivitus / Näita / Peida</td><td>Määrake, kui kaua oodata enne kuvamist või peitmist, millisekundites. Pikemad viivitused vähendavad juhuslikku aktiveerimist.</td></tr>
 <tr class="group"><td colspan="2">Toimingud</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Kuva ainult käivitajate ülesanded<span class="advanced">Täpsemad</span></td><td>Kuva aknad ainult rakendustele, mis on juba käivitajate loendis.</td></tr>
 <tr><td>Kuva ainult käivitajad ja peida kõik ülesanded<span class="advanced">Täpsemad</span></td><td>Kuva käivitajate ikoonid ja peida jooksvad ülesanded. See keelab ka aknaga seotud toimingud ja filtrid.</td></tr>
 <tr><td>Kuva ainult rühmitatud ülesanded sama rakenduse jaoks<span class="advanced">Täpsemad</span></td><td>Rühmita sama rakenduse aknad vaikimisi.</td></tr>
+<tr><td>Ainult aktiivse tegevuse ülesannete näitamine</td><td>Filtreerib ülesanded praeguse tegevuse järgi. Kui tegevuse teave pole saadaval, kuvatakse kõik ülesanded; salvestatud valik rakendub taas teenuse naasmisel.</td></tr>
 <tr class="group"><td colspan="2">Animatsioonid</td></tr>
 <tr><td>Põrka käivitajad, kui need aktiveeritakse<span class="advanced">Täpsemad</span></td><td>Animeeri käivitajad, kui need aktiveeritakse.</td></tr>
 <tr><td>Põrka tähelepanu vajavad ülesanded<span class="advanced">Täpsemad</span></td><td>Animeeri tähelepanu küsivaid ülesandeid.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Rattur <span class="advanced">Täpsemad</span></td><td>Rattatoimingud: Puudub, Vaheta ülesannete vahel või Vaheta ja minimeeri ülesanded.</td></tr>
 <tr><td>Modifikaator + klõps <span class="advanced">Täpsemad</span></td><td>Hoidke all Shift, Ctrl, Alt või Meta ning klõpsake vasaku, keskmise või parema hiireklahviga, et käivitada täiendav toiming. Valige modifikaator, nupp ja toiming; see on eraldatud eelmainitud põhitoimingutest.</td></tr>
 </tbody></table></div>
-<p class="note">Praeguse tegevuse filter on Plasma 6-s peidetud, kuna KActivities tugi on ebausaldusväärne.</p></section><section id="configure-latte"><h2>Konfigureeri Latte</h2><p class="note">Paigutuste redaktor haldab paigutusi ja nende dokke. Eelistused kontrollivad rakenduse üldist käitumist. Rakenda salvestab praeguses kaardil ootel muudatused; Lähtesta taastab selle kaardi salvestatud oleku; Taasta vaikeväärtused valmistab vaikeväärtused ülevaatamiseks. Ekraanid... haldab salvestatud ekraanide viiteid.</p>
+</section><section id="configure-latte"><h2>Konfigureeri Latte</h2><p class="note">Paigutuste redaktor haldab paigutusi ja nende dokke. Eelistused kontrollivad rakenduse üldist käitumist. Rakenda salvestab praeguses kaardil ootel muudatused; Lähtesta taastab selle kaardi salvestatud oleku; Taasta vaikeväärtused valmistab vaikeväärtused ülevaatamiseks. Ekraanid... haldab salvestatud ekraanide viiteid.</p>
 <h3 id="layouts">Paigutuste redaktor</h3>
 <div class="table-wrap"><table><thead><tr><th>Valik aknas</th><th>Mida see kontrollib</th></tr></thead><tbody>
 <tr><td>Üks paigutus alati</td><td>Kasutage kõigi tegevuste jaoks ühte paigutust.</td></tr>
 <tr><td>Mitmed paigutused tegevuste põhjal</td><td>Määrake tegevustele erinevad paigutused; mitu paigutust võivad jääda laadituks.</td></tr>
 <tr><td>Vaheta</td><td>Aktiveerige valitud paigutus. Rakendage esmalt ootel muudatused; Latte ei vaheta paigutust, kui on salvestamata muudatusi.</td></tr>
 <tr><td>Tegevused...</td><td>Avage Plasma tegevuste haldur. Kasutage veergu Tegevused või Luba, et määrata see paigutus tegevustele.</td></tr>
-<tr><td>Uus / Kopeeri / Eemalda</td><td>Loo, kopeeri või eemalda paigutus. Kopeeri siin kopeerib kogu paigutuse, mitte üksikut dokki. Aktiivseid ja lukustatud paigutusi ei saa eemaldada.</td></tr>
+<tr><td>Uus / Kopeeri / Eemalda</td><td>Loo, kopeeri või eemalda paigutus. Kopeeri siin kopeerib kogu paigutuse, mitte üksikut dokki. Aktiivseid ja lukustatud paigutusi ei saa eemaldada.<br>Uus pakub ka Plasma 6 jaoks kohandatud Plasma, Unity ja Extended paigutusi. Valikulised vanad vidinad, millel pole kontrollitud asendust, jäetakse välja.</td></tr>
 <tr><td>Lubatud</td><td>Määrake see paigutus ühele või mitmele tegevusele, et Plasma tegevused saaksid selle aktiveerida. Näidatakse ainult mitme paigutuse režiimis.</td></tr>
 <tr><td>Ainult lugemiseks</td><td>Kaitsta paigutuse konfiguratsiooni muudatuste eest.</td></tr>
 <tr><td>Üksikasjad...</td><td>Ava paigutuse üksikasjade dialoog, et hallata ikooni, kohandatud värve, hüpikakna marginaali ja kontekstimenüü nähtavust.</td></tr>
 <tr><td>Dokid...</td><td>Ava selle paigutuse dokkide loend: nimi, ekraan, serv, joondus, sisalduvad vidinad ning uus/koopia/eemalda/impordi/ekspordi.</td></tr>
-<tr><td>Impordi... / Ekspordi...</td><td>Impordi paigutus kohalikust failist või KDE poest; ekspordi see varukoopia või mallina. Fail → Impordi konfiguratsioon / Ekspordi konfiguratsioon tegeleb rakenduse täieliku varukoopiaga.</td></tr>
+<tr><td>Impordi... / Ekspordi...</td><td>Impordi paigutus kohalikust failist või KDE poest; ekspordi see varukoopia või mallina. Fail → Impordi konfiguratsioon / Ekspordi konfiguratsioon tegeleb rakenduse täieliku varukoopiaga.<br>Pärast importimist loetleb Latte puuduvate vidinate ID-d ja mõjutatud dokid koos võimalike kontrollitud asendustega. Nende taastamiseks paigalda ühilduvad paketid ja laadi uuesti.</td></tr>
 <tr><td>Nimi / Menüüs / Tegevused</td><td>Paigutuste loendis on veerud Nimi, Menüüs ja Tegevused. Muuda Nime ja Tegevusi otse loendis; Menüüs määrab, kas paigutus kuvatakse doki Paigutuste menüüs.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Paigutuse üksikasjad</h3>
@@ -191,7 +194,7 @@
 <tr><td>Paraboolne efekt / Väike / Keskmine / Suur</td><td>Määra hõljumise suumimise globaalne levik naaberobjektide vahel.</td></tr>
 <tr><td>Luba automaatne käivitamine käivitamisel</td><td>Käivita Latte, kui logite sisse.</td></tr>
 <tr><td>Kasuta teavituste ja otseteede märkide jaoks 3D-stiili</td><td>Kasuta teavituste ja otseteede märkide jaoks ruumilist stiili.</td></tr>
-<tr><td>Vajuta ja hoia ⌘ otseteede märkide kuvamiseks</td><td>Vaikimisi väljas. Hoia Meta-klahvi umbes sekund, et kuvada peidetud dokid ning nende ülesannete ja vidinate otseteede märgid; vabasta klahv, et need uuesti peita. Plasma vaikeasetuste korral avaneb Meta-klahvi vabastamisel ka Plasma käivitaja; muuda see otsetee Süsteadisätetes, kui te seda ei soovi.</td></tr>
+<tr><td>Vajuta ja hoia ⌘ otseteede märkide kuvamiseks</td><td>Vaikimisi väljas. Hoia Meta-klahvi umbes sekund, et kuvada peidetud dokid ning nende ülesannete ja vidinate otseteede märgid; vabasta klahv, et need uuesti peita. Plasma vaikeasetuste korral avaneb Meta-klahvi vabastamisel ka Plasma käivitaja; muuda see otsetee Süsteadisätetes, kui te seda ei soovi.<br>Toimingul Open Latte Application Launcher pole vaikimisi kiirklahvi; süsteemi sätetes Kiirklahvid saab määrata Meta. Lühike vajutus avab Latte käivitaja; Meta hoidmine märgiste kuvamiseks ei ava seda vabastamisel.</td></tr>
 <tr><td>Paksuse marginaali mõju</td><td>Valige, kui palju elemendi paksuse marginaalid paigutust mõjutavad: 0%, 50% või 100%.</td></tr>
 <tr><td>Teavita Plasma töölauda saadaval olevast töölaua ruumist</td><td>Avalda Plasma-le saadaval olev töölaua ruum, et paneelid ja aknad saaksid seda kasutada.</td></tr>
 <tr><td>Kontekstimenüü / Toimingud...</td><td>Valige, millised doki kontekstimenüü toimingud on alati nähtavad. Välja jäetud toimingud on saadaval ainult redigeerimisrežiimis.</td></tr>

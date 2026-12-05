@@ -23,6 +23,8 @@
 <tr><td>Ferestrele merg sub</td><td>Mențineți dock-ul deasupra ferestrelor; ferestrele pot fi plasate sub el.</td></tr>
 <tr><td>Ferestrele pot acoperi</td><td>Permiteți ferestrelor să acopere dock-ul. Dock-ul vine în față când cursorul ajunge la marginea ecranului.</td></tr>
 <tr><td>Ferestrele acoperă întotdeauna</td><td>Mențineți ferestrele deasupra dock-ului în permanență; dock-ul rămâne în spatele lor.</td></tr>
+<tr><td>Bară laterală la cerere</td><td>Bara laterală poate fi afișată și ascunsă numai printr-un widget extern, o comandă rapidă sau un script.</td></tr>
+<tr><td>Ascunde bara laterală automat</td><td>Bara laterală poate fi afișată numai printr-un widget extern, o comandă rapidă sau un script, dar se poate ascunde și automat când indicatorul o părăsește.</td></tr>
 <tr class="group"><td colspan="2">Întârziere</td></tr>
 <tr><td>Întârziere / Afișare / Ascundere</td><td>Setează cât timp să aștepte înainte de a afișa sau ascunde, în milisecunde. Întârzierile mai lungi reduc activarea accidentală.</td></tr>
 <tr class="group"><td colspan="2">Acțiuni</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Afișează doar sarcinile din lansatoare<span class="advanced">Avansat</span></td><td>Afișează ferestrele doar pentru aplicațiile deja prezente în lista de lansatoare.</td></tr>
 <tr><td>Afișează doar lansatoarele și ascunde toate sarcinile<span class="advanced">Avansat</span></td><td>Afișează pictogramele lansatoarelor și ascunde sarcinile în execuție. Aceasta dezactivează, de asemenea, acțiunile și filtrele legate de ferestre.</td></tr>
 <tr><td>Afișează doar sarcinile grupate pentru aceeași aplicație<span class="advanced">Avansat</span></td><td>Grupează implicit ferestrele aceleiași aplicații.</td></tr>
+<tr><td>Afișează doar sarcinile din activitatea curentă</td><td>Filtrează sarcinile după activitatea curentă. Dacă informațiile despre activitate nu sunt disponibile, sunt afișate toate sarcinile; opțiunea salvată este reluată când serviciul revine.</td></tr>
 <tr class="group"><td colspan="2">Animații</td></tr>
 <tr><td>Animează lansatoarele când sunt declanșate<span class="advanced">Avansat</span></td><td>Animează lansatoarele când sunt declanșate.</td></tr>
 <tr><td>Animează sarcinile care necesită atenție<span class="advanced">Avansat</span></td><td>Animează sarcinile care solicită atenție.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Rotița <span class="advanced">Avansat</span></td><td>Acțiuni cu rotița mouse-ului: Niciuna, Parcurgeți sarcinile sau Parcurgeți și minimizați sarcinile.</td></tr>
 <tr><td>Modificator + clic <span class="advanced">Avansat</span></td><td>Țineți apăsat Shift, Ctrl, Alt sau Meta și faceți clic stânga, mijlociu sau dreapta pentru a executa o acțiune suplimentară. Alegeți modificatorul, butonul și acțiunea; aceasta este separată de acțiunile principale de mai sus.</td></tr>
 </tbody></table></div>
-<p class="note">Filtrul de activitate curentă este ascuns în Plasma 6 deoarece suportul KActivities este nesigur.</p></section><section id="configure-latte"><h2>Configurați Latte</h2><p class="note">Editorul de aspecte gestionează aspectele și docurile lor. Preferințele controlează comportamentul la nivelul aplicației. Aplicare salvează modificările în așteptare din fila curentă; Resetare restaurează starea salvată a acelei file; Restaurare valori implicite pregătește valorile implicite pentru revizuire. Ecrane... gestionează referințele de ecran stocate.</p>
+</section><section id="configure-latte"><h2>Configurați Latte</h2><p class="note">Editorul de aspecte gestionează aspectele și docurile lor. Preferințele controlează comportamentul la nivelul aplicației. Aplicare salvează modificările în așteptare din fila curentă; Resetare restaurează starea salvată a acelei file; Restaurare valori implicite pregătește valorile implicite pentru revizuire. Ecrane... gestionează referințele de ecran stocate.</p>
 <h3 id="layouts">Editor de aspecte</h3>
 <div class="table-wrap"><table><thead><tr><th>Opțiune în fereastră</th><th>Ce controlează</th></tr></thead><tbody>
 <tr><td>Un singur aspect în orice moment</td><td>Utilizați un singur aspect pentru toate activitățile.</td></tr>
 <tr><td>Aspecte multiple bazate pe activități</td><td>Atribuiți aspecte diferite activităților; mai multe aspecte pot rămâne încărcate.</td></tr>
 <tr><td>Comutare</td><td>Activați aspectul selectat. Aplicați mai întâi modificările în așteptare; Latte nu va comuta dacă există modificări nesalvate.</td></tr>
 <tr><td>Activități...</td><td>Deschideți managerul de Activități din Plasma. Utilizați coloana Activități sau Activat pentru a atribui acest aspect activităților.</td></tr>
-<tr><td>Nou / Duplicare / Eliminare</td><td>Creați, copiați sau eliminați un aspect. Duplicarea aici copiază întregul aspect, nu un doc individual. Aspectele active și blocate nu pot fi eliminate.</td></tr>
+<tr><td>Nou / Duplicare / Eliminare</td><td>Creați, copiați sau eliminați un aspect. Duplicarea aici copiază întregul aspect, nu un doc individual. Aspectele active și blocate nu pot fi eliminate.<br>Nou oferă și aspectele Plasma, Unity și Extended adaptate pentru Plasma 6. Widgeturile vechi opționale fără un înlocuitor verificat sunt omise.</td></tr>
 <tr><td>Activat</td><td>Atribuiți acest aspect uneia sau mai multor activități pentru ca Activitățile Plasma să-l poată activa. Afișat doar în modul cu aspecte multiple.</td></tr>
 <tr><td>Doar citire</td><td>Protejați configurația aspectului împotriva modificărilor.</td></tr>
 <tr><td>Detalii...</td><td>Deschideți dialogul de detalii ale aspectului pentru pictogramă, culori personalizate, marginea ferestrei contextuale și vizibilitatea meniului contextual.</td></tr>
 <tr><td>Dock-uri...</td><td>Deschideți lista de dock-uri pentru acest aspect: nume, ecran, margine, aliniere, widgeturi incluse, și adăugare/duplicare/ștergere/import/export.</td></tr>
-<tr><td>Import... / Export...</td><td>Importați un aspect dintr-un fișier local sau din KDE Store; exportați-l pentru backup sau ca șablon. Fișier → Import Configuration / Export Configuration gestionează un backup complet al aplicației.</td></tr>
+<tr><td>Import... / Export...</td><td>Importați un aspect dintr-un fișier local sau din KDE Store; exportați-l pentru backup sau ca șablon. Fișier → Import Configuration / Export Configuration gestionează un backup complet al aplicației.<br>După import, Latte listează ID-urile widgeturilor lipsă și docurile afectate, inclusiv orice înlocuitor verificat. Instalați pachete compatibile și reîncărcați pentru a le restaura.</td></tr>
 <tr><td>Nume / În Meniu / Activități</td><td>Lista de aspecte are coloanele Nume, În Meniu și Activități. Editați Nume și Activități direct în listă; În Meniu controlează dacă aspectul apare în meniul Layouts al dock-ului.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Detalii Aspect</h3>
@@ -191,7 +194,7 @@
 <tr><td>Efect Parabolic / Mic / Mediu / Mare</td><td>Setați răspândirea globală a zoomului la hover între elementele vecine.</td></tr>
 <tr><td>Activați pornirea automată la pornire</td><td>Porniți Latte la autentificare.</td></tr>
 <tr><td>Utilizați stilul 3D pentru insigne de notificare și comenzi rapide</td><td>Utilizați un stil dimensional pentru insigne de notificare și comenzi rapide.</td></tr>
-<tr><td>Țineți apăsat ⌘ pentru a afișa insigne de comenzi rapide</td><td>Implicit dezactivat. Țineți apăsată tasta Meta timp de aproximativ o secundă pentru a afișa docurile ascunse și insignele de comenzi rapide ale sarcinilor și widgeturilor lor; eliberați tasta pentru a le ascunde din nou. Cu setările implicite Plasma, propriul launcher se deschide și el când Meta este eliberată; modificați acea comandă rapidă în Setări de sistem dacă nu doriți acest lucru.</td></tr>
+<tr><td>Țineți apăsat ⌘ pentru a afișa insigne de comenzi rapide</td><td>Implicit dezactivat. Țineți apăsată tasta Meta timp de aproximativ o secundă pentru a afișa docurile ascunse și insignele de comenzi rapide ale sarcinilor și widgeturilor lor; eliberați tasta pentru a le ascunde din nou. Cu setările implicite Plasma, propriul launcher se deschide și el când Meta este eliberată; modificați acea comandă rapidă în Setări de sistem dacă nu doriți acest lucru.<br>Acțiunea Open Latte Application Launcher nu are o comandă rapidă implicită; îi puteți atribui Meta în Configurări sistem → Comenzi rapide. O apăsare scurtă deschide lansatorul Latte; menținerea Meta pentru afișarea insignelor nu îl deschide la eliberare.</td></tr>
 <tr><td>Influența marjei de grosime</td><td>Alegeți cât de mult afectează marjele de grosime ale elementelor aspectul: 0%, 50% sau 100%.</td></tr>
 <tr><td>Informați desktopul Plasma despre spațiul desktop disponibil</td><td>Publicați spațiul desktop disponibil către Plasma astfel încât panourile și ferestrele să îl poată utiliza.</td></tr>
 <tr><td>Meniu contextual / Acțiuni...</td><td>Alegeți ce acțiuni din meniul contextual al docului sunt afișate întotdeauna. Acțiunile excluse sunt disponibile doar în modul de editare.</td></tr>

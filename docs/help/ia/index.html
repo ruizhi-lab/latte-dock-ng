@@ -23,6 +23,8 @@
 <tr><td>Fenestras Vade Sub</td><td>Mantene le dock super le fenestras; le fenestras pote esser placiate sub illo.</td></tr>
 <tr><td>Fenestras Pote Cooperir</td><td>Permitte que le fenestras cooperi le dock. Le dock veni in prime plano quando le cursor attinge su bordo de ecran.</td></tr>
 <tr><td>Fenestras Sempre Cooperi</td><td>Mantene le fenestras super le dock in omne momento; le dock resta detra illes.</td></tr>
+<tr><td>Barra lateral a requesta</td><td>Le barra lateral pote esser monstrate e celate solmente per un widget externe, vinculo o script.</td></tr>
+<tr><td>Auto-Cela Barra lateral</td><td>Le barra lateral pote esser monstrate solmente per un widget externe, vinculo o script, ma etiam pote celar se automaticamente quando le punctator lo quita.</td></tr>
 <tr class="group"><td colspan="2">Retardo</td></tr>
 <tr><td>Retardo / Monstrar / Celar</td><td>Defini le tempore de expecta ante monstrar o celar, in millisecondes. Retardos plus longe reduce le activation accidental.</td></tr>
 <tr class="group"><td colspan="2">Actiones</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Monstrar solmente le taskos del lanciator <span class="advanced">Avantiate</span></td><td>Monstrar le fenestras solmente pro le applicationes jam in le lista del lanciator.</td></tr>
 <tr><td>Monstrar solmente le lanciatores e celar tote le taskos <span class="advanced">Avantiate</span></td><td>Monstrar le icones del lanciator e celar le taskos in execution. Isto anque disactiva le actiones e filtros relate al fenestras.</td></tr>
 <tr><td>Monstrar solmente le taskos grupate pro le mesme application <span class="advanced">Avantiate</span></td><td>Gruppar le fenestras del mesme application per default.</td></tr>
+<tr><td>Solmente Il monstra cargas ex le activitate currente</td><td>Filtra le cargas per le activitate actual. Si le informationes de activitate non es disponibile, tote le cargas es monstrate; le option salvate reprende quando le servicio retorna.</td></tr>
 <tr class="group"><td colspan="2">Animationes</td></tr>
 <tr><td>Facir saltar le lanciatores quando activate <span class="advanced">Avantiate</span></td><td>Animar le lanciatores quando illes es activate.</td></tr>
 <tr><td>Facir saltar le taskos que require attention <span class="advanced">Avantiate</span></td><td>Animar le taskos que require attention.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Rota <span class="advanced">Avantiate</span></td><td>Actiones del rota: Nihil, Cycler inter Tascas, o Cycler e Minimizar Tascas.</td></tr>
 <tr><td>Modifier + clic <span class="advanced">Avantiate</span></td><td>Tene Shift, Ctrl, Alt o Meta e clicca sinistre, medie o dextre pro executar un action additional. Selige le modifier, le button e le action; isto es separate del actiones principal supra.</td></tr>
 </tbody></table></div>
-<p class="note">Le filtro de activitate actual es celate in Plasma 6 proque le supporto de KActivities es non fidibile.</p></section><section id="configure-latte"><h2>Configurar Latte</h2><p class="note">Le Editor de Layoutos managea layoutos e lor docks. Preferentias controla le comportamento del application integre. Applicar salva le cambios pendente in le scheda actual; Reinitialisar restaura le stato salvate de ille scheda; Restaurar Predefinite prepara le valores predefinite pro revision. Screens... managea le referentias de schermo salvate.</p>
+</section><section id="configure-latte"><h2>Configurar Latte</h2><p class="note">Le Editor de Layoutos managea layoutos e lor docks. Preferentias controla le comportamento del application integre. Applicar salva le cambios pendente in le scheda actual; Reinitialisar restaura le stato salvate de ille scheda; Restaurar Predefinite prepara le valores predefinite pro revision. Screens... managea le referentias de schermo salvate.</p>
 <h3 id="layouts">Editor de Layoutos</h3>
 <div class="table-wrap"><table><thead><tr><th>Option in le fenestra</th><th>Que illo controla</th></tr></thead><tbody>
 <tr><td>Un sol layout a omne tempore</td><td>Usar un sol layout pro omne activitates.</td></tr>
 <tr><td>Plure layoutos basate sur activitates</td><td>Assignar differente layoutos a activitates; plure layoutos pote restar cargate.</td></tr>
 <tr><td>Cambiar</td><td>Activar le layout seligite. Prima applica le cambios pendente; Latte non cambiara con cambios non salvate.</td></tr>
 <tr><td>Activitates...</td><td>Aperir le gestor de Activitates de Plasma. Usa le columna Activitates o Activate pro assignar iste layout a activitates.</td></tr>
-<tr><td>Nove / Duplicar / Remover</td><td>Crear, copiar o remover un layout. Duplicar hic copia le layout integre, non un dock individual. Le layoutos active e blocate non pote esser removite.</td></tr>
+<tr><td>Nove / Duplicar / Remover</td><td>Crear, copiar o remover un layout. Duplicar hic copia le layout integre, non un dock individual. Le layoutos active e blocate non pote esser removite.<br>Nove etiam offere le layoutos Plasma, Unity e Extended adaptate pro Plasma 6. Le widgets ancian optional sin reimplaciamento verificate es omittite.</td></tr>
 <tr><td>Activate</td><td>Assignar iste layout a un o plure activitates pro que le Activitates de Plasma pote activar lo. Monstrate solmente in le modo de plure layoutos.</td></tr>
 <tr><td>Solmente Leger</td><td>Protege le configuration del disposition ab modificationes.</td></tr>
 <tr><td>Detalios...</td><td>Aperi le dialog de detalios del disposition pro icono, colores personalisate, margine de popup e visibilitate del menu de contexto.</td></tr>
 <tr><td>Dockes...</td><td>Aperi le lista de dockes pro iste disposition: nomine, schermo, bordo, alineamento, widgets includite, e nove/duplicar/remover/importar/exportar.</td></tr>
-<tr><td>Importar... / Exportar...</td><td>Importa un disposition ab un file local o le KDE Store; exporta lo pro backup o como un modello. File → Importar Configuration / Exportar Configuration mane un backup complete del application.</td></tr>
+<tr><td>Importar... / Exportar...</td><td>Importa un disposition ab un file local o le KDE Store; exporta lo pro backup o como un modello. File → Importar Configuration / Exportar Configuration mane un backup complete del application.<br>Post le importation, Latte lista le IDs del widgets mancante e le docks afficite, con omne reimplaciamento verificate. Installa pacchettos compatibile e recarga pro restaurar los.</td></tr>
 <tr><td>Nomine / In Menu / Activitates</td><td>Le lista de dispositiones ha columnas Nomine, In Menu e Activitates. Edita Nomine e Activitates directemente in le lista; In Menu controla si le disposition appare in le menu de Dispositiones del dock.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Detalios del Disposition</h3>
@@ -191,7 +194,7 @@
 <tr><td>Effecto Parabolic / Parve / Medie / Grande</td><td>Definir le dispersion global del zoom al passar le cursor super le items vicin.</td></tr>
 <tr><td>Activar le auto-initio durante le initio</td><td>Initiar Latte quando tu apere session.</td></tr>
 <tr><td>Usar stilo 3D pro insignias de notification e de shortcut</td><td>Usar un stilo dimensional pro insignias de notification e de shortcut.</td></tr>
-<tr><td>Pressar e tener ⌘ pro monstrar insignias de shortcut</td><td>Disactivate per default. Tene le clave Meta pro circa un secunda pro monstrar docks celate e le insignias de shortcut de lor taskas e widgets; release le clave pro celar los de novo. Con le configurationes predefinite de Plasma, su proprie launcher anque se aperi quando Meta es release; cambia ille shortcut in System Settings si tu non vole isto.</td></tr>
+<tr><td>Pressar e tener ⌘ pro monstrar insignias de shortcut</td><td>Disactivate per default. Tene le clave Meta pro circa un secunda pro monstrar docks celate e le insignias de shortcut de lor taskas e widgets; release le clave pro celar los de novo. Con le configurationes predefinite de Plasma, su proprie launcher anque se aperi quando Meta es release; cambia ille shortcut in System Settings si tu non vole isto.<br>Le action Open Latte Application Launcher non ha un vinculo predefinite; on pote assignar Meta in Parametros del systema → Vinculos. Un pression breve aperi le lanciator de Latte; tener Meta pro monstrar insignias non lo aperi al relaxation.</td></tr>
 <tr><td>Influentia del margine de spissor</td><td>Selige quanto le margines de spissor del items affecta le disposition: 0%, 50% o 100%.</td></tr>
 <tr><td>Informar le desktop de Plasma pro spatio de desktop disponibile</td><td>Publicar le spatio de desktop disponibile a Plasma pro que pannellos e fenestras pote usar lo.</td></tr>
 <tr><td>Menu de Contexto / Actiones...</td><td>Selige qual actiones del menu de contexto del dock es sempre monstrate. Actiones excluse es disponibile solmente in modo de modification.</td></tr>

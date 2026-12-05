@@ -23,6 +23,8 @@
 <tr><td>Le finestre vanno sotto</td><td>Mantieni la dock sopra le finestre; le finestre possono essere posizionate sotto di essa.</td></tr>
 <tr><td>Le finestre possono coprire</td><td>Consenti alle finestre di coprire la dock. La dock viene portata in primo piano quando il puntatore raggiunge il bordo dello schermo.</td></tr>
 <tr><td>Le finestre coprono sempre</td><td>Mantieni le finestre sopra la dock in ogni momento; la dock rimane dietro di esse.</td></tr>
+<tr><td>Barra laterale a richiesta</td><td>La barra laterale può essere mostrata e venire nascosta solo da un'applet esterna, da una scorciatoia o da uno script.</td></tr>
+<tr><td>Nascondi automaticamente la barra laterale</td><td>La barra laterale può essere mostrata solo da un'applet esterna, da una scorciatoia o da uno script, ma si può anche nascondere automaticamente se non contiene il mouse</td></tr>
 <tr class="group"><td colspan="2">Ritardo</td></tr>
 <tr><td>Ritardo / Mostra / Nascondi</td><td>Imposta il tempo di attesa prima di mostrare o nascondere, in millisecondi. Ritardi più lunghi riducono l'attivazione accidentale.</td></tr>
 <tr class="group"><td colspan="2">Azioni</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Mostra solo le attività dai launcher <span class="advanced">Avanzate</span></td><td>Mostra le finestre solo per le applicazioni già presenti nell'elenco dei launcher.</td></tr>
 <tr><td>Mostra solo i launcher e nascondi tutte le attività <span class="advanced">Avanzate</span></td><td>Mostra le icone dei launcher e nascondi le attività in esecuzione. Questo disabilita anche le azioni e i filtri relativi alle finestre.</td></tr>
 <tr><td>Mostra solo le attività raggruppate per la stessa applicazione <span class="advanced">Avanzate</span></td><td>Raggruppa le finestre della stessa applicazione per impostazione predefinita.</td></tr>
+<tr><td>Mostra solo i processi dell'attività corrente</td><td>Filtra le finestre in base all'attività corrente. Se le informazioni sull'attività non sono disponibili, vengono mostrate tutte le attività; la scelta salvata riprende quando il servizio ritorna.</td></tr>
 <tr class="group"><td colspan="2">Animazioni</td></tr>
 <tr><td>Fai rimbalzare i launcher quando attivati <span class="advanced">Avanzate</span></td><td>Anima i launcher quando vengono attivati.</td></tr>
 <tr><td>Fai rimbalzare le attività che richiedono attenzione <span class="advanced">Avanzate</span></td><td>Anima le attività che richiedono attenzione.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Rotella <span class="advanced">Avanzate</span></td><td>Azioni della rotellina: Nessuna, Scorrimento attività, o Scorrimento e minimizzazione attività.</td></tr>
 <tr><td>Modificatore + clic <span class="advanced">Avanzate</span></td><td>Tieni premuto Shift, Ctrl, Alt o Meta e fai clic sinistro, centrale o destro per eseguire un'azione aggiuntiva. Scegli il modificatore, il pulsante e l'azione; questa opzione è separata dalle azioni principali sopra indicate.</td></tr>
 </tbody></table></div>
-<p class="note">Il filtro per l'attività corrente è nascosto in Plasma 6 perché il supporto per KActivities non è affidabile.</p></section><section id="configure-latte"><h2>Configura Latte</h2><p class="note">L'Editor dei layout gestisce i layout e i relativi dock. Le Preferenze controllano il comportamento a livello di applicazione. Applica salva le modifiche in sospeso nella scheda corrente; Ripristina ripristina lo stato salvato di quella scheda; Ripristina predefiniti prepara i valori predefiniti per la revisione. Schermi... gestisce i riferimenti agli schermi memorizzati.</p>
+</section><section id="configure-latte"><h2>Configura Latte</h2><p class="note">L'Editor dei layout gestisce i layout e i relativi dock. Le Preferenze controllano il comportamento a livello di applicazione. Applica salva le modifiche in sospeso nella scheda corrente; Ripristina ripristina lo stato salvato di quella scheda; Ripristina predefiniti prepara i valori predefiniti per la revisione. Schermi... gestisce i riferimenti agli schermi memorizzati.</p>
 <h3 id="layouts">Editor dei layout</h3>
 <div class="table-wrap"><table><thead><tr><th>Opzione nella finestra</th><th>Cosa controlla</th></tr></thead><tbody>
 <tr><td>Layout singolo in ogni momento</td><td>Utilizza un unico layout per tutte le attività.</td></tr>
 <tr><td>Layout multipli basati sulle attività</td><td>Assegna layout diversi alle attività; più layout possono rimanere caricati.</td></tr>
 <tr><td>Passa</td><td>Attiva il layout selezionato. Applica prima le modifiche in sospeso; Latte non effettuerà il passaggio se ci sono modifiche non salvate.</td></tr>
 <tr><td>Attività...</td><td>Apri il gestore delle attività di Plasma. Utilizza la colonna Attività o Abilitato per assegnare questo layout alle attività.</td></tr>
-<tr><td>Nuovo / Duplica / Rimuovi</td><td>Crea, copia o rimuovi un layout. Duplica qui copia l'intero layout, non un singolo dock. I layout attivi e bloccati non possono essere rimossi.</td></tr>
+<tr><td>Nuovo / Duplica / Rimuovi</td><td>Crea, copia o rimuovi un layout. Duplica qui copia l'intero layout, non un singolo dock. I layout attivi e bloccati non possono essere rimossi.<br>Nuovo offre anche gli schemi Plasma, Unity ed Extended adattati per Plasma 6. Gli widget legacy facoltativi senza sostituto verificato vengono omessi.</td></tr>
 <tr><td>Abilitato</td><td>Assegna questo layout a una o più attività in modo che le Attività di Plasma possano attivarlo. Visualizzato solo in modalità layout multipli.</td></tr>
 <tr><td>Sola lettura</td><td>Proteggi la configurazione del layout dalle modifiche.</td></tr>
 <tr><td>Dettagli...</td><td>Apri la finestra di dialogo dei dettagli del layout per icona, colori personalizzati, margine del popup e visibilità del menu contestuale.</td></tr>
 <tr><td>Dock...</td><td>Apri l'elenco dei dock per questo layout: nome, schermo, bordo, allineamento, widget inclusi e nuovo/duplica/rimuovi/importa/esporta.</td></tr>
-<tr><td>Importa... / Esporta...</td><td>Importa un layout da un file locale o dal KDE Store; esportalo per un backup o come modello. File → Importa Configurazione / Esporta Configurazione gestisce un backup completo dell'applicazione.</td></tr>
+<tr><td>Importa... / Esporta...</td><td>Importa un layout da un file locale o dal KDE Store; esportalo per un backup o come modello. File → Importa Configurazione / Esporta Configurazione gestisce un backup completo dell'applicazione.<br>Dopo l'importazione, Latte elenca gli ID degli widget mancanti e i dock interessati, con eventuali sostituti verificati. Installa pacchetti compatibili e ricarica per ripristinarli.</td></tr>
 <tr><td>Nome / Nel Menu / Attività</td><td>L'elenco dei layout ha le colonne Nome, Nel Menu e Attività. Modifica Nome e Attività direttamente nell'elenco; Nel Menu controlla se il layout appare nel menu Layouts del dock.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Dettagli del Layout</h3>
@@ -191,7 +194,7 @@
 <tr><td>Effetto Parabolico / Piccolo / Medio / Grande</td><td>Imposta la diffusione globale dello zoom al passaggio del mouse sugli elementi adiacenti.</td></tr>
 <tr><td>Abilita l'avvio automatico all'avvio</td><td>Avvia Latte quando effettui l'accesso.</td></tr>
 <tr><td>Usa lo stile 3D per i badge di notifica e scorciatoia</td><td>Usa uno stile dimensionale per i badge di notifica e scorciatoia.</td></tr>
-<tr><td>Premi e tieni premuto ⌘ per mostrare i badge delle scorciatoie</td><td>Disattivato per impostazione predefinita. Tieni premuto il tasto Meta per circa un secondo per mostrare le dock nascoste e i badge delle scorciatoie dei loro task e widget; rilascia il tasto per nasconderli di nuovo. Con le impostazioni predefinite di Plasma, anche il suo launcher si apre quando si rilascia Meta; modifica quella scorciatoia nelle Impostazioni di sistema se non desideri questo comportamento.</td></tr>
+<tr><td>Premi e tieni premuto ⌘ per mostrare i badge delle scorciatoie</td><td>Disattivato per impostazione predefinita. Tieni premuto il tasto Meta per circa un secondo per mostrare le dock nascoste e i badge delle scorciatoie dei loro task e widget; rilascia il tasto per nasconderli di nuovo. Con le impostazioni predefinite di Plasma, anche il suo launcher si apre quando si rilascia Meta; modifica quella scorciatoia nelle Impostazioni di sistema se non desideri questo comportamento.<br>L'azione Open Latte Application Launcher non ha una scorciatoia predefinita; puoi assegnare Meta in Impostazioni di sistema → Scorciatoie. Una pressione breve apre il lanciatore di Latte; tenere premuto Meta per mostrare i distintivi non lo apre al rilascio.</td></tr>
 <tr><td>Influenza del margine di spessore</td><td>Scegli quanto i margini di spessore degli elementi influenzano il layout: 0%, 50% o 100%.</td></tr>
 <tr><td>Informa il desktop Plasma dello spazio desktop disponibile</td><td>Pubblica lo spazio desktop disponibile a Plasma in modo che pannelli e finestre possano utilizzarlo.</td></tr>
 <tr><td>Menu contestuale / Azioni...</td><td>Scegli quali azioni del menu contestuale della dock sono sempre mostrate. Le azioni escluse sono disponibili solo in modalità di modifica.</td></tr>
