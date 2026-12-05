@@ -1104,6 +1104,13 @@ add_test(NAME shutdownmonitortest
 set_property(TEST shutdownmonitortest PROPERTY TIMEOUT ${LATTE_AUTOTEST_TIMEOUT})
 list(APPEND latte_autotest_targets shutdownmonitortest)
 
+add_executable(borderlesspolicyreceiver EXCLUDE_FROM_ALL borderlesspolicyreceiver.cpp)
+target_link_libraries(borderlesspolicyreceiver Qt6::Core Qt6::DBus)
+add_executable(borderlesstestwindow EXCLUDE_FROM_ALL borderlesstestwindow.cpp)
+target_link_libraries(borderlesstestwindow Qt6::Widgets)
+find_program(KWIN_WAYLAND_EXECUTABLE kwin_wayland)
+find_program(QDBUS_EXECUTABLE qdbus6)
+
 add_executable(teardowntest EXCLUDE_FROM_ALL
     teardowntest.cpp
     ../app/session/teardown.h
@@ -1144,6 +1151,7 @@ endforeach()
 add_custom_target(latte-autotests
     DEPENDS ${latte_autotest_targets}
 )
+add_dependencies(latte-autotests borderlesspolicyreceiver borderlesstestwindow)
 
 # Load the application-facing plugin from its real symbol-exporting executable.
 # A standalone QML test executable cannot validate private.app's host contract.
@@ -1169,6 +1177,19 @@ endif()
 # fixtures; it does not need another compiled QtTest executable.
 find_package(Python3 3.7 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
+    if(KWIN_WAYLAND_EXECUTABLE AND QDBUS_EXECUTABLE)
+        add_test(NAME borderlessmaximizedtest
+            COMMAND /bin/bash ${CMAKE_CURRENT_SOURCE_DIR}/run_borderless_maximized.sh
+                ${DBUS_RUN_SESSION_EXECUTABLE} ${_latte_dbus_session_args} --
+                ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/test_borderless_maximized.py
+                --kwin ${KWIN_WAYLAND_EXECUTABLE}
+                --qdbus ${QDBUS_EXECUTABLE}
+                --receiver $<TARGET_FILE:borderlesspolicyreceiver>
+                --window $<TARGET_FILE:borderlesstestwindow>
+                --provider ${CMAKE_SOURCE_DIR}/app/kwin/latteborderless/contents/code/main.qml)
+        set_property(TEST borderlessmaximizedtest PROPERTY TIMEOUT ${LATTE_AUTOTEST_TIMEOUT})
+        list(APPEND latte_autotest_targets borderlessmaximizedtest)
+    endif()
     add_test(NAME qmllintbaselinetest
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_qmllint_baseline.py)
     set_property(TEST qmllintbaselinetest PROPERTY TIMEOUT 30)

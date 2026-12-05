@@ -191,6 +191,7 @@ private Q_SLOTS:
     void latteTasksExposesPlasmaLauncherApi();
     void latteDockDbusExportsLauncherApi();
     void windowColorProviderUsesStableIdentityAndFallback();
+    void borderlessMaximizedUsesOwnedLifecycleAndOptIn();
     void latteLauncherActionIsOptionalAndArbitrated();
     void plasmaKickerActionAddsLaunchersToLatteDock();
     void containmentClearsParabolicStateWhenEdgeChanges();
@@ -738,6 +739,40 @@ SourceContractTest::windowColorProviderUsesStableIdentityAndFallback()
     QFile appCMake(QStringLiteral(LATTE_SOURCE_DIR "/app/CMakeLists.txt"));
     QVERIFY(appCMake.open(QFile::ReadOnly));
     QVERIFY(QString::fromUtf8(appCMake.readAll()).contains(QStringLiteral("install(DIRECTORY kwin/lattewindowcolors DESTINATION ${KDE_INSTALL_DATADIR}/kwin/scripts)")));
+}
+
+void
+SourceContractTest::borderlessMaximizedUsesOwnedLifecycleAndOptIn()
+{
+    QFile provider(QStringLiteral(LATTE_SOURCE_DIR "/app/kwin/latteborderless/contents/code/main.qml"));
+    QVERIFY(provider.open(QFile::ReadOnly));
+    const QString providerSource = QString::fromUtf8(provider.readAll());
+    QVERIFY(providerSource.contains(QStringLiteral("method: \"borderlessMaximizedEnabled\"")));
+    QVERIFY(providerSource.contains(QStringLiteral("root.missedCalls >= 3")));
+    QVERIFY(providerSource.contains(QStringLiteral("released[id] = true")));
+    QVERIFY(providerSource.contains(QStringLiteral("Component.onDestruction: disableAndRestore()")));
+
+    QFile corona(QStringLiteral(LATTE_SOURCE_DIR "/app/lattecorona.cpp"));
+    QVERIFY(corona.open(QFile::ReadOnly));
+    const QString coronaSource = QString::fromUtf8(corona.readAll());
+    QVERIFY(coronaSource.contains(QStringLiteral("loadDeclarativeScript")));
+    QVERIFY(coronaSource.contains(QStringLiteral("m_layoutsManager->synchronizer()->borderlessMaximizedEnabled()")));
+
+    QFile synchronizer(QStringLiteral(LATTE_SOURCE_DIR "/app/layouts/synchronizer.cpp"));
+    QVERIFY(synchronizer.open(QFile::ReadOnly));
+    QVERIFY(QString::fromUtf8(synchronizer.readAll()).contains(QStringLiteral("layout->disableBordersForMaximizedWindows()")));
+
+    QFile details(QStringLiteral(LATTE_SOURCE_DIR "/app/settings/detailsdialog/detailsdialog.ui"));
+    QVERIFY(details.open(QFile::ReadOnly));
+    QVERIFY(QString::fromUtf8(details.readAll()).contains(QStringLiteral("borderlessChk")));
+
+    QFile storage(QStringLiteral(LATTE_SOURCE_DIR "/app/layouts/storage.cpp"));
+    QVERIFY(storage.open(QFile::ReadOnly));
+    QVERIFY(QString::fromUtf8(storage.readAll()).contains(QStringLiteral("layoutSettings.writeEntry(QStringLiteral(\"disableBordersForMaximizedWindows\"), false)")));
+
+    QFile dbus(QStringLiteral(LATTE_SOURCE_DIR "/app/dbus/org.kde.LatteDock.xml"));
+    QVERIFY(dbus.open(QFile::ReadOnly));
+    QVERIFY(QString::fromUtf8(dbus.readAll()).contains(QStringLiteral("<method name=\"borderlessMaximizedEnabled\">")));
 }
 
 void

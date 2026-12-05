@@ -67,6 +67,10 @@ void DetailsHandler::init()
         setIsShownInMenu(m_ui->inMenuChk->isChecked());
     });
 
+    connect(m_ui->borderlessChk, &QCheckBox::toggled, this, [this]() {
+        setHasDisabledBorders(m_ui->borderlessChk->isChecked());
+    });
+
     connect(this, &DetailsHandler::currentLayoutChanged, this, &DetailsHandler::reload);
 
     reload();
@@ -114,6 +118,7 @@ void DetailsHandler::loadLayout(const Latte::Data::Layout &data)
     m_ui->popUpMarginSpinBox->setValue(data.popUpMargin);
 
     m_ui->inMenuChk->setChecked(data.isShownInMenu);
+    m_ui->borderlessChk->setChecked(data.hasDisabledBorders);
 
     updateWindowTitle();
 }
@@ -230,6 +235,16 @@ void DetailsHandler::setIsShownInMenu(bool inMenu)
     }
 
     c_data.isShownInMenu = inMenu;
+    Q_EMIT dataChanged();
+}
+
+void DetailsHandler::setHasDisabledBorders(bool disabled)
+{
+    if (c_data.hasDisabledBorders == disabled) {
+        return;
+    }
+
+    c_data.hasDisabledBorders = disabled;
     Q_EMIT dataChanged();
 }
 

@@ -398,6 +398,7 @@ Corona::Corona(bool defaultLayoutOnStartup, QString layoutNameOnStartUp, QString
     connect(&m_windowColorSchemeProviderTimer, &QTimer::timeout, this, &Corona::checkWindowColorSchemeProvider);
     m_windowColorSchemeProviderTimer.start();
     QTimer::singleShot(0, this, &Corona::checkWindowColorSchemeProvider);
+    QTimer::singleShot(0, this, &Corona::loadBorderlessMaximizedProvider);
 
     setupWaylandIntegration();
 
@@ -1584,6 +1585,63 @@ Corona::finishWindowColorSchemeProvider(bool present)
     }
 
     m_universalSettings->setColorsScriptIsPresent(present);
+}
+
+bool Corona::borderlessMaximizedEnabled()
+{
+    if (m_inQuit || !m_layoutsManager || !m_layoutsManager->synchronizer()) {
+        return false;
+    }
+
+    return m_layoutsManager->synchronizer()->borderlessMaximizedEnabled();
+}
+
+void Corona::loadBorderlessMaximizedProvider()
+{
+    if (m_inQuit) {
+        return;
+    }
+
+    auto message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting"), QStringLiteral("org.kde.kwin.Scripting"), QStringLiteral("isScriptLoaded"));
+    message << QStringLiteral("latteborderless");
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message, 1000), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *call) {
+        call->deleteLater();
+        const QDBusPendingReply<bool> reply = *call;
+        if (!reply.isError() && reply.value()) {
+            auto unloadMessage = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting"), QStringLiteral("org.kde.kwin.Scripting"), QStringLiteral("unloadScript"));
+            unloadMessage << QStringLiteral("latteborderless");
+            QDBusConnection::sessionBus().call(unloadMessage, QDBus::NoBlock);
+        }
+
+        const QString scriptPath = Layouts::Importer::standardPath(QString::fromLatin1(PluginId::kKWinLatteBorderless) + QStringLiteral("/contents/code/main.qml"));
+        if (scriptPath.isEmpty()) {
+            qCWarning(latteWm) << "Borderless maximized provider is not installed";
+            return;
+        }
+
+        auto loadMessage = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting"), QStringLiteral("org.kde.kwin.Scripting"), QStringLiteral("loadDeclarativeScript"));
+        loadMessage << scriptPath << QStringLiteral("latteborderless");
+        auto *loadWatcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(loadMessage, 1000), this);
+        connect(loadWatcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *loadCall) {
+            loadCall->deleteLater();
+            const QDBusPendingReply<int> loadReply = *loadCall;
+            if (loadReply.isError()) {
+                qCWarning(latteWm) << "Could not load borderless maximized provider:" << loadReply.error();
+                return;
+            }
+
+            auto startMessage = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting"), QStringLiteral("org.kde.kwin.Scripting"), QStringLiteral("start"));
+            auto *startWatcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(startMessage, 1000), this);
+            connect(startWatcher, &QDBusPendingCallWatcher::finished, this, [](QDBusPendingCallWatcher *startCall) {
+                startCall->deleteLater();
+                const QDBusPendingReply<> startReply = *startCall;
+                if (startReply.isError()) {
+                    qCWarning(latteWm) << "Could not start borderless maximized provider:" << startReply.error();
+                }
+            });
+        });
+    });
 }
 
 //! update badge for specific view item

@@ -44,6 +44,7 @@ CentralLayout::~CentralLayout()
 void CentralLayout::init()
 {
     connect(this, &GenericLayout::activitiesChanged, this, &CentralLayout::saveConfig);
+    connect(this, &CentralLayout::disableBordersForMaximizedWindowsChanged, this, &CentralLayout::saveConfig);
     connect(this, &CentralLayout::showInMenuChanged, this, &CentralLayout::saveConfig);
 }
 
@@ -76,6 +77,21 @@ void CentralLayout::setShowInMenu(bool show)
 
     m_showInMenu = show;
     Q_EMIT showInMenuChanged();
+}
+
+bool CentralLayout::disableBordersForMaximizedWindows() const
+{
+    return m_disableBordersForMaximizedWindows;
+}
+
+void CentralLayout::setDisableBordersForMaximizedWindows(bool disable)
+{
+    if (m_disableBordersForMaximizedWindows == disable) {
+        return;
+    }
+
+    m_disableBordersForMaximizedWindows = disable;
+    Q_EMIT disableBordersForMaximizedWindowsChanged();
 }
 
 bool CentralLayout::isCurrent()
@@ -143,6 +159,7 @@ Data::Layout CentralLayout::data() const
     cdata.isActive = (m_corona != nullptr);
     cdata.isLocked = !isWritable();
     cdata.isShownInMenu = showInMenu();
+    cdata.hasDisabledBorders = disableBordersForMaximizedWindows();
     cdata.popUpMargin = popUpMargin();
     cdata.schemeFile = schemeFile();
     cdata.activities = activities();
@@ -161,6 +178,7 @@ void CentralLayout::onSchemeFileChanged()
 
 void CentralLayout::loadConfig()
 {
+    m_disableBordersForMaximizedWindows = m_layoutGroup.readEntry(QStringLiteral("disableBordersForMaximizedWindows"), false);
     m_showInMenu = m_layoutGroup.readEntry(QStringLiteral("showInMenu"), false);
     m_activities = m_layoutGroup.readEntry(QStringLiteral("activities"), QStringList());
 
@@ -171,6 +189,7 @@ void CentralLayout::saveConfig()
 {
     qCDebug(latteLayout) << "CENTRAL layout is saving... for layout:" << m_layoutName;
     m_layoutGroup.writeEntry(QStringLiteral("showInMenu"), m_showInMenu);
+    m_layoutGroup.writeEntry(QStringLiteral("disableBordersForMaximizedWindows"), m_disableBordersForMaximizedWindows);
     m_layoutGroup.writeEntry(QStringLiteral("activities"), m_activities);
     m_layoutGroup.sync();
 }
