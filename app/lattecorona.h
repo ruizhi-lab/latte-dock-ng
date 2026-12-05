@@ -263,6 +263,10 @@ private:
     QList<KDeclarative::QmlObjectSharedEngine *> m_alternativesObjects;
 
     QTimer m_viewsScreenSyncTimer;
+    QTimer m_windowColorSchemeProviderTimer;
+    bool m_windowColorSchemeProviderCheckInFlight{false};
+
+    void checkWindowColorSchemeProvider();
 
     //! Cache for availableScreenRectWithCriteria to avoid recomputing
     //! expensive QRegion subtractions when inputs are unchanged.

@@ -190,6 +190,7 @@ private Q_SLOTS:
     void defaultTemplatesExcludeMailLauncher();
     void latteTasksExposesPlasmaLauncherApi();
     void latteDockDbusExportsLauncherApi();
+    void windowColorProviderUsesStableIdentityAndFallback();
     void latteLauncherActionIsOptionalAndArbitrated();
     void plasmaKickerActionAddsLaunchersToLatteDock();
     void containmentClearsParabolicStateWhenEdgeChanges();
@@ -686,6 +687,33 @@ void SourceContractTest::latteDockDbusExportsLauncherApi()
     QVERIFY(header.contains(QStringLiteral("bool hasLauncher(QString launcherUrl, QString screenName);")));
     QVERIFY(header.contains(QStringLiteral("bool addLauncher(QString launcherUrl, QString screenName);")));
     QVERIFY(header.contains(QStringLiteral("bool removeLauncher(QString launcherUrl, QString screenName);")));
+}
+
+void
+SourceContractTest::windowColorProviderUsesStableIdentityAndFallback()
+{
+    QFile corona(QStringLiteral(LATTE_SOURCE_DIR "/app/lattecorona.cpp"));
+    QVERIFY(corona.open(QFile::ReadOnly));
+    const QString coronaSource = QString::fromUtf8(corona.readAll());
+    QVERIFY(coronaSource.contains(QStringLiteral("lastIndexOf(QLatin1Char('-'))")));
+    QVERIFY(coronaSource.contains(QStringLiteral("const QUuid uuid = QUuid::fromString(windowId);")));
+    QVERIFY(coronaSource.contains(QStringLiteral("m_wm->schemesTracker()->setColorSchemeForWindow(windowId.toUtf8(), scheme);")));
+    QVERIFY(!coronaSource.contains(QStringLiteral("setColorSchemeForWindow(activeWid")));
+    QVERIFY(coronaSource.contains(QStringLiteral("isScriptLoaded")));
+    QVERIFY(coronaSource.contains(QStringLiteral("lattewindowcolors")));
+
+    QFile schemes(QStringLiteral(LATTE_SOURCE_DIR "/app/wm/tracker/schemes.cpp"));
+    QVERIFY(schemes.open(QFile::ReadOnly));
+    const QString schemesSource = QString::fromUtf8(schemes.readAll());
+    QVERIFY(schemesSource.contains(QStringLiteral("Schemes::clearColorSchemes()")));
+    QVERIFY(schemesSource.contains(QStringLiteral("Q_EMIT m_wm->windowChanged(wid);")));
+    QVERIFY(schemesSource.contains(QStringLiteral("Q_EMIT colorSchemeChanged(wid);")));
+    QVERIFY(schemesSource.contains(QStringLiteral("if (schemeFile.isEmpty()) {")));
+
+    QFile appearance(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/pages/AppearanceConfig.qml"));
+    QVERIFY(appearance.open(QFile::ReadOnly));
+    const QString appearanceSource = QString::fromUtf8(appearance.readAll());
+    QVERIFY(!appearanceSource.contains(QStringLiteral("text: i18n(\"From Window\")")));
 }
 
 void

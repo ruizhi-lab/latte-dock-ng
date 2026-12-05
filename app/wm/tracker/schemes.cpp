@@ -48,10 +48,13 @@ void Schemes::init()
         if (wid == m_wm->activeWindow()) {
             Q_EMIT m_wm->activeWindowChanged(wid);
         }
+
+        Q_EMIT m_wm->windowChanged(wid);
     });
 
     connect(m_wm, &AbstractWindowInterface::windowRemoved, this, [this](WindowId wid) {
         m_windowScheme.remove(wid);
+        Q_EMIT colorSchemeChanged(wid);
     });
 
     //! track for changing default scheme
@@ -136,10 +139,11 @@ SchemeColors *Schemes::schemeForWindow(WindowId wid)
     return nullptr;
 }
 
-void Schemes::setColorSchemeForWindow(WindowId wid, QString scheme)
+void
+Schemes::setColorSchemeForWindow(WindowId wid, QString scheme)
 {
     if (scheme == QLatin1String("kdeglobals") && !m_windowScheme.contains(wid)) {
-        //default scheme does not have to be set
+        // default scheme does not have to be set
         return;
     }
 
@@ -147,19 +151,40 @@ void Schemes::setColorSchemeForWindow(WindowId wid, QString scheme)
         //! a window that previously had an explicit set scheme now is set back to default scheme
         m_windowScheme.remove(wid);
     } else {
-        QString schemeFile = SchemeColors::possibleSchemeFile(scheme);
+        const QString schemeFile = SchemeColors::possibleSchemeFile(scheme);
+        qCDebug(latteWm) << "Window color scheme file:" << wid << schemeFile;
 
-        if (!m_schemes.contains(schemeFile)) {
-            //! when this scheme file has not been loaded yet
-            m_schemes[schemeFile] = new SchemeColors(this, schemeFile);
+        if (schemeFile.isEmpty()) {
+            m_windowScheme.remove(wid);
+        } else {
+            if (!m_schemes.contains(schemeFile)) {
+                //! when this scheme file has not been loaded yet
+                m_schemes[schemeFile] = new SchemeColors(this, schemeFile);
+            }
+
+            m_windowScheme[wid] = schemeFile;
         }
-
-        m_windowScheme[wid] = schemeFile;
     }
 
     Q_EMIT colorSchemeChanged(wid);
 }
 
+void
+Schemes::clearColorSchemes()
+{
+    if (m_windowScheme.isEmpty()) {
+        return;
+    }
+
+    const auto windowIds = m_windowScheme.keys();
+    m_windowScheme.clear();
+
+    for (const auto &windowId : windowIds) {
+        Q_EMIT colorSchemeChanged(windowId);
+    }
+
+    updateDefaultScheme();
+}
 }
 }
 }
