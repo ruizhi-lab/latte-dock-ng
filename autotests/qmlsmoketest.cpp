@@ -3817,6 +3817,8 @@ void QmlSmokeTest::plasmaVolumeBootstrapLoadsFromSource()
     QVERIFY(object);
     QCOMPARE(object->property("bootstrapAttempts").toInt(), 0);
     QCOMPARE(object->property("bootstrapMaxAttempts").toInt(), 5);
+    QCOMPARE(object->property("maxVolumeValue").toInt(), 81920);
+    QCOMPARE(object->property("volumeStep").toInt(), 3277);
 
     QObject *paFixTimer = object->property("paFixTimer").value<QObject *>();
     QVERIFY(paFixTimer);
@@ -4003,6 +4005,7 @@ ListModel { dynamicRoles: true }
     auto count = [&engine](const QString &launcher) { return engine.evaluate(QStringLiteral("audio.streamsForTask('google-chrome', '%1', 'Google Chrome', 100).length").arg(launcher)).toInt(); };
     QTRY_COMPARE(count(QStringLiteral("google-chrome")), 1);
     QCOMPARE(count(QStringLiteral("chrome-music-Default")), 0);
+    QCOMPARE(engine.evaluate(QStringLiteral("audio.instantiator.objectAt(0).volume")).toInt(), 100);
     auto activity = engine.evaluate(QStringLiteral("var info = audio.instantiator.objectAt(0); info.activityMonitor.volume = 0.2; info.recentlyAudible"));
     QVERIFY2(!activity.isError(), qPrintable(activity.toString()));
     QVERIFY(activity.toBool());

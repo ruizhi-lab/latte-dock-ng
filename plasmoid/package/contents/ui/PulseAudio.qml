@@ -8,6 +8,7 @@ import QtQuick
 
 import org.kde.plasma.private.volume
 import "../code/AudioStreamMatch.js" as AudioStreamMatch
+import "../code/PulseVolume.js" as PulseVolume
 
 QtObject {
     id: pulseAudio
@@ -50,15 +51,13 @@ QtObject {
     }
 
     property int maxVolumePercent: 125
-    readonly property int normalVolume: typeof VolumeInfo !== "undefined" ? VolumeInfo.normalVolume : PulseAudio.NormalVolume
-    readonly property int minimumVolume: typeof VolumeInfo !== "undefined" ? VolumeInfo.minimumVolume : PulseAudio.MinimalVolume
-    property int maxVolumeValue: Math.round(maxVolumePercent * normalVolume / 100.0)
-    property int volumeStep: Math.round(5 * normalVolume / 100.0)
+    property int maxVolumeValue: Math.round(maxVolumePercent * PulseVolume.normal / 100.0)
+    property int volumeStep: Math.round(5 * PulseVolume.normal / 100.0)
     property int bootstrapAttempts: 0
     readonly property int bootstrapMaxAttempts: 5
 
     function boundVolume(volume) {
-        return Math.max(minimumVolume, Math.min(volume, maxVolumeValue));
+        return Math.max(PulseVolume.muted, Math.min(volume, maxVolumeValue));
     }
 
     function isStreamAssigned(stream) {
@@ -136,7 +135,7 @@ QtObject {
             // whether there is nothing actually going on on that stream
             readonly property bool corked: Corked
 
-            readonly property int volume: Math.round(pulseVolume / pulseAudio.normalVolume * 100.0)
+            readonly property int volume: Math.round(pulseVolume / PulseVolume.normal * 100.0)
             readonly property int pulseVolume: Volume
 
             readonly property real activityThreshold: 0.00001
