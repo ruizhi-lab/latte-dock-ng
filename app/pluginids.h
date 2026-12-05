@@ -44,6 +44,7 @@ inline constexpr const char kKsmServerInterface[] = "org.kde.KSMServerInterface"
 
 // KWin effect / KDE globals
 inline constexpr const char kKWinLatteWindowColors[] = "kwin/scripts/lattewindowcolors";
+inline constexpr const char kKWinLatteBorderless[] = "kwin/scripts/latteborderless";
 inline constexpr const char kKdeGlobals[] = "kdeglobals";
 inline constexpr const char kPlasmaShellRc[] = "plasma-org.kde.plasma.desktop-appletsrc";
 

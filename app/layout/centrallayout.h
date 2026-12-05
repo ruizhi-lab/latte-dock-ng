@@ -47,6 +47,9 @@ public:
     bool showInMenu() const;
     void setShowInMenu(bool show);
 
+    bool disableBordersForMaximizedWindows() const;
+    void setDisableBordersForMaximizedWindows(bool disable);
+
     bool isForFreeActivities() const;
     bool isOnAllActivities() const;
 
@@ -66,6 +69,7 @@ public:
 Q_SIGNALS:
     void schemeChanged();
     void showInMenuChanged();
+    void disableBordersForMaximizedWindowsChanged();
 
 private Q_SLOTS:
     void loadConfig();
@@ -80,6 +84,7 @@ private:
     void setScheme(Latte::WindowSystem::SchemeColors *_scheme);
 
 private:
+    bool m_disableBordersForMaximizedWindows{false};
     bool m_showInMenu{false};
     QStringList m_activities;
 

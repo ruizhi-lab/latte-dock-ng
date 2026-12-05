@@ -323,6 +323,7 @@ managed_dirs=(
     "${install_prefix}/share/plasma/plasmoids/org.kde.latte.containment"
     "${install_prefix}/share/plasma/plasmoids/org.kde.latte.plasmoid"
     "${install_prefix}/share/plasma/plasmoids/org.kde.latte.separator"
+    "${install_prefix}/share/plasma/plasmoids/org.kde.latte.spacer"
     "${install_prefix}/share/plasma/shells/org.kde.latte.shell"
     "${install_prefix}/share/latte-dock-ng/help"
 )
@@ -366,7 +367,7 @@ cleanup_prefix_assets() {
         done
     done
     remove_file "${prefix}/share/icons/hicolor/scalable/apps/org.kde.latte.plasmoid.svg"
-    for domain in latte-dock plasma_containmentactions_lattecontextmenu plasma_applet_org.kde.latte.plasmoid plasma_applet_org.kde.latte.containment latte_indicator_org.kde.latte.default latte_indicator_org.kde.latte.plasma; do
+    for domain in latte-dock plasma_containmentactions_lattecontextmenu plasma_applet_org.kde.latte.plasmoid plasma_applet_org.kde.latte.containment plasma_applet_org.kde.latte.separator plasma_applet_org.kde.latte.spacer latte_indicator_org.kde.latte.default latte_indicator_org.kde.latte.plasma; do
         for path in "${prefix}"/share/locale/*/LC_MESSAGES/"${domain}.mo"; do
             [[ -f "$path" ]] && remove_file "$path"
         done
@@ -390,6 +391,7 @@ if [[ "$install_mode" == "system" ]]; then
                 "${prefix}/share/plasma/plasmoids/org.kde.latte.containment" \
                 "${prefix}/share/plasma/plasmoids/org.kde.latte.plasmoid" \
                 "${prefix}/share/plasma/plasmoids/org.kde.latte.separator" \
+                "${prefix}/share/plasma/plasmoids/org.kde.latte.spacer" \
                 "${prefix}/share/plasma/shells/org.kde.latte.shell"; do
             remove_tree "$dir_path"
         done

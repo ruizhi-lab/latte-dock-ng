@@ -205,6 +205,7 @@ public Q_SLOTS:
 
     //! values are separated with a "-" character
     void windowColorScheme(QString windowIdAndScheme);
+    bool borderlessMaximizedEnabled();
     void updateDockItemBadge(QString identifier, QString value);
 
     void unload();
@@ -265,8 +266,12 @@ private:
     QTimer m_viewsScreenSyncTimer;
     QTimer m_windowColorSchemeProviderTimer;
     bool m_windowColorSchemeProviderCheckInFlight{false};
+    bool m_windowColorSchemeProviderSynchronize{true};
 
     void checkWindowColorSchemeProvider();
+    void loadWindowColorSchemeProvider();
+    void finishWindowColorSchemeProvider(bool present);
+    void loadBorderlessMaximizedProvider();
 
     //! Cache for availableScreenRectWithCriteria to avoid recomputing
     //! expensive QRegion subtractions when inputs are unchanged.

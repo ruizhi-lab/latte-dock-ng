@@ -28,6 +28,7 @@ bool Layout::operator==(const Layout &rhs) const
            && (isLocked == rhs.isLocked)
            && (isShownInMenu == rhs.isShownInMenu)
            && (isTemplate == rhs.isTemplate)
+           && (hasDisabledBorders == rhs.hasDisabledBorders)
            && (popUpMargin == rhs.popUpMargin)
            && (schemeFile == rhs.schemeFile)
            && (activities == rhs.activities)

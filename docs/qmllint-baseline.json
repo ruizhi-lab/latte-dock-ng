@@ -3,6 +3,34 @@
     {
       "category": "block-scope-var-declaration",
       "count": 2,
+      "file": "app/kwin/latteborderless/contents/code/main.qml",
+      "message": "var declaration in block scope is hoisted to function scope Replace it with const or let to silence the warning",
+      "severity": "warning"
+    },
+    {
+      "category": "import",
+      "count": 1,
+      "file": "app/kwin/latteborderless/contents/code/main.qml",
+      "message": "Failed to import org.kde.kwin. Are your import paths set up properly?",
+      "severity": "warning"
+    },
+    {
+      "category": "import",
+      "count": 1,
+      "file": "app/kwin/latteborderless/contents/code/main.qml",
+      "message": "Warnings occurred while importing module \"org.kde.kwin\":",
+      "severity": "warning"
+    },
+    {
+      "category": "unqualified",
+      "count": 3,
+      "file": "app/kwin/latteborderless/contents/code/main.qml",
+      "message": "Unqualified access",
+      "severity": "warning"
+    },
+    {
+      "category": "block-scope-var-declaration",
+      "count": 2,
       "file": "compat/qml/org/kde/latte/compat/taskmanager/Backend.qml",
       "message": "var declaration in block scope is hoisted to function scope Replace it with const or let to silence the warning",
       "severity": "warning"
@@ -1325,7 +1353,7 @@
     },
     {
       "category": "unqualified",
-      "count": 185,
+      "count": 184,
       "file": "containment/package/contents/ui/applet/AppletItem.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -1857,7 +1885,7 @@
     },
     {
       "category": "unqualified",
-      "count": 77,
+      "count": 71,
       "file": "containment/package/contents/ui/colorizer/Manager.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -1969,7 +1997,7 @@
     },
     {
       "category": "block-scope-var-declaration",
-      "count": 76,
+      "count": 71,
       "file": "containment/package/contents/ui/main.qml",
       "message": "var declaration in block scope is hoisted to function scope Replace it with const or let to silence the warning",
       "severity": "warning"
@@ -4825,7 +4853,7 @@
     },
     {
       "category": "unqualified",
-      "count": 18,
+      "count": 19,
       "file": "plasmoid/package/contents/ui/config/ConfigInteraction.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -6007,8 +6035,15 @@
       "severity": "warning"
     },
     {
+      "category": "missing-property",
+      "count": 1,
+      "file": "shell/package/contents/configuration/pages/AppearanceConfig.qml",
+      "message": "Member \"layoutDirection\" not found on type \"QQmlApplication\"",
+      "severity": "warning"
+    },
+    {
       "category": "unqualified",
-      "count": 231,
+      "count": 242,
       "file": "shell/package/contents/configuration/pages/AppearanceConfig.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -6029,7 +6064,7 @@
     },
     {
       "category": "unqualified",
-      "count": 187,
+      "count": 193,
       "file": "shell/package/contents/configuration/pages/BehaviorConfig.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -6050,7 +6085,7 @@
     },
     {
       "category": "unqualified",
-      "count": 130,
+      "count": 131,
       "file": "shell/package/contents/configuration/pages/TasksConfig.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -6322,6 +6357,7 @@
   },
   "manifest": {
     "attemptedFiles": [
+      "app/kwin/latteborderless/contents/code/main.qml",
       "autotests/qml/tst_combobox_wheel.qml",
       "autotests/qml/tst_scrollarea_wheel.qml",
       "compat/qml/org/kde/latte/compat/taskmanager/Backend.qml",
@@ -6574,6 +6610,7 @@
     ],
     "complete": true,
     "fileExitCodes": {
+      "app/kwin/latteborderless/contents/code/main.qml": 0,
       "autotests/qml/tst_combobox_wheel.qml": 0,
       "autotests/qml/tst_scrollarea_wheel.qml": 0,
       "compat/qml/org/kde/latte/compat/taskmanager/Backend.qml": 0,

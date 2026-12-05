@@ -67,6 +67,7 @@
 <tr><td>Intervalo das janelas maximizadas (px) <span class="advanced">Avançado</span></td><td>Reservar 0–128 pixels adicionais entre as janelas e este dock no modo Sempre Visível. Predefinição: 0. Isto é separado do intervalo flutuante da borda do ecrã e soma-se a qualquer intervalo espelhado; os modos de ocultação automática não reservam este espaço.</td></tr>
 <tr class="group"><td colspan="2">Cores</td></tr>
 <tr><td>Cores / Paleta <span class="advanced">Avançado</span></td><td>Escolher Cores do Tema Plasma, Cores Escuras, Cores Claras, Cores Personalizadas do Layout, Invertido ou Cores Inteligentes Baseadas no Fundo do Ambiente de Trabalho. Cores Personalizadas do Layout usam o esquema de cores do layout; Inteligente segue o papel de parede.</td></tr>
+<tr><td>Da Janela <span class="advanced">Avançado</span></td><td>Use o esquema da janela ativa ou o de uma janela que toque nesta doca. O fornecedor KWin integrado inicia automaticamente; se não estiver disponível ou não existir um esquema utilizável, é usada a paleta normal e a sua escolha é preservada.</td></tr>
 <tr><td>Usar cor de fundo personalizada / Cor do dia <span class="advanced">Avançado</span></td><td>Substituir o fundo deste dock por uma cor escolhida; o contraste do texto ajusta-se automaticamente. Desativado por predefinição. As paletas derivadas de janelas e a paleta Plasma para applets expandidos mantêm prioridade. A opacidade permanece uma definição de fundo separada.</td></tr>
 <tr><td>Alternar cores de fundo pela hora do dia / Cor da noite / Início do dia (hora local) / Início da noite (hora local) <span class="advanced">Avançado</span></td><td>Opcionalmente, alterne entre duas cores personalizadas usando horários locais de 24 horas. Padrões: dia 07:00, noite 19:00. A hora de início é inclusiva. Os intervalos podem cruzar a meia-noite; horários iguais mantêm a cor do dia durante todo o dia. Desativar a programação mantém a cor do dia. O relógio é verificado a cada segundo, incluindo após a retomada.</td></tr>
 <tr class="group"><td colspan="2">Fundo</td></tr>
@@ -163,6 +164,8 @@
 <tr><td>Ícone</td><td>Escolher um ícone para o layout. O botão limpar remove-o.</td></tr>
 <tr><td>Cores Personalizadas</td><td>Escolher um ficheiro de esquema de cores personalizado para este layout.</td></tr>
 <tr><td>Margem do PopUp</td><td>Definir a margem usada pelos popups do layout; desativado significa usar o padrão.</td></tr>
+<tr><td>Esconder os contornos da janela para as janelas maximizadas</td><td>Ative por esquema. As janelas normais totalmente maximizadas perdem os contornos; são preservadas as janelas em ecrã inteiro, parcialmente maximizadas, já sem contornos e alteradas manualmente. Os contornos são restaurados ao desmaximizar, desativar, mudar de esquema ou atividade, sair ou falhar o Latte e descarregar o script. Os esquemas importados começam desativados.</td></tr>
+
 <tr><td>Mostrar no menu de contexto de layouts quando possível</td><td>Mostrar este layout no menu de Layouts do dock quando a atividade atual o permitir.</td></tr>
 </tbody></table></div>
 <h3 id="docks-dialog">Diálogo de Docks</h3>

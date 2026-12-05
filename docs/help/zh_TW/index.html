@@ -69,6 +69,7 @@
 <tr><td>與最大化視窗的間距（像素） <span class="advanced">進階</span><small>Gap from maximized windows (px)</small></td><td>在永遠可見模式下，在視窗與目前 Dock 之間額外預留 0–128 像素，預設為 0。此項獨立於螢幕邊緣浮動間隙，並與鏡像間隙相加；自動隱藏模式不預留此空間。</td></tr>
 <tr class="group"><td colspan="2">顏色</td></tr>
 <tr><td>顏色 / 調色盤 <span class="advanced">進階</span><small>Colors / Palette</small></td><td>選擇 Plasma 佈景主題顏色、深色、淺色、佈局自訂顏色、反轉，或基於桌面背景的智慧顏色。佈局自訂顏色使用佈局自己的配色方案；智慧顏色跟隨桌布。</td></tr>
+<tr><td>來自視窗 <span class="advanced">進階</span><small>From Window</small></td><td>使用作用中視窗或接觸此 Dock 的視窗的配色方案。內建 KWin 資料來源會自動啟動；如果資料來源或可用的配色方案不可用，則使用一般調色盤，並保留你的選擇。</td></tr>
 <tr><td>使用自訂背景顏色 / 日間顏色 <span class="advanced">進階</span><small>Use custom background color / Day color</small></td><td>為目前 Dock 選擇背景顏色，文字對比度自動調整，預設關閉。跟隨視窗配色和展開元件時的 Plasma 配色優先。不透明度仍由獨立的背景設定控制。</td></tr>
 <tr><td>依時段切換背景顏色 / 夜間顏色 / 日間開始時間（本地時間）/ 夜間開始時間（本地時間） <span class="advanced">進階</span><small>Switch background colors by time of day / Night color / Day starts (local time) / Night starts (local time)</small></td><td>依本地 24 小時時間在兩種自訂顏色之間切換，預設日間 07:00、夜間 19:00，從開始時間起生效。時段可以跨越午夜；兩個時間相同時全天使用日間顏色。關閉定時切換後使用日間顏色。每秒檢查時鐘，休眠恢復後也會更新。</td></tr>
 <tr class="group"><td colspan="2">背景</td></tr>
@@ -165,6 +166,8 @@
 <tr><td>圖示<small>Icon</small></td><td>為佈局選擇圖示。清除按鈕會移除圖示。</td></tr>
 <tr><td>自訂顏色<small>Custom Colors</small></td><td>為此佈局選擇自訂配色方案檔案。</td></tr>
 <tr><td>彈出邊距<small>PopUp Margin</small></td><td>設定佈局彈出視窗使用的邊距；「停用」表示使用預設值。</td></tr>
+<tr><td>隱藏最大化視窗的視窗邊框<small>Hide window borders for maximized windows</small></td><td>按佈局啟用。完全最大化的普通視窗會隱藏邊框；全螢幕、部分最大化、原本無邊框以及手動修改過的視窗保持原狀。取消最大化、停用、切換佈局或活動、Latte 結束或當機以及卸載腳本時都會恢復邊框。匯入的佈局預設停用。</td></tr>
+
 <tr><td>盡可能在佈局右鍵選單中顯示<small>Show in layouts context menu when possible</small></td><td>目前活動允許時，在 Dock 的「佈局」選單中顯示此佈局。</td></tr>
 </tbody></table></div>
 <h3 id="docks-dialog">Dock 對話方塊</h3>

@@ -168,6 +168,8 @@ install(FILES dbus/org.kde.LatteDock.xml DESTINATION ${KDE_INSTALL_DBUSINTERFACE
 install(FILES lattedock.notifyrc DESTINATION ${KDE_INSTALL_KNOTIFYRCDIR})
 install(FILES latte-layouts.knsrc DESTINATION  ${KDE_INSTALL_KNSRCDIR})
 install(FILES latte-indicators.knsrc DESTINATION  ${KDE_INSTALL_KNSRCDIR})
+install(DIRECTORY kwin/lattewindowcolors DESTINATION ${KDE_INSTALL_DATADIR}/kwin/scripts)
+install(DIRECTORY kwin/latteborderless DESTINATION ${KDE_INSTALL_DATADIR}/kwin/scripts)
 
 
 add_subdirectory(packageplugins)

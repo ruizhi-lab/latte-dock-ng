@@ -1006,6 +1006,7 @@ void Layouts::save()
 
         //! Extra Properties
         central->setShowInMenu(iLayoutCurrentData.isShownInMenu);
+        central->setDisableBordersForMaximizedWindows(iLayoutCurrentData.hasDisabledBorders);
         central->setPopUpMargin(iLayoutCurrentData.popUpMargin);
         central->setActivities(iLayoutCurrentData.activities);
 

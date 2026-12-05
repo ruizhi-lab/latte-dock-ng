@@ -127,6 +127,10 @@ bool Storage::isLatteContainment(const KConfigGroup &group) const
 
 bool Storage::enableImportedPanelBehavior(const KSharedConfigPtr &config) const
 {
+    // Importing a layout must not alter window decorations without explicit opt-in.
+    KConfigGroup layoutSettings(config, QStringLiteral("LayoutSettings"));
+    layoutSettings.writeEntry(QStringLiteral("disableBordersForMaximizedWindows"), false);
+
     KConfigGroup containments(config, QStringLiteral("Containments"));
     for (const auto ids = containments.groupList(); const auto &id : ids) {
         KConfigGroup containment = containments.group(id);

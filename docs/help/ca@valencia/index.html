@@ -67,6 +67,7 @@
 <tr><td>Espai des de les finestres maximitzades (px) <span class="advanced">Avançat</span></td><td>Reserva entre 0 i 128 píxels addicionals entre les finestres i aquest dock en el mode Sempre Visible. Predeterminat: 0. Això és independent de l'espai flotant de la vora de la pantalla i se suma a qualsevol espai reflectit; els modes d'ocultació automàtica no reserven aquest espai.</td></tr>
 <tr class="group"><td colspan="2">Colors</td></tr>
 <tr><td>Colors / Paleta <span class="advanced">Avançat</span></td><td>Tria Colors del Tema de Plasma, Colors Foscos, Colors Clar, Colors Personalitzats del Disseny, Invertits o Colors Intel·ligents Basats en el Fons de l'Escriptori. Els Colors Personalitzats del Disseny utilitzen l'esquema de colors del disseny; els Intel·ligents segueixen el fons de pantalla.</td></tr>
+<tr><td>Des de la finestra <span class="advanced">Avançat</span></td><td>Utilitza l'esquema de la finestra activa o el d'una finestra que toque este panell. El proveïdor KWin integrat s'inicia automàticament; si no està disponible o no hi ha cap esquema usable, s'utilitza la paleta normal i es conserva la vostra selecció.</td></tr>
 <tr><td>Utilitza un color de fons personalitzat / Color de dia <span class="advanced">Avançat</span></td><td>Substitueix el fons d'aquest dock amb un color triat; el contrast del text s'ajusta automàticament. Desactivat per defecte. Les paletes derivades de la finestra i la paleta de Plasma per als applets expandits mantenen la prioritat. L'opacitat continua sent una configuració de fons separada.</td></tr>
 <tr><td>Canvia els colors de fons segons l'hora del dia / Color de nit / Inici del dia (hora local) / Inici de la nit (hora local) <span class="advanced">Avançat</span></td><td>Opcionalment, canvia entre dos colors personalitzats utilitzant horaris locals de 24 hores. Per defecte: dia 07:00, nit 19:00. L'hora d'inici és inclusiva. Els intervals poden creuar la mitjanit; si les hores són iguals, es manté el color de dia tot el dia. Desactivar la programació manté el color de dia. El rellotge es comprova cada segon, també després de reprendre.</td></tr>
 <tr class="group"><td colspan="2">Fons</td></tr>
@@ -163,6 +164,8 @@
 <tr><td>Icona</td><td>Trieu una icona per al disseny. El botó d'esborrar l'elimina.</td></tr>
 <tr><td>Colors Personalitzats</td><td>Trieu un fitxer d'esquema de colors personalitzat per a aquest disseny.</td></tr>
 <tr><td>Marge de la Finestra Emergent</td><td>Estableix el marge utilitzat per les finestres emergents del disseny; desactivat significa utilitzar el predeterminat.</td></tr>
+<tr><td>Oculta les vores de la finestra de les finestres maximitzades</td><td>Activeu-ho per disposició. Les finestres normals completament maximitzades perden les vores; es preserva l'estat de les finestres a pantalla completa, parcialment maximitzades, sense vores prèviament o canviades manualment. Les vores es restauren en desmaximitzar, desactivar, canviar de disposició o activitat, sortir o fallar Latte i descarregar l'script. Les disposicions importades comencen desactivades.</td></tr>
+
 <tr><td>Mostra al menú contextual de dissenys quan sigui possible</td><td>Mostra aquest disseny al menú de Dissenys del dock quan l'activitat actual ho permeti.</td></tr>
 </tbody></table></div>
 <h3 id="docks-dialog">Diàleg de Docks</h3>

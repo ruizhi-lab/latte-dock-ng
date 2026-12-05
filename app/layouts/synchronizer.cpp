@@ -299,6 +299,18 @@ CentralLayout *Synchronizer::centralLayout(QString layoutname) const
     return nullptr;
 }
 
+bool Synchronizer::borderlessMaximizedEnabled() const
+{
+    const auto layouts = currentLayouts();
+    for (const auto layout : layouts) {
+        if (layout->disableBordersForMaximizedWindows()) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 QList<CentralLayout *> Synchronizer::currentLayouts() const
 {
     QList<CentralLayout *> layouts;

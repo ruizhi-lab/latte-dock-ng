@@ -23,6 +23,7 @@ PlasmaComponents.Page {
     required property var dialog
     required property var latteView
     required property var viewConfig
+    required property var universalSettings
     required property var themeExtended
     readonly property var units: page.dialog.units
     width: content.width + content.Layout.leftMargin * 2
@@ -925,6 +926,8 @@ PlasmaComponents.Page {
                 rowSpacing: units.smallSpacing
                 columns: 2
 
+                readonly property bool colorsScriptIsPresent: !!page.universalSettings && page.universalSettings.colorsScriptIsPresent
+
                 PlasmaComponents.Label {
                     text: i18n("Palette")
                 }
@@ -972,6 +975,42 @@ PlasmaComponents.Page {
                             return 5;
                         }
                     }
+                }
+
+                PlasmaComponents.Label {
+                    text: i18n("From Window")
+                }
+
+                LatteComponents.ComboBox {
+                    Layout.fillWidth: true
+                    model: [
+                        {
+                            name: i18n("Disabled"),
+                            icon: "",
+                            toolTip: i18n("Colors are not going to take into account any windows")
+                        },{
+                            name: i18n("Current Active Window"),
+                            icon: !colorsGridLayout.colorsScriptIsPresent ? "state-warning" : "",
+                            toolTip: colorsGridLayout.colorsScriptIsPresent ?
+                                         i18n("Colors are going to be based on the active window") :
+                                         i18n("Colors are going to be based on the active window.\nWarning: The Latte Window Colors KWin script is not running. Normal palette colors are used until it is available.")
+                        },{
+                            name: i18n("Any Touching Window"),
+                            icon: !colorsGridLayout.colorsScriptIsPresent ? "state-warning" : "",
+                            toolTip: colorsGridLayout.colorsScriptIsPresent ?
+                                         i18n("Colors are going to be based on windows that are touching the view") :
+                                         i18n("Colors are going to be based on windows that are touching the view.\nWarning: The Latte Window Colors KWin script is not running. Normal palette colors are used until it is available.")
+                        }
+                    ]
+
+                    textRole: "name"
+                    iconRole: "icon"
+                    toolTipRole: "toolTip"
+                    blankSpaceForEmptyIcons: !colorsGridLayout.colorsScriptIsPresent
+                    popUpAlignRight: Qt.application.layoutDirection !== Qt.RightToLeft
+
+                    currentIndex: plasmoid.configuration.windowColors
+                    onCurrentIndexChanged: plasmoid.configuration.windowColors = currentIndex
                 }
 
                 QQC2.CheckBox {

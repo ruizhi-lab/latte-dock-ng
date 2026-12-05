@@ -34,7 +34,7 @@ public:
     Schemes(AbstractWindowInterface *parent);
     ~Schemes() override;
 
-    SchemeColors *schemeForWindow(WindowId wId);
+    SchemeColors *schemeForWindow(WindowId wId, bool fallbackToDefault = true);
     void setColorSchemeForWindow(WindowId wId, QString scheme);
 
     SchemeColors *schemeForFile(const QString &scheme);

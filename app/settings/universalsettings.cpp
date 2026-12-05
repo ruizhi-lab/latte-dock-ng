@@ -306,7 +306,9 @@ void UniversalSettings::updateColorsScriptIsPresent()
 {
     qCDebug(latteSettings) << "Updating Latte Colors Script presence...";
 
-    setColorsScriptIsPresent(!Layouts::Importer::standardPath(KWINCOLORSSCRIPT).isEmpty());
+    if (Layouts::Importer::standardPath(KWINCOLORSSCRIPT).isEmpty()) {
+        setColorsScriptIsPresent(false);
+    }
 }
 
 void UniversalSettings::trackedFileChanged(const QString &file)

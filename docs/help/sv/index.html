@@ -67,6 +67,7 @@
 <tr><td>Mellanrum från maximerade fönster (px) <span class="advanced">Avancerat</span></td><td>Reservera ytterligare 0–128 pixlar mellan fönster och denna docka i Alltid synligt-läge. Standard: 0. Detta är separat från det flytande mellanrummet vid skärmkanten och läggs till eventuella speglade mellanrum; auto-dölj-lägen reserverar inte detta utrymme.</td></tr>
 <tr class="group"><td colspan="2">Färger</td></tr>
 <tr><td>Färger / Palett <span class="advanced">Avancerat</span></td><td>Välj Plasma-temafärger, Mörka färger, Ljusa färger, Layouts anpassade färger, Omvänd, eller Smarta färger baserat på skrivbordsbakgrund. Layouts anpassade färger använder layoutens färgschema; Smart följer bakgrundsbilden.</td></tr>
+<tr><td>Från fönster <span class="advanced">Avancerat</span></td><td>Använd det aktiva fönstrets schema eller schemat för ett fönster som rör denna docka. Den medföljande KWin-leverantören startar automatiskt; om den eller ett användbart schema inte är tillgängligt används den normala paletten och ditt val bevaras.</td></tr>
 <tr><td>Använd anpassad bakgrundsfärg / Dagsfärg <span class="advanced">Avancerat</span></td><td>Åsidosätt denna dockas bakgrund med en vald färg; textkontrasten justeras automatiskt. Inaktiverat som standard. Färgpaletter härledda från fönster och Plasma-paletten för utökade applets behåller prioritet. Opacitet förblir en separat bakgrundsinställning.</td></tr>
 <tr><td>Byt bakgrundsfärger efter tid på dygnet / Nattfärg / Dag börjar (lokal tid) / Natt börjar (lokal tid) <span class="advanced">Avancerat</span></td><td>Växla valfritt mellan två anpassade färger med hjälp av lokala 24-timmarsklockslag. Standardvärden: dag 07:00, natt 19:00. Starttiden är inkluderande. Intervall kan korsa midnatt; lika tider behåller dagsfärgen hela dagen. Om schemat inaktiveras behålls dagsfärgen. Klockan kontrolleras varje sekund, även efter återupptagning.</td></tr>
 <tr class="group"><td colspan="2">Bakgrund</td></tr>
@@ -163,6 +164,8 @@
 <tr><td>Ikon</td><td>Välj en ikon för layouten. Rensa-knappen tar bort den.</td></tr>
 <tr><td>Anpassade färger</td><td>Välj en fil för anpassat färgschema för denna layout.</td></tr>
 <tr><td>PopUp-marginal</td><td>Ange marginalen som används av layout-popups; inaktiverad betyder att standardvärdet används.</td></tr>
+<tr><td>Dölj fönsterkanter för maximerade fönster</td><td>Aktivera per layout. Fullt maximerade normala fönster förlorar sina ramar; helskärm, delvis maximerade, redan ramfria och manuellt ändrade fönster bevaras. Ramar återställs vid avmaximering, inaktivering, layout- eller aktivitetsändring, Latte-avslut eller -krasch och skriptavlastning. Importerade layouter börjar inaktiverade.</td></tr>
+
 <tr><td>Visa i layouts-kontextmenyn när möjligt</td><td>Visa denna layout i dockans Layouts-meny när den aktuella aktiviteten tillåter det.</td></tr>
 </tbody></table></div>
 <h3 id="docks-dialog">Dockdialog</h3>

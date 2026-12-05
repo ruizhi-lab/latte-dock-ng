@@ -74,6 +74,7 @@ private:
     void reload();
 
     void setIsShownInMenu(bool inMenu);
+    void setHasDisabledBorders(bool disabled);
 
     void setCustomSchemeFile(const QString &file);
     void setIcon(const QString &icon);

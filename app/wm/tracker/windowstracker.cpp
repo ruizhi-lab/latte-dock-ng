@@ -1086,18 +1086,18 @@ void Windows::updateHints(Latte::View *view)
     setExistsWindowTouching(view, (foundTouchInCurScreen || foundActiveTouchInCurScreen || foundActiveGroupTouchInCurScreen));
     setExistsWindowTouchingEdge(view, (foundActiveEdgeTouchInCurScreen || foundTouchEdgeInCurScreen));
 
-    setActiveWindowScheme(view, (foundActiveInCurScreen ? m_wm->schemesTracker()->schemeForWindow(activeWinId) : nullptr));
+    setActiveWindowScheme(view, (foundActiveInCurScreen ? m_wm->schemesTracker()->schemeForWindow(activeWinId, false) : nullptr));
 
     if (foundActiveTouchInCurScreen) {
-        setTouchingWindowScheme(view, m_wm->schemesTracker()->schemeForWindow(activeTouchWinId));
+        setTouchingWindowScheme(view, m_wm->schemesTracker()->schemeForWindow(activeTouchWinId, false));
     } else if (foundActiveEdgeTouchInCurScreen) {
-        setTouchingWindowScheme(view, m_wm->schemesTracker()->schemeForWindow(activeTouchEdgeWinId));
+        setTouchingWindowScheme(view, m_wm->schemesTracker()->schemeForWindow(activeTouchEdgeWinId, false));
     } else if (foundMaximizedInCurScreen) {
-        setTouchingWindowScheme(view, m_wm->schemesTracker()->schemeForWindow(maxWinId));
+        setTouchingWindowScheme(view, m_wm->schemesTracker()->schemeForWindow(maxWinId, false));
     } else if (foundTouchInCurScreen) {
-        setTouchingWindowScheme(view, m_wm->schemesTracker()->schemeForWindow(touchWinId));
+        setTouchingWindowScheme(view, m_wm->schemesTracker()->schemeForWindow(touchWinId, false));
     } else if (foundTouchEdgeInCurScreen) {
-        setTouchingWindowScheme(view, m_wm->schemesTracker()->schemeForWindow(touchEdgeWinId));
+        setTouchingWindowScheme(view, m_wm->schemesTracker()->schemeForWindow(touchEdgeWinId, false));
     } else {
         setTouchingWindowScheme(view, nullptr);
     }
@@ -1163,7 +1163,7 @@ void Windows::updateHints(Latte::Layout::GenericLayout *layout)
     setActiveWindowMaximized(layout, foundActiveMaximized);
     setExistsWindowMaximized(layout, foundActiveMaximized || foundMaximized);
 
-    setActiveWindowScheme(layout, (foundActive ? m_wm->schemesTracker()->schemeForWindow(activeWinId) : nullptr));
+    setActiveWindowScheme(layout, (foundActive ? m_wm->schemesTracker()->schemeForWindow(activeWinId, false) : nullptr));
 
     if (foundActive) {
         m_layouts[layout]->setActiveWindow(activeWinId);

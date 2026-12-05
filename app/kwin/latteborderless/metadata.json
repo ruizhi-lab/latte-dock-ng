@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "ruizhi.zhong88@gmail.com",
+                "Name": "Ruizhi Zhong"
+            }
+        ],
+        "Description": "Remove decorations from maximized windows for the active Latte layout",
+        "Icon": "latte-dock-ng",
+        "Id": "latteborderless",
+        "License": "GPL-2.0-or-later",
+        "Name": "Latte Borderless Maximized"
+    },
+    "X-Plasma-API": "declarativescript",
+    "X-Plasma-MainScript": "code/main.qml"
+}
