@@ -24,6 +24,7 @@
 #include <KDirWatch>
 #include <KConfigGroup>
 #include <KSharedConfig>
+#include <kconfigsync.h>
 
 
 #define DEFAULTCOLORSCHEME QStringLiteral("default.colors")
@@ -225,7 +226,7 @@ void Theme::updateDefaultSchemeValues()
         defaultWMGroup.writeEntry(QStringLiteral("activeBackground"), normalWindowGroup.readEntry(QStringLiteral("BackgroundNormal"), QColor()));
         defaultWMGroup.writeEntry(QStringLiteral("activeForeground"), normalWindowGroup.readEntry(QStringLiteral("ForegroundNormal"), QColor()));
 
-        defaultWMGroup.sync();
+        Latte::syncConfig(defaultWMGroup);
     }
 }
 
@@ -270,7 +271,7 @@ void Theme::updateReversedSchemeValues()
                     reversedGroup.writeEntry(QStringLiteral("BackgroundNormal"), originalGroup.readEntry(QStringLiteral("ForegroundNormal"), QColor()));
                     reversedGroup.writeEntry(QStringLiteral("ForegroundNormal"), originalGroup.readEntry(QStringLiteral("BackgroundNormal"), QColor()));
 
-                    reversedGroup.sync();
+                    Latte::syncConfig(reversedGroup);
                 }
             }
         }
@@ -289,7 +290,7 @@ void Theme::updateReversedSchemeValues()
             reversedWMGroup.writeEntry(QStringLiteral("activeForeground"), normalWindowGroup.readEntry(QStringLiteral("BackgroundNormal"), QColor()));
             reversedWMGroup.writeEntry(QStringLiteral("inactiveBackground"), originalGroup.readEntry(QStringLiteral("inactiveForeground"), QColor()));
             reversedWMGroup.writeEntry(QStringLiteral("inactiveForeground"), originalGroup.readEntry(QStringLiteral("inactiveBackground"), QColor()));
-            reversedWMGroup.sync();
+            Latte::syncConfig(reversedWMGroup);
         }
 
         if (reversedWMGroup.keyList().contains(QStringLiteral("activeBlend"))
@@ -297,14 +298,14 @@ void Theme::updateReversedSchemeValues()
             KConfigGroup originalGroup(originalPtr, QStringLiteral("WM"));
             reversedWMGroup.writeEntry(QStringLiteral("activeBlend"), originalGroup.readEntry(QStringLiteral("inactiveBlend"), QColor()));
             reversedWMGroup.writeEntry(QStringLiteral("inactiveBlend"), originalGroup.readEntry(QStringLiteral("activeBlend"), QColor()));
-            reversedWMGroup.sync();
+            Latte::syncConfig(reversedWMGroup);
         }
 
         //! update scheme name
         QString originalSchemeName = WindowSystem::SchemeColors::schemeName(m_originalSchemePath);
         KConfigGroup generalGroup(reversedPtr, QStringLiteral("General"));
         generalGroup.writeEntry(QStringLiteral("Name"), QString(originalSchemeName + QLatin1String("_reversed")));
-        generalGroup.sync();
+        Latte::syncConfig(generalGroup);
     }
 }
 
@@ -539,7 +540,7 @@ void Theme::loadConfig()
 void Theme::saveConfig()
 {
     m_themeGroup.writeEntry(QStringLiteral("outlineWidth"), m_outlineWidth);
-    m_themeGroup.sync();
+    Latte::syncConfig(m_themeGroup);
 }
 
 void Theme::qmlRegisterTypes()

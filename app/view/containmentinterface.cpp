@@ -53,6 +53,7 @@
 #include <KDeclarative/ConfigPropertyMap>
 #include <KConfigLoader>
 #include <KIconThemes/KIconTheme>
+#include <kconfigsync.h>
 
 namespace {
 inline QString pluginIdFromMetaData(const KPluginMetaData &meta)
@@ -1838,7 +1839,7 @@ void ContainmentInterface::saveAppletsOrder(const QList<int> &order)
 
     KConfigGroup generalConfig = m_view->containment()->config().group(QStringLiteral("General"));
     generalConfig.writeEntry(QStringLiteral("appletOrder"), serializedOrder.join(QLatin1Char(';')));
-    generalConfig.sync();
+    Latte::syncConfig(generalConfig);
 }
 
 void ContainmentInterface::persistAppletsOrder(const QList<int> &order)
@@ -1876,7 +1877,7 @@ void ContainmentInterface::persistAppletsOrder(const QList<int> &order)
 
     KConfigGroup generalConfig = m_view->containment()->config().group(QStringLiteral("General"));
     generalConfig.writeEntry(QStringLiteral("appletOrder"), serializedOrder.join(QLatin1Char(';')));
-    generalConfig.sync();
+    Latte::syncConfig(generalConfig);
 }
 
 void ContainmentInterface::updateAppletsOrder()

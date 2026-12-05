@@ -6,6 +6,7 @@
 */
 
 #include <latte_debug.h>
+#include <kconfigsync.h>
 #include "visibilitymanager.h"
 
 // local
@@ -937,7 +938,7 @@ void VisibilityManager::saveConfig()
     config.writeEntry(QStringLiteral("raiseOnActivityChange"), m_raiseOnActivityChange);
     config.writeEntry(QStringLiteral("visibility"), static_cast<int>(m_mode));
 
-    config.sync();
+    Latte::syncConfig(config);
 }
 
 void VisibilityManager::restoreConfig()

@@ -5,6 +5,7 @@
 
 #include <KConfigGroup>
 #include <KSharedConfig>
+#include <kconfigsync.h>
 
 #include <QFile>
 #include <QTemporaryDir>
@@ -108,7 +109,7 @@ void ImporterLogicTest::layoutV2Recognized()
     const QString path = dir.path() + QStringLiteral("/v2.layout.latte");
     auto cfg = KSharedConfig::openConfig(path);
     KConfigGroup(cfg, QStringLiteral("LayoutSettings")).writeEntry(QStringLiteral("version"), 2);
-    cfg->sync();
+    Latte::syncConfig(*cfg);
     QCOMPARE(ImporterLogic::fileVersion(path, cfg), ImporterLogic::LayoutV2);
 }
 
@@ -118,7 +119,7 @@ void ImporterLogicTest::layoutV1IsUnknown()
     const QString path = dir.path() + QStringLiteral("/v1.layout.latte");
     auto cfg = KSharedConfig::openConfig(path);
     KConfigGroup(cfg, QStringLiteral("LayoutSettings")).writeEntry(QStringLiteral("version"), 1);
-    cfg->sync();
+    Latte::syncConfig(*cfg);
     QCOMPARE(ImporterLogic::fileVersion(path, cfg), ImporterLogic::Unknown);
 }
 

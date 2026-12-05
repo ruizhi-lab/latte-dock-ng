@@ -7,6 +7,7 @@
 #include "windowinfowrap.h"
 
 #include <KConfigGroup>
+#include <kconfigsync.h>
 
 #include <QBuffer>
 #include <QCoreApplication>
@@ -69,7 +70,7 @@ void WindowSystemUnitTest::metadataLookupUsesDirectDesktopMapping()
     KConfigGroup mapping(config, QStringLiteral("Mapping"));
     mapping.writeEntry(QStringLiteral("org.example.App"), QStringLiteral("/tmp/org.example.App.desktop"));
     mapping.writeEntry(QStringLiteral("org.example.Other::other-class"), QStringLiteral("/tmp/org.example.Other.desktop"));
-    config->sync();
+    Latte::syncConfig(*config);
 
     QCOMPARE(Latte::WindowSystem::windowUrlFromMetadata(QStringLiteral("org.example.App"), 0, config),
              QUrl(QStringLiteral("/tmp/org.example.App.desktop")));
@@ -96,7 +97,7 @@ void WindowSystemUnitTest::servicesFromCmdLineSingleWordRuntimeDoesNotRecurse()
 
     KSharedConfig::Ptr config = KSharedConfig::openConfig(dir.filePath(QStringLiteral("rulesrc")), KConfig::SimpleConfig);
     config->group(QStringLiteral("Settings")).writeEntry(QStringLiteral("TryIgnoreRuntimes"), QStringList{QStringLiteral("latte-test-runtime")});
-    config->sync();
+    Latte::syncConfig(*config);
 
     const KService::List services = Latte::WindowSystem::servicesFromCmdLine(QStringLiteral("latte-test-runtime"), QStringLiteral("probe"), config);
     QVERIFY(services.isEmpty());
@@ -126,7 +127,7 @@ void WindowSystemUnitTest::processLookupCanIgnoreConfiguredRuntimeWrapper()
     KSharedConfig::Ptr config = KSharedConfig::openConfig(dir.filePath(QStringLiteral("rulesrc")), KConfig::SimpleConfig);
     KConfigGroup settings(config, QStringLiteral("Settings"));
     settings.writeEntry(QStringLiteral("TryIgnoreRuntimes"), QStringList{QStringLiteral("latte-runtime-wrapper")});
-    config->sync();
+    Latte::syncConfig(*config);
 
     const QString executablePath = QCoreApplication::applicationFilePath();
     const KService::List services = Latte::WindowSystem::servicesFromCmdLine(QStringLiteral("latte-runtime-wrapper %1").arg(executablePath),

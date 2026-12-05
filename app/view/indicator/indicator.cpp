@@ -4,6 +4,7 @@
 */
 
 #include <latte_debug.h>
+#include <kconfigsync.h>
 #include "indicator.h"
 #include "../settings/dockpresetdefaults.h"
 
@@ -364,7 +365,7 @@ void Indicator::updateScheme()
         // In KF6, KConfigPropertyMap dropped autosave on property assignment,
         // keeping changes in-memory until writeConfig() is explicitly called.
         // Without writeConfig(), m_configLoader never writes dirty items to the
-        // underlying containment Indicator KConfigGroup, causing config.sync()
+        // underlying containment Indicator KConfigGroup, causing a config sync
         // to flush an empty group and resetting all indicator settings on restart.
         connect(m_configuration, &QQmlPropertyMap::valueChanged, this, [this]() {
             m_configSyncTimer.start();
@@ -383,7 +384,7 @@ void Indicator::updateScheme()
         prevConfiguration->writeConfig();
         if (m_view && m_view->containment()) {
             auto config = m_view->containment()->config().group(QStringLiteral("Indicator"));
-            config.sync();
+            Latte::syncConfig(config);
         }
         prevConfiguration->deleteLater();
     }
@@ -438,7 +439,7 @@ void Indicator::saveConfig()
     config.writeEntry(QStringLiteral("customType"), m_customType);
     config.writeEntry(QStringLiteral("enabled"), m_enabled);
     config.writeEntry(QStringLiteral("type"), m_type);
-    config.sync();
+    Latte::syncConfig(config);
 }
 
 void Indicator::flushConfig()
@@ -449,7 +450,7 @@ void Indicator::flushConfig()
 
     if (m_view && m_view->containment()) {
         auto config = m_view->containment()->config().group(QStringLiteral("Indicator"));
-        config.sync();
+        Latte::syncConfig(config);
     }
 }
 

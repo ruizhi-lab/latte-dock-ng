@@ -10,6 +10,7 @@
 #include <KConfigGroup>
 #include <KConfigGui>
 #include <KSharedConfig>
+#include <kconfigsync.h>
 
 #include <QDir>
 #include <QFile>
@@ -60,7 +61,7 @@ QString writeScheme(const QString &path, const QString &name)
     button.writeEntry(QStringLiteral("DecorationHover"), QColor(46, 47, 48));
     button.writeEntry(QStringLiteral("DecorationFocus"), QColor(49, 50, 51));
 
-    config->sync();
+    Latte::syncConfig(*config);
     return path;
 }
 }

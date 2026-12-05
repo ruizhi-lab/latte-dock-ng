@@ -8,6 +8,7 @@
 
 #include <KConfigGroup>
 #include <KSharedConfig>
+#include <kconfigsync.h>
 
 #include <QFile>
 #include <QHash>
@@ -241,14 +242,14 @@ void AppletIdsUnitTest::uniqueAppletsAreLeftUntouched()
     addApplet(dock, QStringLiteral("50"), QStringLiteral("org.kde.latte.plasmoid"));
     KConfigGroup tray = addApplet(dock, QStringLiteral("51"), QStringLiteral("org.kde.plasma.systemtray"));
     addApplet(tray, QStringLiteral("52"), QStringLiteral("org.kde.plasma.volume"));
-    QVERIFY(m_config->sync());
+    QVERIFY(Latte::syncConfig(*m_config));
     const QByteArray before = fileContents(m_config->name());
     QVERIFY(before.contains("[Containments][12][Applets][51][Applets][52]"));
 
     AppletIds::makeUnique({dock}, toIdSet({1, 12, 40}));
 
     QVERIFY(!m_config->isDirty());
-    QVERIFY(m_config->sync());
+    QVERIFY(Latte::syncConfig(*m_config));
     QCOMPARE(fileContents(m_config->name()), before);
 }
 

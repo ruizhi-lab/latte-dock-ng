@@ -36,6 +36,7 @@
 #include <KSharedConfig>
 #include <KPackage/Package>
 #include <KPackage/PackageLoader>
+#include <kconfigsync.h>
 
 // Plasma
 #include <Plasma/Plasma>
@@ -147,7 +148,7 @@ bool Storage::enableImportedPanelBehavior(const KSharedConfigPtr &config) const
         }
     }
 
-    return config->sync();
+    return Latte::syncConfig(*config);
 }
 
 bool Storage::isSubContainment(const Plasma::Corona *corona, const Plasma::Applet *applet) const
@@ -536,12 +537,12 @@ QString Storage::newUniqueIdsFile(QString originFile, const Layout::GenericLayou
 
             if (!m_subIdentities[entityIndex].cfgProperty.isEmpty()) {
                 subAppletConfig.writeEntry(m_subIdentities[entityIndex].cfgProperty, assigned[subId]);
-                subParentContainment.sync();
+                Latte::syncConfig(subParentContainment);
             }
         }
     }
 
-    investigate_conts.sync();
+    Latte::syncConfig(investigate_conts);
 
     //! Copy To Temp 2 File And Update Correctly The Ids
     KSharedConfigPtr file2Ptr = KSharedConfig::openConfig(tempFile);
@@ -617,7 +618,7 @@ void Storage::syncToLayoutFile(const Layout::GenericLayout *layout, bool removeL
             newGroup.writeEntry(QStringLiteral("layoutId"), "");
         }
 
-        newGroup.sync();
+        Latte::syncConfig(newGroup);
     }
 
     filePtr->reparseConfiguration();
@@ -652,7 +653,7 @@ void Storage::moveToLayoutFile(const QString &layoutName)
             KConfigGroup singleGroup = singleContainments.group(cId);
             multiContainments.group(cId).copyTo(&singleGroup);
             singleGroup.writeEntry(QStringLiteral("layoutId"), "");
-            singleGroup.sync();
+            Latte::syncConfig(singleGroup);
 
             multiContainments.group(cId).deleteGroup();
         }
@@ -807,7 +808,7 @@ void Storage::importContainments(const QString &originFile, const QString &desti
         originContainments.group(originContId).copyTo(&destinationContainment);
     }
 
-    destinationContainments.sync();
+    Latte::syncConfig(destinationContainments);
 }
 
 Data::View Storage::newView(const Layout::GenericLayout *destinationLayout, const Data::View &nextViewData)
@@ -895,7 +896,7 @@ void Storage::clearExportedLayoutSettings(KConfigGroup &layoutSettingsGroup)
     layoutSettingsGroup.writeEntry(QStringLiteral("preferredForShortcutsTouched"), false);
     layoutSettingsGroup.writeEntry(QStringLiteral("lastUsedActivity"), QString());
     layoutSettingsGroup.writeEntry(QStringLiteral("activities"), QStringList());
-    layoutSettingsGroup.sync();
+    Latte::syncConfig(layoutSettingsGroup);
 }
 
 bool Storage::exportTemplate(const QString &originFile, const QString &destinationFile, const Data::AppletsTable &approvedApplets)
@@ -1618,13 +1619,13 @@ void Storage::syncContainmentConfig(Plasma::Containment *containment)
         KConfigGroup appletGeneralConfig = applet->config().group(QStringLiteral("General"));
 
         if (appletGeneralConfig.exists()) {
-            appletGeneralConfig.sync();
+            Latte::syncConfig(appletGeneralConfig);
         }
 
-        applet->config().sync();
+        Latte::syncConfig(applet->config());
     }
 
-    containment->config().sync();
+    Latte::syncConfig(containment->config());
 }
 
 bool Storage::containsView(const QString &filepath, const int &viewId)
@@ -1822,7 +1823,7 @@ void Storage::updateView(KConfigGroup viewGroup, const Data::View &viewData)
     viewGroup.writeEntry(QStringLiteral("location"), static_cast<int>(viewData.edge));
     viewGroup.writeEntry(QStringLiteral("maxLength"), viewData.maxLength);
     viewGroup.group(QStringLiteral("General")).writeEntry(QStringLiteral("alignment"), static_cast<int>(viewData.alignment));
-    viewGroup.sync();
+    Latte::syncConfig(viewGroup);
 }
 
 void Storage::updateView(const Layout::GenericLayout *layout, const Data::View &viewData)

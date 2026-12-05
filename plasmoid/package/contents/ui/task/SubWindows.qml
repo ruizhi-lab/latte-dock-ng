@@ -232,8 +232,8 @@ Item{
         for (let i = 0; i < windowsLocalModel.items.count; ++i) {
             const child = windowsLocalModel.items.get(i);
             if (isActivatableChild(child) && !root.minimizedWindows?.includesWindow(child.model.WinIdList)) {
-                tasksModel.requestPublishDelegateGeometry(tasksModel.makeModelIndex(taskItem.itemIndex, i),
-                                                          geometry, taskItem);
+                tasksModel.publishDelegateGeometry(tasksModel.makeModelIndex(taskItem.itemIndex, i),
+                                                   geometry, taskItem);
             }
         }
     }

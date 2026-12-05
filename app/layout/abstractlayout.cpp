@@ -18,6 +18,7 @@
 
 // KDE
 #include <KSharedConfig>
+#include <kconfigsync.h>
 
 namespace Latte {
 namespace Layout {
@@ -257,7 +258,7 @@ QString AbstractLayout::layoutName(const QString &fileName)
 void AbstractLayout::syncSettings()
 {
     if (QFile(file()).exists()) {
-        m_layoutGroup.sync();
+        Latte::syncConfig(m_layoutGroup);
     }
 }
 
@@ -303,7 +304,7 @@ void AbstractLayout::saveConfig()
 
     m_layoutGroup.writeEntry(QStringLiteral("schemeFile"), scmfile == Data::Layout::DEFAULTSCHEMEFILE ? QString() : scmfile);
 
-    m_layoutGroup.sync();
+    Latte::syncConfig(m_layoutGroup);
 }
 
 }

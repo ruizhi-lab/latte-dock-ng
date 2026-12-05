@@ -8,6 +8,7 @@
 
 #include <KConfigGroup>
 #include <KDesktopFile>
+#include <kconfigsync.h>
 
 #include <QDir>
 #include <QFile>
@@ -37,7 +38,7 @@ bool enable(const QString &entryPath, const QString &sourcePath)
         }
 
         desktopGroup.writeEntry(QStringLiteral("Hidden"), false);
-        return desktopGroup.sync();
+        return Latte::syncConfig(desktopGroup);
     }
 
     const QFileInfo sourceInfo(sourcePath);
@@ -67,7 +68,7 @@ bool disable(const QString &entryPath)
     }
 
     desktopGroup.writeEntry(QStringLiteral("Hidden"), true);
-    return desktopGroup.sync();
+    return Latte::syncConfig(desktopGroup);
 }
 
 }

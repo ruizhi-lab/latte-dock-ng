@@ -7,6 +7,7 @@
 
 #include <KConfigGroup>
 #include <KSharedConfig>
+#include <kconfigsync.h>
 
 #include <QFile>
 #include <QSignalSpy>
@@ -81,7 +82,7 @@ void LayoutUnitTest::abstractLayoutLoadsSettingsFromFile()
     group.writeEntry(QStringLiteral("popUpMargin"), 12);
     group.writeEntry(QStringLiteral("schemeFile"), QStringLiteral("/missing/color-scheme.colors"));
     group.writeEntry(QStringLiteral("icon"), QStringLiteral("latte-dock"));
-    group.sync();
+    Latte::syncConfig(group);
 
     Latte::Layout::AbstractLayout layout(nullptr, layoutFile);
     QCOMPARE(layout.name(), QStringLiteral("Loaded"));

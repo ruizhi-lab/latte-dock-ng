@@ -6,6 +6,7 @@
 */
 
 #include <latte_debug.h>
+#include <kconfigsync.h>
 #include "lattecorona.h"
 
 // local
@@ -726,7 +727,7 @@ void Corona::cleanConfig()
     }
 
     if (changed) {
-        config()->sync();
+        Latte::syncConfig(*config());
         qCDebug(latteApp) << "configuration file cleaned...";
     }
 }

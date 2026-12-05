@@ -6,6 +6,7 @@
 */
 
 #include <latte_debug.h>
+#include <kconfigsync.h>
 #include "view.h"
 
 // local
@@ -2161,7 +2162,7 @@ void View::saveConfig()
     config.writeEntry(QStringLiteral("isPreferredForShortcuts"), isPreferredForShortcuts());
     config.writeEntry(QStringLiteral("name"), m_name);
     config.writeEntry(QStringLiteral("viewType"), (int)m_type);
-    config.sync();
+    Latte::syncConfig(config);
 }
 
 void View::restoreConfig()

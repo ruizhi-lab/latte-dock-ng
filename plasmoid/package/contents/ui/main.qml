@@ -722,6 +722,14 @@ PlasmoidItem {
         taskReorderingEnabled: true
 
         property bool anyTaskDemandsAttentionInValidTime: false
+        readonly property bool requiresDelegateGeometry: LatteTasks.TaskModelCompat.requiresDelegateGeometry(tasksModel)
+
+        function publishDelegateGeometry(index: var, geometry: rect, delegateItem: Item): void {
+            if (requiresDelegateGeometry)
+                tasksModel.requestPublishDelegateGeometry(index, geometry, delegateItem);
+            else
+                tasksModel.requestPublishDelegateGeometry(index, delegateItem);
+        }
 
         onActivityChanged: {
             ActivitiesTools.currentActivity = String(activity);
@@ -1458,7 +1466,7 @@ PlasmoidItem {
                                         const index = current.sourceIndex();
                                         if (index.valid) {
                                             const origin = mapToGlobal(0, 0);
-                                            tasksModel.requestPublishDelegateGeometry(index,
+                                            tasksModel.publishDelegateGeometry(index,
                                                 Qt.rect(origin.x, origin.y, width, height), entry);
                                         }
                                     }

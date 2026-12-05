@@ -8,6 +8,7 @@
 
 #include <KConfigGroup>
 #include <KSharedConfig>
+#include <kconfigsync.h>
 
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -132,8 +133,8 @@ void ShortcutsUnitTest::shortcutsTrackerParsesActivateBadgesFromConfig()
     latteGroup.writeEntry(QStringLiteral("activate entry 1"), QStringList{QStringLiteral("Meta+1")});
     latteGroup.writeEntry(QStringLiteral("activate entry 2"), QStringList{QStringLiteral("Meta+A")});
     latteGroup.writeEntry(QStringLiteral("activate entry 3"), QStringList{QStringLiteral("Ctrl+Alt+B")});
-    latteGroup.sync();
-    config->sync();
+    Latte::syncConfig(latteGroup);
+    Latte::syncConfig(*config);
 
     Latte::ShortcutsPart::ShortcutsTracker tracker(this);
     QSignalSpy changedSpy(&tracker, &Latte::ShortcutsPart::ShortcutsTracker::badgesForActivateChanged);

@@ -16,6 +16,7 @@
 #include <Plasma/Containment>
 #include <QFileInfo>
 #include <KConfig>
+#include <kconfigsync.h>
 #include <utility>
 
 // local
@@ -192,7 +193,7 @@ PrimaryConfigView::restoreDockPreset()
     visibility->setRaiseOnActivity(dockPreset.readEntry(QStringLiteral("raiseOnActivityChange"), false));
     visibility->setEnableKWinEdges(dockPreset.readEntry(QStringLiteral("enableKWinEdges"), true));
     visibility->setMode(static_cast<Types::Visibility>(dockPreset.readEntry(QStringLiteral("visibility"), static_cast<int>(Types::DodgeActive))));
-    containment->config().sync();
+    Latte::syncConfig(containment->config());
     syncGeometry();
     return true;
 }

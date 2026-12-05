@@ -24,6 +24,7 @@
 // KDE
 #include <KConfigGroup>
 #include <KActivities/Consumer>
+#include <kconfigsync.h>
 
 
 namespace Latte {
@@ -191,7 +192,7 @@ void CentralLayout::saveConfig()
     m_layoutGroup.writeEntry(QStringLiteral("showInMenu"), m_showInMenu);
     m_layoutGroup.writeEntry(QStringLiteral("disableBordersForMaximizedWindows"), m_disableBordersForMaximizedWindows);
     m_layoutGroup.writeEntry(QStringLiteral("activities"), m_activities);
-    m_layoutGroup.sync();
+    Latte::syncConfig(m_layoutGroup);
 }
 
 //! OVERRIDES

@@ -33,6 +33,7 @@
 #include <KConfigGroup>
 #include <KLocalizedString>
 #include <KNotification>
+#include <kconfigsync.h>
 
 
 enum SessionType {
@@ -159,7 +160,7 @@ bool Importer::importOldLayout(QString oldAppletsPath, QString newName, bool alt
         }
     }
 
-    copiedContainments.sync();
+    Latte::syncConfig(copiedContainments);
 
     KConfigGroup oldGeneralSettings = KConfigGroup(oldFile, QStringLiteral("General"));
 
@@ -772,7 +773,7 @@ void Importer::setMultipleLayoutsStatus(const Latte::MultipleLayouts::Status &st
     KSharedConfigPtr filePtr = KSharedConfig::openConfig(linkedFilePath);
     KConfigGroup multipleSettings = KConfigGroup(filePtr, QStringLiteral("MultipleLayoutsSettings"));
     multipleSettings.writeEntry(QStringLiteral("status"), static_cast<int>(status));
-    multipleSettings.sync();
+    Latte::syncConfig(multipleSettings);
 }
 
 QStringList Importer::checkRepairMultipleLayoutsLinkedFile()
@@ -812,7 +813,7 @@ QStringList Importer::checkRepairMultipleLayoutsLinkedFile()
                 linkedContainments.group(cId).deleteGroup();
             }
 
-            origLayoutContainments.sync();
+            Latte::syncConfig(origLayoutContainments);
         }
     }
 
@@ -821,7 +822,7 @@ QStringList Importer::checkRepairMultipleLayoutsLinkedFile()
         linkedContainments.group(cId).deleteGroup();
     }
 
-    linkedContainments.sync();
+    Latte::syncConfig(linkedContainments);
 
     return updatedLayouts;
 }

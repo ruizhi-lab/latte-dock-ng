@@ -34,6 +34,7 @@ set(tasks_SRCS
     plugin/windowviewbackend.h
     plugin/contextmenuactionsbackend.cpp
     plugin/contextmenuactionsbackend.h
+    plugin/taskmodelcompat.h
     plugin/types.cpp
     plugin/types.h
 )

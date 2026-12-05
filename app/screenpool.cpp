@@ -5,6 +5,7 @@
 */
 
 #include <latte_debug.h>
+#include <kconfigsync.h>
 #include "screenpool.h"
 
 // local
@@ -30,7 +31,7 @@ ScreenPool::ScreenPool(KSharedConfig::Ptr config, QObject *parent)
 {
     m_configSaveTimer.setSingleShot(true);
     connect(&m_configSaveTimer, &QTimer::timeout, this, [this]() {
-        m_configGroup.sync();
+        Latte::syncConfig(m_configGroup);
     });
 
     connect(qGuiApp, &QGuiApplication::screenAdded, this, &ScreenPool::onScreenAdded, Qt::UniqueConnection);
@@ -39,7 +40,7 @@ ScreenPool::ScreenPool(KSharedConfig::Ptr config, QObject *parent)
 
 ScreenPool::~ScreenPool()
 {
-    m_configGroup.sync();
+    Latte::syncConfig(m_configGroup);
 }
 
 void ScreenPool::load()

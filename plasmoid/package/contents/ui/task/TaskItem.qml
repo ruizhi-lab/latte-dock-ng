@@ -1023,7 +1023,7 @@ AbilityItem.BasicItem {
             }
 
             if (movedWindowCount === 0) {
-                tasksModel.requestPublishDelegateGeometry(taskItem.modelIndex(), globalChoords, taskItem);
+                tasksModel.publishDelegateGeometry(taskItem.modelIndex(), globalChoords, taskItem);
             } else if (isGroupParent) {
                 subWindows.publishOrdinaryGeometries(globalChoords);
             }

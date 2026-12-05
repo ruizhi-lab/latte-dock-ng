@@ -6,6 +6,7 @@
 */
 
 #include <latte_debug.h>
+#include <kconfigsync.h>
 #include "manager.h"
 
 // local
@@ -390,7 +391,7 @@ void Manager::cleanupOnStartup(QString path)
 
                     const QString rebuiltOrder = appletIds.join(QStringLiteral(";"));
                     general.writeEntry(QStringLiteral("appletOrder"), rebuiltOrder);
-                    general.sync();
+                    Latte::syncConfig(general);
                     qWarning() << "Repaired missing appletOrder for containment" << cId << ":" << rebuiltOrder;
                 }
             }
@@ -416,9 +417,9 @@ void Manager::cleanupOnStartup(QString path)
                 if (!tasksAppletId.isEmpty() && !analogClockAppletId.isEmpty()
                     && tasksAppletId == QStringLiteral("2") && analogClockAppletId == QStringLiteral("3")) {
                     applets.group(analogClockAppletId).deleteGroup();
-                    applets.sync();
+                    Latte::syncConfig(applets);
                     general.writeEntry(QStringLiteral("appletOrder"), tasksAppletId);
-                    general.sync();
+                    Latte::syncConfig(general);
                     qWarning() << "Removed legacy analog clock from default dock containment" << cId;
                 }
             }
@@ -429,8 +430,8 @@ void Manager::cleanupOnStartup(QString path)
         containmentGroups.group(cId).deleteGroup();
     }
 
-    containmentGroups.sync();
-    filePtr->sync();
+    Latte::syncConfig(containmentGroups);
+    Latte::syncConfig(*filePtr);
 }
 
 
@@ -451,10 +452,10 @@ void Manager::clearUnloadedContainmentsFromLinkedFile(QStringList containmentsId
         qCDebug(latteLayout) << "unloads ::: " << conId;
         KConfigGroup containment = containments.group(conId);
         containment.deleteGroup();
-        containment.sync();
+        Latte::syncConfig(containment);
     }
 
-    containments.sync();
+    Latte::syncConfig(containments);
 }
 
 void Manager::showLatteSettingsDialog(int firstPage, bool toggleCurrentPage)

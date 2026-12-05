@@ -4,6 +4,7 @@
 */
 
 #include "originalview.h"
+#include <kconfigsync.h>
 #include "clonedview.h"
 #include "positioner.h"
 #include "../lattecorona.h"
@@ -268,7 +269,7 @@ void OriginalView::saveConfig()
 
     auto config = this->containment()->config();
     config.writeEntry(QStringLiteral("screensGroup"), (int)m_screensGroup);
-    config.sync();
+    Latte::syncConfig(config);
 }
 
 void OriginalView::restoreConfig()

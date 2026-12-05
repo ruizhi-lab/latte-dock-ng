@@ -9,6 +9,7 @@
 
 #include <KConfigGroup>
 #include <KSharedConfig>
+#include <kconfigsync.h>
 
 #include <QDir>
 #include <QFile>
@@ -206,7 +207,7 @@ void StorageLogicTest::containmentAndAppletIdExtraction()
     g.group(QStringLiteral("12")).group(QStringLiteral("Applets")).group(QStringLiteral("30")).writeEntry(QStringLiteral("plugin"), "a");
     g.group(QStringLiteral("12")).group(QStringLiteral("Applets")).group(QStringLiteral("31")).writeEntry(QStringLiteral("plugin"), "b");
     g.group(QStringLiteral("42")).writeEntry(QStringLiteral("plugin"), "y");
-    c->sync();
+    Latte::syncConfig(*c);
     QCOMPARE(StorageLogic::containmentIds(c).size(), 2);
     QCOMPARE(StorageLogic::appletIds(c).size(), 2);
 }
@@ -215,7 +216,9 @@ void StorageLogicTest::containmentWithoutAppletsReturnsNoAppletIds()
 {
     QTemporaryFile f(m_tmp.path() + QLatin1String("/t")); QVERIFY(f.open()); f.close();
     auto c = KSharedConfig::openConfig(f.fileName());
-    KConfigGroup g(c, QStringLiteral("Containments")); g.group(QStringLiteral("42")).writeEntry(QStringLiteral("plugin"), QStringLiteral("x")); c->sync();
+    KConfigGroup g(c, QStringLiteral("Containments"));
+    g.group(QStringLiteral("42")).writeEntry(QStringLiteral("plugin"), QStringLiteral("x"));
+    Latte::syncConfig(*c);
     QVERIFY(StorageLogic::appletIds(c).isEmpty());
 }
 
@@ -263,7 +266,7 @@ void StorageLogicTest::layoutFileWithContainmentsAndApplets()
     c12.group(QStringLiteral("Applets")).group(QStringLiteral("30")).writeEntry(QStringLiteral("plugin"), "org.kde.plasma.analogclock");
     KConfigGroup c42 = g.group(QStringLiteral("42")); c42.writeEntry(QStringLiteral("plugin"), Latte::PluginId::kContainment);
     c42.group(QStringLiteral("Applets")).group(QStringLiteral("50")).writeEntry(QStringLiteral("plugin"), Latte::PluginId::kSpacer);
-    c->sync();
+    Latte::syncConfig(*c);
     QCOMPARE(StorageLogic::containmentIds(c).size(), 2);
     QCOMPARE(StorageLogic::appletIds(c).size(), 2);
     QVERIFY(StorageLogic::isLatteContainmentGroup(g.group(QStringLiteral("12"))));

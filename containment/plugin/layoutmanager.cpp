@@ -27,6 +27,7 @@
 // KDE
 #include <KConfigGroup>
 #include <KIconThemes/KIconLoader>
+#include <kconfigsync.h>
 
 #define ISAPPLETLOCKEDOPTION QStringLiteral("lockZoom")
 #define ISCOLORINGBLOCKEDOPTION QStringLiteral("userBlocksColorizing")
@@ -563,7 +564,7 @@ void LayoutManager::writeConfigValue(const QString &key, const QVariant &value)
 
         if (currentValue != value) {
             generalConfig.writeEntry(key, value);
-            generalConfig.sync();
+            Latte::syncConfig(generalConfig);
         }
     }
 

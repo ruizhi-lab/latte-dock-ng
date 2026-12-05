@@ -14,6 +14,7 @@
 #include <KDeclarative/ConfigPropertyMap>
 #include <KDirWatch>
 #include <KPluginMetaData>
+#include <kconfigsync.h>
 
 #include <QDir>
 #include <QFile>
@@ -383,7 +384,7 @@ void IndicatorUnitTest::indicatorConfigurationMapWritesConfigToGroupOnModificati
 
         // writeConfig() is required in KF6 to commit in-memory skeleton properties to KConfigGroup
         map->writeConfig();
-        indicatorGroup.sync();
+        Latte::syncConfig(indicatorGroup);
     }
 
     // Session 2: reload from disk and verify values were preserved across sessions

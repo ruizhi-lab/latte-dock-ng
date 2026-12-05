@@ -6,6 +6,7 @@
 */
 
 #include <latte_debug.h>
+#include <kconfigsync.h>
 #include "universalsettings.h"
 
 // local
@@ -388,7 +389,7 @@ void UniversalSettings::setScreenScales(QString screenName, float widthScale, fl
 
 void UniversalSettings::syncSettings()
 {
-    m_universalGroup.sync();
+    Latte::syncConfig(m_universalGroup);
 }
 
 void UniversalSettings::upgrade_v010()
@@ -469,7 +470,7 @@ void UniversalSettings::cleanupSettings()
     KConfigGroup containments = KConfigGroup(m_config, QStringLiteral("Containments"));
     containments.deleteGroup();
 
-    containments.sync();
+    Latte::syncConfig(containments);
 }
 
 QString UniversalSettings::splitterIconPath()
@@ -524,7 +525,7 @@ void UniversalSettings::saveScalesConfig()
         m_screenScalesGroup.writeEntry(screenName, scales.join(QLatin1Char(';')));
     }
 
-    m_screenScalesGroup.sync();
+    Latte::syncConfig(m_screenScalesGroup);
 }
 
 }

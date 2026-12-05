@@ -13,6 +13,7 @@
 #include <KIconLoader>
 #include <KIconTheme>
 #include <KSharedConfig>
+#include <kconfigsync.h>
 
 #include <QDir>
 #include <QFile>
@@ -199,7 +200,7 @@ CoreUnitTest::environmentRefreshesWidgetIconPathsAfterThemeChange()
     auto config = KSharedConfig::openConfig(QStringLiteral("kdeglobals"));
     KConfigGroup icons(config, QStringLiteral("Icons"));
     icons.writeEntry("Theme", QStringLiteral("latte-red"));
-    QVERIFY(config->sync());
+    QVERIFY(Latte::syncConfig(*config));
     QIcon::setThemeName(QStringLiteral("latte-red"));
     KIconTheme::reconfigure();
     auto *loader = KIconLoader::global();
@@ -247,7 +248,7 @@ CoreUnitTest::environmentRefreshesWidgetIconPathsAfterThemeChange()
     QTRY_COMPARE_WITH_TIMEOUT(renderedColor(), QColor(Qt::red), 5000);
     QSignalSpy changed(&environment, &Latte::Environment::iconThemeVersionChanged);
     icons.writeEntry("Theme", QStringLiteral("latte-blue"));
-    QVERIFY(config->sync());
+    QVERIFY(Latte::syncConfig(*config));
     QTRY_VERIFY_WITH_TIMEOUT(!changed.isEmpty(), 5000);
     QCOMPARE(QIcon::themeName(), QStringLiteral("latte-blue"));
     QCOMPARE(loader->iconPath(QStringLiteral("latte-widget-probe"), -64, true), fixture.filePath(QStringLiteral("data/icons/latte-blue/64x64/apps/latte-widget-probe.png")));

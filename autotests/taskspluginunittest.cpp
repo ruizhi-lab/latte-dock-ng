@@ -10,14 +10,32 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QModelIndex>
 #include <QQmlComponent>
 #include <QQmlEngine>
+#include <QRect>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtQml/qqml.h>
 #include <QTest>
 
 #include <memory>
+
+class LegacyTaskModel : public QObject
+{
+    Q_OBJECT
+
+public:
+    Q_INVOKABLE void requestPublishDelegateGeometry(const QModelIndex &, const QRect &, QObject *) {}
+};
+
+class CurrentTaskModel : public QObject
+{
+    Q_OBJECT
+
+public:
+    Q_INVOKABLE void requestPublishDelegateGeometry(const QModelIndex &, QObject *) {}
+};
 
 class TasksPluginUnitTest : public QObject
 {
@@ -59,6 +77,10 @@ void TasksPluginUnitTest::registersQmlTypes()
                           "    property ContextMenuActionsBackend backend\n"
                           "    property WindowViewBackend windowView: WindowViewBackend {}\n"
                           "    property PreviewProcess preview: PreviewProcess {}\n"
+                          "    required property QtObject legacyTaskModel\n"
+                          "    required property QtObject currentTaskModel\n"
+                          "    readonly property bool legacyRequiresGeometry: TaskModelCompat.requiresDelegateGeometry(legacyTaskModel)\n"
+                          "    readonly property bool currentRequiresGeometry: TaskModelCompat.requiresDelegateGeometry(currentTaskModel)\n"
                           "}\n"),
                       QUrl(QStringLiteral("qrc:/taskspluginregistrationtest.qml")));
     if (component.isError()) {
@@ -66,12 +88,19 @@ void TasksPluginUnitTest::registersQmlTypes()
         qWarning() << "staged module files:" << QDir(modulePath).entryList(QDir::Files);
     }
     QCOMPARE(component.status(), QQmlComponent::Ready);
-    const std::unique_ptr<QObject> object(component.create());
+    LegacyTaskModel legacyTaskModel;
+    CurrentTaskModel currentTaskModel;
+    const std::unique_ptr<QObject> object(component.createWithInitialProperties({
+        {QStringLiteral("legacyTaskModel"), QVariant::fromValue(&legacyTaskModel)},
+        {QStringLiteral("currentTaskModel"), QVariant::fromValue(&currentTaskModel)},
+    }));
     QVERIFY(object);
     QVERIFY(object->property("windowView").value<QObject *>());
     // The isolated preview manager must be constructible from the tasks
     // module; its absence would silently break the configured preview path.
     QVERIFY(object->property("preview").value<QObject *>());
+    QVERIFY(object->property("legacyRequiresGeometry").toBool());
+    QVERIFY(!object->property("currentRequiresGeometry").toBool());
 
     QVERIFY(qmlTypeId("org.kde.latte.private.tasks", 0, 1, "ContextMenuActionsBackend") >= 0);
     // The probe above is the authoritative check for the Types gadget:

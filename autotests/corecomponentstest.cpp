@@ -12,6 +12,7 @@
 
 #include <KConfigGroup>
 #include <KSharedConfig>
+#include <kconfigsync.h>
 
 #include <QFile>
 #include <QGuiApplication>
@@ -129,7 +130,7 @@ void CoreComponentsTest::screenPoolLoadsStoredConnectorsAndIgnoresInvalidIds()
     group.writeEntry(QStringLiteral("-1"), QStringLiteral("ignored-negative"));
     group.writeEntry(QStringLiteral("10"), hdmi.serialize());
     group.writeEntry(QStringLiteral("11"), displayPort.serialize());
-    group.sync();
+    Latte::syncConfig(group);
 
     TestScreenPool pool(config);
     pool.load();

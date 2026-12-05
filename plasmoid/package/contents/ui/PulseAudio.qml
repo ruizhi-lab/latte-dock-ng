@@ -50,13 +50,15 @@ QtObject {
     }
 
     property int maxVolumePercent: 125
-    property int maxVolumeValue: Math.round(maxVolumePercent * PulseAudio.NormalVolume / 100.0)
-    property int volumeStep: Math.round(5 * PulseAudio.NormalVolume / 100.0)
+    readonly property int normalVolume: typeof VolumeInfo !== "undefined" ? VolumeInfo.normalVolume : PulseAudio.NormalVolume
+    readonly property int minimumVolume: typeof VolumeInfo !== "undefined" ? VolumeInfo.minimumVolume : PulseAudio.MinimalVolume
+    property int maxVolumeValue: Math.round(maxVolumePercent * normalVolume / 100.0)
+    property int volumeStep: Math.round(5 * normalVolume / 100.0)
     property int bootstrapAttempts: 0
     readonly property int bootstrapMaxAttempts: 5
 
     function boundVolume(volume) {
-        return Math.max(PulseAudio.MinimalVolume, Math.min(volume, maxVolumeValue));
+        return Math.max(minimumVolume, Math.min(volume, maxVolumeValue));
     }
 
     function isStreamAssigned(stream) {
@@ -134,7 +136,7 @@ QtObject {
             // whether there is nothing actually going on on that stream
             readonly property bool corked: Corked
 
-            readonly property int volume: Math.round(pulseVolume / PulseAudio.NormalVolume * 100.0)
+            readonly property int volume: Math.round(pulseVolume / pulseAudio.normalVolume * 100.0)
             readonly property int pulseVolume: Volume
 
             readonly property real activityThreshold: 0.00001
