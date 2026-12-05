@@ -696,7 +696,9 @@ SourceContractTest::latteLauncherActionIsOptionalAndArbitrated()
     const QString source = QString::fromUtf8(shortcuts.readAll());
     QVERIFY(source.contains(QStringLiteral("generalActions->addAction(QStringLiteral(\"activate latte launcher\"))")));
     QVERIFY(source.contains(QStringLiteral("launcherAction->setText(i18n(\"Open Latte Application Launcher\"))")));
-    QVERIFY(source.contains(QStringLiteral("KGlobalAccel::setGlobalShortcut(launcherAction, QKeySequence())")));
+    QVERIFY(source.contains(QStringLiteral("KGlobalAccel::self()->setShortcut(launcherAction, {QKeySequence()}, KGlobalAccel::Autoloading)")));
+    QVERIFY(!source.contains(QStringLiteral("KGlobalAccel::setGlobalShortcut(launcherAction, QKeySequence())")));
+    QVERIFY(!source.contains(QStringLiteral("setDefaultShortcut(launcherAction")));
     QVERIFY(source.contains(QStringLiteral("m_modifierTracker->cancelMetaPressed();\n        activateLauncherMenu();")));
     QVERIFY(source.contains(QStringLiteral("if (m_metaShowedViews) {")));
 
@@ -6226,6 +6228,15 @@ void SourceContractTest::viewBindingsKeepTheirValueWhileFrozen()
 
     QVERIFY(frozen.contains(QStringLiteral("normalThickness")));
     QVERIFY(frozen.contains(QStringLiteral("maxThickness")));
+
+    QFile shortcuts(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/abilities/privates/PositionShortcutsPrivate.qml"));
+    QVERIFY(shortcuts.open(QFile::ReadOnly));
+    const QString shortcutsSource = QString::fromUtf8(shortcuts.readAll());
+    const int badgesBinding = shortcutsSource.indexOf(QStringLiteral("property: \"badges\""));
+    QVERIFY(badgesBinding >= 0);
+    const int badgesWhen = shortcutsSource.indexOf(QStringLiteral("when: !updateIsBlocked"), badgesBinding);
+    QVERIFY(badgesWhen > badgesBinding);
+    QVERIFY(shortcutsSource.indexOf(QStringLiteral("restoreMode: Binding.RestoreNone"), badgesWhen) > badgesWhen);
 }
 
 void SourceContractTest::layoutInfoWindowNeverAppliesAnEmptySize()

@@ -107,7 +107,7 @@ void GlobalShortcuts::init()
     QAction *launcherAction = generalActions->addAction(QStringLiteral("activate latte launcher"));
     launcherAction->setText(i18n("Open Latte Application Launcher"));
     launcherAction->setShortcut(QKeySequence());
-    KGlobalAccel::setGlobalShortcut(launcherAction, QKeySequence());
+    KGlobalAccel::self()->setShortcut(launcherAction, {QKeySequence()}, KGlobalAccel::Autoloading);
     connect(launcherAction, &QAction::triggered, this, [this]() {
         m_modifierTracker->cancelMetaPressed();
         activateLauncherMenu();
