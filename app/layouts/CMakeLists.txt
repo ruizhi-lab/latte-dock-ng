@@ -9,4 +9,5 @@ target_sources(latte-dock-ng PRIVATE
     syncedlaunchers.cpp
     synchronizer.cpp
     uniquelayoutname.cpp
+    widgetcompatibility.cpp
 )

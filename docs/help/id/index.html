@@ -23,6 +23,8 @@
 <tr><td>Jendela Di Bawah</td><td>Tetap tampilkan dock di atas jendela; jendela dapat ditempatkan di bawahnya.</td></tr>
 <tr><td>Jendela Dapat Menutupi</td><td>Biarkan jendela menutupi dock. Dock muncul ke depan saat pointer mencapai tepi layar.</td></tr>
 <tr><td>Jendela Selalu Menutupi</td><td>Tetap tampilkan jendela di atas dock setiap saat; dock tetap berada di belakangnya.</td></tr>
+<tr><td>Bilah sisi sesuai permintaan</td><td>Bilah sisi hanya dapat ditampilkan dan disembunyikan melalui widget eksternal, pintasan, atau skrip.</td></tr>
+<tr><td>Auto Sembunyi</td><td>Bilah sisi hanya dapat ditampilkan melalui widget eksternal, pintasan, atau skrip, tetapi juga dapat bersembunyi otomatis saat penunjuk meninggalkannya.</td></tr>
 <tr class="group"><td colspan="2">Penundaan</td></tr>
 <tr><td>Penundaan / Tampilkan / Sembunyikan</td><td>Atur berapa lama menunggu sebelum menampilkan atau menyembunyikan, dalam milidetik. Penundaan yang lebih lama mengurangi aktivasi yang tidak disengaja.</td></tr>
 <tr class="group"><td colspan="2">Aksi</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Tampilkan hanya tugas dari peluncur<span class="advanced">Lanjutan</span></td><td>Tampilkan jendela hanya untuk aplikasi yang sudah ada dalam daftar peluncur.</td></tr>
 <tr><td>Tampilkan hanya peluncur dan sembunyikan semua tugas<span class="advanced">Lanjutan</span></td><td>Tampilkan ikon peluncur dan sembunyikan tugas yang sedang berjalan. Ini juga menonaktifkan aksi terkait jendela dan filter.</td></tr>
 <tr><td>Tampilkan hanya tugas yang dikelompokkan untuk aplikasi yang sama<span class="advanced">Lanjutan</span></td><td>Kelompokkan jendela dari aplikasi yang sama secara default.</td></tr>
+<tr><td>Tampilkan tugas-tugas hanya dari aktivitas saat ini</td><td>Memfilter tugas berdasarkan Aktivitas saat ini. Jika informasi Aktivitas tidak tersedia, semua tugas ditampilkan; pilihan tersimpan dilanjutkan saat layanan kembali.</td></tr>
 <tr class="group"><td colspan="2">Animasi</td></tr>
 <tr><td>Pantulkan peluncur saat dipicu<span class="advanced">Lanjutan</span></td><td>Animasikan peluncur saat dipicu.</td></tr>
 <tr><td>Pantulkan tugas yang memerlukan perhatian<span class="advanced">Lanjutan</span></td><td>Animasikan tugas yang meminta perhatian.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Roda <span class="advanced">Lanjutan</span></td><td>Aksi roda: Tidak ada, Beralih Antar Tugas, atau Beralih dan Minimalkan Tugas.</td></tr>
 <tr><td>Modifier + klik <span class="advanced">Lanjutan</span></td><td>Tahan Shift, Ctrl, Alt, atau Meta dan klik kiri, tengah, atau kanan untuk menjalankan aksi tambahan. Pilih modifier, tombol, dan aksi; ini terpisah dari aksi utama di atas.</td></tr>
 </tbody></table></div>
-<p class="note">Filter aktivitas saat ini disembunyikan di Plasma 6 karena dukungan KActivities tidak andal.</p></section><section id="configure-latte"><h2>Konfigurasi Latte</h2><p class="note">Editor Tata Letak mengelola tata letak dan doknya. Preferensi mengontrol perilaku seluruh aplikasi. Terapkan menyimpan perubahan yang tertunda di tab saat ini; Reset memulihkan keadaan tersimpan tab tersebut; Pulihkan Default menyiapkan default untuk ditinjau. Layar... mengelola referensi layar yang tersimpan.</p>
+</section><section id="configure-latte"><h2>Konfigurasi Latte</h2><p class="note">Editor Tata Letak mengelola tata letak dan doknya. Preferensi mengontrol perilaku seluruh aplikasi. Terapkan menyimpan perubahan yang tertunda di tab saat ini; Reset memulihkan keadaan tersimpan tab tersebut; Pulihkan Default menyiapkan default untuk ditinjau. Layar... mengelola referensi layar yang tersimpan.</p>
 <h3 id="layouts">Editor Tata Letak</h3>
 <div class="table-wrap"><table><thead><tr><th>Opsi di jendela</th><th>Apa yang dikontrolnya</th></tr></thead><tbody>
 <tr><td>Satu tata letak setiap saat</td><td>Gunakan satu tata letak untuk semua aktivitas.</td></tr>
 <tr><td>Beberapa tata letak berdasarkan aktivitas</td><td>Tetapkan tata letak berbeda ke aktivitas; beberapa tata letak dapat tetap dimuat.</td></tr>
 <tr><td>Beralih</td><td>Aktifkan tata letak yang dipilih. Terapkan perubahan yang tertunda terlebih dahulu; Latte tidak akan beralih jika ada perubahan yang belum disimpan.</td></tr>
 <tr><td>Aktivitas...</td><td>Buka pengelola Aktivitas Plasma. Gunakan kolom Aktivitas atau Diaktifkan untuk menetapkan tata letak ini ke aktivitas.</td></tr>
-<tr><td>Baru / Duplikat / Hapus</td><td>Buat, salin, atau hapus tata letak. Duplikat di sini menyalin seluruh tata letak, bukan dok individual. Tata letak aktif dan terkunci tidak dapat dihapus.</td></tr>
+<tr><td>Baru / Duplikat / Hapus</td><td>Buat, salin, atau hapus tata letak. Duplikat di sini menyalin seluruh tata letak, bukan dok individual. Tata letak aktif dan terkunci tidak dapat dihapus.<br>Baru juga menawarkan tata letak Plasma, Unity, dan Extended yang disesuaikan untuk Plasma 6. Widget lama opsional tanpa pengganti terverifikasi dihilangkan.</td></tr>
 <tr><td>Diaktifkan</td><td>Tetapkan tata letak ini ke satu atau lebih aktivitas agar Aktivitas Plasma dapat mengaktifkannya. Hanya ditampilkan dalam mode tata letak ganda.</td></tr>
 <tr><td>Hanya Baca</td><td>Lindungi konfigurasi tata letak dari perubahan.</td></tr>
 <tr><td>Detail...</td><td>Buka dialog detail tata letak untuk ikon, warna kustom, margin popup, dan visibilitas menu konteks.</td></tr>
 <tr><td>Docks...</td><td>Buka daftar dock untuk tata letak ini: nama, layar, tepi, perataan, widget yang disertakan, serta baru/duplikat/hapus/impor/ekspor.</td></tr>
-<tr><td>Impor... / Ekspor...</td><td>Impor tata letak dari file lokal atau KDE Store; ekspor untuk cadangan atau sebagai template. File → Impor Konfigurasi / Ekspor Konfigurasi menangani cadangan aplikasi penuh.</td></tr>
+<tr><td>Impor... / Ekspor...</td><td>Impor tata letak dari file lokal atau KDE Store; ekspor untuk cadangan atau sebagai template. File → Impor Konfigurasi / Ekspor Konfigurasi menangani cadangan aplikasi penuh.<br>Setelah impor, Latte mencantumkan ID widget yang hilang dan dok terkait, beserta pengganti terverifikasi jika ada. Pasang paket yang kompatibel dan muat ulang untuk memulihkannya.</td></tr>
 <tr><td>Nama / Di Menu / Aktivitas</td><td>Daftar tata letak memiliki kolom Nama, Di Menu, dan Aktivitas. Edit Nama dan Aktivitas langsung di daftar; Di Menu mengontrol apakah tata letak muncul di menu Layouts dock.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Detail Tata Letak</h3>
@@ -191,7 +194,7 @@
 <tr><td>Efek Parabolik / Kecil / Sedang / Besar</td><td>Atur penyebaran global zoom saat hover di antara item yang berdekatan.</td></tr>
 <tr><td>Aktifkan autostart saat startup</td><td>Mulai Latte saat Anda masuk.</td></tr>
 <tr><td>Gunakan gaya 3D untuk lencana notifikasi dan pintasan</td><td>Gunakan gaya dimensional untuk lencana notifikasi dan pintasan.</td></tr>
-<tr><td>Tekan dan tahan ⌘ untuk menampilkan lencana pintasan</td><td>Nonaktif secara default. Tahan tombol Meta selama sekitar satu detik untuk menampilkan dock tersembunyi dan lencana pintasan dari tugas serta widget mereka; lepaskan tombol untuk menyembunyikannya kembali. Dengan pengaturan default Plasma, peluncur bawaannya juga terbuka saat Meta dilepaskan; ubah pintasan tersebut di Pengaturan Sistem jika Anda tidak menginginkan ini.</td></tr>
+<tr><td>Tekan dan tahan ⌘ untuk menampilkan lencana pintasan</td><td>Nonaktif secara default. Tahan tombol Meta selama sekitar satu detik untuk menampilkan dock tersembunyi dan lencana pintasan dari tugas serta widget mereka; lepaskan tombol untuk menyembunyikannya kembali. Dengan pengaturan default Plasma, peluncur bawaannya juga terbuka saat Meta dilepaskan; ubah pintasan tersebut di Pengaturan Sistem jika Anda tidak menginginkan ini.<br>Aksi Open Latte Application Launcher tidak memiliki pintasan secara default; tetapkan Meta di Pengaturan Sistem → Pintasan. Tekan singkat membuka peluncur Latte; menahan Meta untuk menampilkan lencana tidak membukanya saat dilepas.</td></tr>
 <tr><td>Pengaruh margin ketebalan</td><td>Pilih seberapa besar margin ketebalan item memengaruhi tata letak: 0%, 50%, atau 100%.</td></tr>
 <tr><td>Informasikan ruang desktop yang tersedia ke Plasma desktop</td><td>Publikasikan ruang desktop yang tersedia ke Plasma sehingga panel dan jendela dapat menggunakannya.</td></tr>
 <tr><td>Menu Konteks / Aksi...</td><td>Pilih aksi menu konteks dock mana yang selalu ditampilkan. Aksi yang tidak dipilih hanya tersedia dalam mode edit.</td></tr>

@@ -23,6 +23,8 @@
 <tr><td>Vinduer går under</td><td>Hold docken over vinduer; vinduer kan placeres under den.</td></tr>
 <tr><td>Vinduer kan dække over</td><td>Lad vinduer dække over docken. Docken kommer frem, når markøren når skærmkanten.</td></tr>
 <tr><td>Vinduer dækker altid over</td><td>Hold vinduer over docken til enhver tid; docken forbliver bag dem.</td></tr>
+<tr><td>Sidepanel efter behov</td><td>Sidepanelet kan kun vises og skjules med et eksternt applet, en genvej eller et script.</td></tr>
+<tr><td>Skjul automatisk</td><td>Sidepanelet kan kun vises med et eksternt applet, en genvej eller et script, men kan også skjules automatisk, når markøren forlader det.</td></tr>
 <tr class="group"><td colspan="2">Forsinkelse</td></tr>
 <tr><td>Forsinkelse / Vis / Skjul</td><td>Indstil hvor længe der skal ventes før visning eller skjulning, i millisekunder. Længere forsinkelser reducerer utilsigtede aktiveringer.</td></tr>
 <tr class="group"><td colspan="2">Handlinger</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Vis kun opgaver fra launchers<span class="advanced">Avanceret</span></td><td>Vis vinduer kun for applikationer, der allerede er i launcher-listen.</td></tr>
 <tr><td>Vis kun launchers og skjul alle opgaver<span class="advanced">Avanceret</span></td><td>Vis launcher-ikoner og skjul kørende opgaver. Dette deaktiverer også vinduesrelaterede handlinger og filtre.</td></tr>
 <tr><td>Vis kun grupperede opgaver for samme applikation<span class="advanced">Avanceret</span></td><td>Gruppér vinduer for samme applikation som standard.</td></tr>
+<tr><td>Vis kun opgaver fra den aktuelle aktivitet</td><td>Filtrér opgaver efter den aktuelle aktivitet. Hvis aktivitetsoplysninger ikke er tilgængelige, vises alle opgaver; det gemte valg genoptages, når tjenesten vender tilbage.</td></tr>
 <tr class="group"><td colspan="2">Animationer</td></tr>
 <tr><td>Bounce launchers når de udløses<span class="advanced">Avanceret</span></td><td>Animer launchers, når de udløses.</td></tr>
 <tr><td>Bounce opgaver, der kræver opmærksomhed<span class="advanced">Avanceret</span></td><td>Animer opgaver, der anmoder om opmærksomhed.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Hjul <span class="advanced">Avanceret</span></td><td>Hjulklik-handlinger: Ingen, Skift mellem opgaver eller Skift og minimer opgaver.</td></tr>
 <tr><td>Modifikator + klik <span class="advanced">Avanceret</span></td><td>Hold Shift, Ctrl, Alt eller Meta nede og klik venstre, midterste eller højre for at udføre en ekstra handling. Vælg modifikator, knap og handling; dette er adskilt fra de primære handlinger ovenfor.</td></tr>
 </tbody></table></div>
-<p class="note">Filteret for nuværende aktivitet er skjult i Plasma 6, fordi understøttelsen af KActivities er upålidelig.</p></section><section id="configure-latte"><h2>Konfigurer Latte</h2><p class="note">Layouteditoren administrerer layouts og deres docks. Indstillinger styrer applikationsomfattende adfærd. Anvend gemmer ventende ændringer i den aktuelle fane; Nulstil gendanner den gemte tilstand for den fane; Gendan standarder forbereder standardindstillinger til gennemgang. Skærme... administrerer gemte skærmreferencer.</p>
+</section><section id="configure-latte"><h2>Konfigurer Latte</h2><p class="note">Layouteditoren administrerer layouts og deres docks. Indstillinger styrer applikationsomfattende adfærd. Anvend gemmer ventende ændringer i den aktuelle fane; Nulstil gendanner den gemte tilstand for den fane; Gendan standarder forbereder standardindstillinger til gennemgang. Skærme... administrerer gemte skærmreferencer.</p>
 <h3 id="layouts">Layouteditor</h3>
 <div class="table-wrap"><table><thead><tr><th>Indstilling i vinduet</th><th>Hvad den styrer</th></tr></thead><tbody>
 <tr><td>Enkelt layout til enhver tid</td><td>Brug ét layout til alle aktiviteter.</td></tr>
 <tr><td>Flere layouts baseret på aktiviteter</td><td>Tildel forskellige layouts til aktiviteter; flere layouts kan forblive indlæste.</td></tr>
 <tr><td>Skift</td><td>Aktivér det valgte layout. Anvend ventende ændringer først; Latte skifter ikke med ikke-gemte ændringer.</td></tr>
 <tr><td>Aktiviteter...</td><td>Åbn Plasmas Aktivitetsadministrator. Brug kolonnen Aktiviteter eller Aktiveret til at tildele dette layout til aktiviteter.</td></tr>
-<tr><td>Ny / Dupliker / Fjern</td><td>Opret, kopier eller fjern et layout. Dupliker her kopierer hele layoutet, ikke et enkelt dock. Aktive og låste layouts kan ikke fjernes.</td></tr>
+<tr><td>Ny / Dupliker / Fjern</td><td>Opret, kopier eller fjern et layout. Dupliker her kopierer hele layoutet, ikke et enkelt dock. Aktive og låste layouts kan ikke fjernes.<br>Ny tilbyder også Plasma-, Unity- og Extended-layouts tilpasset Plasma 6. Valgfrie ældre widgets uden en verificeret erstatning udelades.</td></tr>
 <tr><td>Aktiveret</td><td>Tildel dette layout til en eller flere aktiviteter, så Plasma-aktiviteter kan aktivere det. Vises kun i multi-layout-tilstand.</td></tr>
 <tr><td>Skrivebeskyttet</td><td>Beskyt layoutkonfigurationen mod ændringer.</td></tr>
 <tr><td>Detaljer...</td><td>Åbn layoutdetaljedialogen for ikon, brugerdefinerede farver, popup-margin og synlighed af kontekstmenu.</td></tr>
 <tr><td>Dokker...</td><td>Åbn doklisten for dette layout: navn, skærm, kant, justering, inkluderede widgets samt ny/kopier/fjern/import/eksport.</td></tr>
-<tr><td>Import... / Eksport...</td><td>Importer et layout fra en lokal fil eller KDE Store; eksporter det som sikkerhedskopi eller skabelon. Fil → Importer konfiguration / Eksporter konfiguration håndterer en fuld applikationssikkerhedskopi.</td></tr>
+<tr><td>Import... / Eksport...</td><td>Importer et layout fra en lokal fil eller KDE Store; eksporter det som sikkerhedskopi eller skabelon. Fil → Importer konfiguration / Eksporter konfiguration håndterer en fuld applikationssikkerhedskopi.<br>Efter import viser Latte id'er for manglende widgets og de berørte dokker samt eventuelle verificerede erstatninger. Installér kompatible pakker og genindlæs for at gendanne dem.</td></tr>
 <tr><td>Navn / I menu / Aktiviteter</td><td>Layoutlisten har kolonnerne Navn, I menu og Aktiviteter. Rediger Navn og Aktiviteter direkte i listen; I menu styrer, om layoutet vises i dokkens Layouts-menu.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Layoutdetaljer</h3>
@@ -191,7 +194,7 @@
 <tr><td>Parabolisk effekt / Lille / Mellem / Stor</td><td>Indstil den globale spredning af hover-zoom på tværs af naboelementer.</td></tr>
 <tr><td>Aktiver autostart ved opstart</td><td>Start Latte, når du logger ind.</td></tr>
 <tr><td>Brug 3D-stil for notifikations- og genvejsmærkater</td><td>Brug en dimensionel stil for notifikations- og genvejsmærkater.</td></tr>
-<tr><td>Tryk og hold ⌘ nede for at vise genvejsmærkater</td><td>Deaktiveret som standard. Hold Meta-tasten nede i cirka et sekund for at skjule docke og deres opgave- og widgetgenvejsmærkater; slip tasten for at skjule dem igen. Med Plasmas standardindstillinger åbner dens egen launcher også, når Meta slippes; ændr denne genvej i Systemindstillinger, hvis du ikke ønsker dette.</td></tr>
+<tr><td>Tryk og hold ⌘ nede for at vise genvejsmærkater</td><td>Deaktiveret som standard. Hold Meta-tasten nede i cirka et sekund for at skjule docke og deres opgave- og widgetgenvejsmærkater; slip tasten for at skjule dem igen. Med Plasmas standardindstillinger åbner dens egen launcher også, når Meta slippes; ændr denne genvej i Systemindstillinger, hvis du ikke ønsker dette.<br>Handlingen Open Latte Application Launcher har ingen genvej som standard; tildel Meta under Systemindstillinger → Genveje. Et kort tryk åbner Lattes programstarter; at holde Meta nede for at vise badges åbner den ikke ved slip.</td></tr>
 <tr><td>Påvirkning af tykkelsesmargin</td><td>Vælg, hvor meget elementernes tykkelsesmarginer påvirker layoutet: 0%, 50% eller 100%.</td></tr>
 <tr><td>Informér Plasma-skrivebordet om tilgængeligt skrivebordsrum</td><td>Udgiv tilgængeligt skrivebordsrum til Plasma, så paneler og vinduer kan bruge det.</td></tr>
 <tr><td>Kontekstmenu / Handlinger...</td><td>Vælg, hvilke kontekstmenuhandlinger for docken altid vises. Handlinger, der ikke er valgt, er kun tilgængelige i redigeringstilstand.</td></tr>

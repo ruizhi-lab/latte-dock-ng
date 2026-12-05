@@ -26,6 +26,8 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.kde.latte-dock.preview.desktop
         DESTINATION ${KDE_INSTALL_APPDIR})
 
 set(tasks_SRCS
+    plugin/activityservice.cpp
+    plugin/activityservice.h
     plugin/previewprocess.cpp
     plugin/previewprocess.h
     plugin/windowviewbackend.cpp
@@ -67,6 +69,7 @@ target_link_libraries(lattetasksplugin PRIVATE
                       KF6::KIOFileWidgets
                       KF6::KIOWidgets
                       PW::LibTaskManager
+                      Plasma::Activities
                       Plasma::ActivitiesStats
                       Plasma::Plasma
                       Plasma::PlasmaQuick)

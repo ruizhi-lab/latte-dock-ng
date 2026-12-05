@@ -78,6 +78,7 @@ private Q_SLOTS:
     void indicatorShapeFollowsSavedOption();
     void taskIconRasterSizeStaysStableDuringZoom();
     void minimizedSectionTracksGroupedWindows();
+    void activityFilterTracksReadinessTransitions();
     void containerWheelPreservesTaskCyclingWithOverflow();
     void containmentWheelScrollsTaskViewport();
     void editModeBlockerLeavesRightClicksToContextMenu();
@@ -4713,6 +4714,76 @@ Item {
     QCOMPARE(raster->property("source").toString(), QStringLiteral("folder"));
     QVERIFY(icon->setProperty("active", true));
     QCOMPARE(raster->property("active").toBool(), true);
+}
+
+void
+QmlSmokeTest::activityFilterTracksReadinessTransitions()
+{
+    const QString filterUrl = QUrl::fromLocalFile(QStringLiteral(LATTE_SOURCE_DIR "/plasmoid/package/contents/code/activityFilter.js")).toString();
+    const QByteArray harness = QStringLiteral(R"(
+import QtQuick
+import "%1" as ActivityFilter
+QtObject {
+    property bool serviceRunning: false
+    property bool preferenceEnabled: true
+    property int runningCount: 0
+    property var runningIds: []
+    property string currentId: ""
+    property string activityId: ActivityFilter.activityIdForFilter(serviceRunning, preferenceEnabled, runningCount, runningIds, currentId)
+    property bool filterActive: preferenceEnabled && activityId.length > 0
+}
+)")
+                                 .arg(filterUrl)
+                                 .toUtf8();
+
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    component.setData(harness, QUrl(QStringLiteral("activity-filter-test.qml")));
+    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+    std::unique_ptr<QObject> object(component.create());
+    QVERIFY2(object, qPrintable(component.errorString()));
+    QSignalSpy idChanges(object.get(), SIGNAL(activityIdChanged()));
+
+    QCOMPARE(object->property("activityId").toString(), QString());
+    QVERIFY(!object->property("filterActive").toBool());
+
+    object->setProperty("serviceRunning", true);
+    object->setProperty("runningCount", 2);
+    object->setProperty("runningIds", QStringList{ QStringLiteral("activity-a"), QStringLiteral("activity-b") });
+    object->setProperty("currentId", QStringLiteral("activity-a"));
+    QCOMPARE(object->property("activityId").toString(), QStringLiteral("activity-a"));
+    QVERIFY(object->property("filterActive").toBool());
+
+    object->setProperty("currentId", QStringLiteral("{0}"));
+    QCOMPARE(object->property("activityId").toString(), QString());
+    object->setProperty("currentId", QStringLiteral("unknown-activity"));
+    QCOMPARE(object->property("activityId").toString(), QString());
+
+    object->setProperty("runningCount", 1);
+    object->setProperty("runningIds", QStringList{ QStringLiteral("activity-b") });
+    object->setProperty("currentId", QStringLiteral("activity-a"));
+    QCOMPARE(object->property("activityId").toString(), QString());
+
+    object->setProperty("currentId", QStringLiteral("activity-b"));
+    object->setProperty("preferenceEnabled", false);
+    QCOMPARE(object->property("activityId").toString(), QString());
+    QVERIFY(!object->property("filterActive").toBool());
+    object->setProperty("preferenceEnabled", true);
+    QCOMPARE(object->property("activityId").toString(), QStringLiteral("activity-b"));
+
+    object->setProperty("serviceRunning", false);
+    QCOMPARE(object->property("activityId").toString(), QString());
+    object->setProperty("runningCount", 0);
+    object->setProperty("runningIds", QStringList{});
+    object->setProperty("currentId", QString());
+    QCOMPARE(object->property("activityId").toString(), QString());
+    object->setProperty("serviceRunning", true);
+    object->setProperty("runningCount", 1);
+    object->setProperty("runningIds", QStringList{ QStringLiteral("activity-b") });
+    object->setProperty("currentId", QStringLiteral("activity-b"));
+    QCOMPARE(object->property("activityId").toString(), QStringLiteral("activity-b"));
+    QVERIFY(object->property("filterActive").toBool());
+    QVERIFY(idChanges.count() >= 7);
 }
 
 class MinimizedSectionTestModel : public QStandardItemModel

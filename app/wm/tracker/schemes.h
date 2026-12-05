@@ -38,6 +38,7 @@ public:
     void setColorSchemeForWindow(WindowId wId, QString scheme);
 
     SchemeColors *schemeForFile(const QString &scheme);
+    void clearColorSchemes();
 
 Q_SIGNALS:
     void colorSchemeChanged(const Latte::WindowSystem::WindowId &wid);

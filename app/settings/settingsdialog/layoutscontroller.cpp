@@ -758,7 +758,12 @@ const Latte::Data::Layout Layouts::addLayoutForFile(QString file, QString layout
     Latte::Data::Layout copied;
 
     if (newTempDirectory) {
-        copied.id = uniqueTempDirectory() + QLatin1String("/") + layoutName + QStringLiteral(".layout.latte");
+        const QString stagingDirectory = uniqueTempDirectory();
+        if (stagingDirectory.isEmpty()) {
+            qCWarning(latteSettings) << "Could not create a staging directory for layout:" << file;
+            return {};
+        }
+        copied.id = QDir(stagingDirectory).filePath(layoutName + QStringLiteral(".layout.latte"));
         if (!QFile(file).copy(copied.id)) {
             qCWarning(latteSettings) << "Could not stage layout for import:" << file;
             return {};

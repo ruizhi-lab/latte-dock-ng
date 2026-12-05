@@ -3,6 +3,8 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
+#include <coretypes.h>
+
 #include <QObject>
 #include <QRect>
 #include <QTest>
@@ -86,6 +88,7 @@ private Q_SLOTS:
     void dodgeRaisesWithMouseInside();
     void dodgeHidesWhenWindowTouchingWithoutMouse();
     void sidebarOnDemandToggle();
+    void sidebarEnumValuesRemainConfigStable();
 };
 
 void VisibilityLogicTest::topStrutsAlignsWithView()
@@ -142,6 +145,12 @@ void VisibilityLogicTest::dodgeHidesWhenWindowTouchingWithoutMouse() { QVERIFY(!
 void VisibilityLogicTest::sidebarOnDemandToggle()
 {
     bool shown = false; shown = !shown; QVERIFY(shown); shown = !shown; QVERIFY(!shown);
+}
+
+void VisibilityLogicTest::sidebarEnumValuesRemainConfigStable()
+{
+    QCOMPARE(static_cast<int>(Latte::Types::SidebarOnDemand), 8);
+    QCOMPARE(static_cast<int>(Latte::Types::SidebarAutoHide), 9);
 }
 
 QTEST_APPLESS_MAIN(VisibilityLogicTest)

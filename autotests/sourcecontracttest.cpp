@@ -183,12 +183,15 @@ private Q_SLOTS:
     void applicationLauncherUsesFixedExternalSlot();
     void globalMenuUsesNativeVisibilityAndSizing();
     void widgetsZoomCanBeDisabledIndependently();
+    void sidebarsAreConfigurableWithoutEdgeActivationOrWorkArea();
     void animationsSpeedFactorMapsToDurationMultipliers();
     void effectsConfigAnimationButtonsMatchDurationValues();
     void appletShadowFadesInsteadOfPoppingWhileWidgetsZoom();
     void defaultTemplatesExcludeMailLauncher();
     void latteTasksExposesPlasmaLauncherApi();
     void latteDockDbusExportsLauncherApi();
+    void windowColorProviderUsesStableIdentityAndFallback();
+    void latteLauncherActionIsOptionalAndArbitrated();
     void plasmaKickerActionAddsLaunchersToLatteDock();
     void containmentClearsParabolicStateWhenEdgeChanges();
     void duplicateInstanceExitsWithoutQGuiAppExit();
@@ -540,6 +543,42 @@ void SourceContractTest::widgetsZoomCanBeDisabledIndependently()
     QVERIFY(behaviorSource.contains(QStringLiteral("plasmoid.configuration.appletsZoomEnabled")));
 }
 
+void SourceContractTest::sidebarsAreConfigurableWithoutEdgeActivationOrWorkArea()
+{
+    QFile behaviorConfig(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/pages/BehaviorConfig.qml"));
+    QVERIFY(behaviorConfig.open(QFile::ReadOnly));
+    const QString behaviorSource = QString::fromUtf8(behaviorConfig.readAll());
+    QVERIFY(behaviorSource.contains(QStringLiteral("id: sidebarModeBtn")));
+    QVERIFY(behaviorSource.contains(QStringLiteral("latteView: page.latteView")));
+    QVERIFY(behaviorSource.contains(QStringLiteral("mode: plasmoid.configuration.lastSidebarVisibilityMode")));
+    QVERIFY(behaviorSource.contains(QStringLiteral("pluginId: LatteCore.types.SidebarOnDemand")));
+    QVERIFY(behaviorSource.contains(QStringLiteral("pluginId: LatteCore.types.SidebarAutoHide")));
+    QVERIFY(behaviorSource.contains(QStringLiteral("name: i18n(\"On Demand Sidebar\")")));
+    QVERIFY(behaviorSource.contains(QStringLiteral("name: i18n(\"Auto Hide Sidebar\")")));
+    QVERIFY(behaviorSource.contains(QStringLiteral("checked: containsActiveMode")));
+    QVERIFY(behaviorSource.contains(QStringLiteral("plasmoid.configuration.lastSidebarVisibilityMode = page.latteView.visibility.mode")));
+
+    QFile config(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/config/main.xml"));
+    QVERIFY(config.open(QFile::ReadOnly));
+    const QString configSource = QString::fromUtf8(config.readAll());
+    QVERIFY(configSource.contains(QStringLiteral("<entry name=\"lastSidebarVisibilityMode\" type=\"Int\">")));
+    QVERIFY(configSource.contains(QStringLiteral("<default>8</default>")));
+
+    QFile wayland(QStringLiteral(LATTE_SOURCE_DIR "/app/wm/waylandinterface.cpp"));
+    QVERIFY(wayland.open(QFile::ReadOnly));
+    const QString waylandSource = QString::fromUtf8(wayland.readAll());
+    const int sidebarCases = waylandSource.indexOf(QStringLiteral("case Latte::Types::SidebarOnDemand:"));
+    QVERIFY(sidebarCases >= 0);
+    const int sidebarBehaviorEnd = waylandSource.indexOf(QStringLiteral("break;"), sidebarCases);
+    QVERIFY(sidebarBehaviorEnd > sidebarCases);
+    const QString sidebarBehavior = waylandSource.mid(sidebarCases, sidebarBehaviorEnd - sidebarCases);
+    QVERIFY(sidebarBehavior.contains(QStringLiteral("case Latte::Types::SidebarAutoHide:")));
+    QVERIFY(sidebarBehavior.contains(QStringLiteral("PanelBehavior::WindowsGoBelow")));
+    QVERIFY(!sidebarBehavior.contains(QStringLiteral("PanelBehavior::AutoHide")));
+    QVERIFY(!sidebarBehavior.contains(QStringLiteral("PanelBehavior::AlwaysVisible")));
+    QVERIFY(!sidebarBehavior.contains(QStringLiteral("PanelBehavior::WindowsCanCover")));
+}
+
 void SourceContractTest::animationsSpeedFactorMapsToDurationMultipliers()
 {
     // Issue #39: the containment speedFactor must map durationTime x1/x2/x3
@@ -650,7 +689,53 @@ void SourceContractTest::latteDockDbusExportsLauncherApi()
     QVERIFY(header.contains(QStringLiteral("bool removeLauncher(QString launcherUrl, QString screenName);")));
 }
 
-void SourceContractTest::plasmaKickerActionAddsLaunchersToLatteDock()
+void
+SourceContractTest::windowColorProviderUsesStableIdentityAndFallback()
+{
+    QFile corona(QStringLiteral(LATTE_SOURCE_DIR "/app/lattecorona.cpp"));
+    QVERIFY(corona.open(QFile::ReadOnly));
+    const QString coronaSource = QString::fromUtf8(corona.readAll());
+    QVERIFY(coronaSource.contains(QStringLiteral("m_wm->schemesTracker()->setColorSchemeForWindow(update->windowId, update->scheme);")));
+    QVERIFY(!coronaSource.contains(QStringLiteral("setColorSchemeForWindow(activeWid")));
+    QVERIFY(coronaSource.contains(QStringLiteral("isScriptLoaded")));
+    QVERIFY(coronaSource.contains(QStringLiteral("lattewindowcolors")));
+
+    QFile schemes(QStringLiteral(LATTE_SOURCE_DIR "/app/wm/tracker/schemes.cpp"));
+    QVERIFY(schemes.open(QFile::ReadOnly));
+    const QString schemesSource = QString::fromUtf8(schemes.readAll());
+    QVERIFY(schemesSource.contains(QStringLiteral("Schemes::clearColorSchemes()")));
+    QVERIFY(schemesSource.contains(QStringLiteral("Q_EMIT m_wm->windowChanged(wid);")));
+    QVERIFY(schemesSource.contains(QStringLiteral("Q_EMIT colorSchemeChanged(wid);")));
+    QVERIFY(schemesSource.contains(QStringLiteral("if (schemeFile.isEmpty()) {")));
+
+    QFile appearance(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/pages/AppearanceConfig.qml"));
+    QVERIFY(appearance.open(QFile::ReadOnly));
+    const QString appearanceSource = QString::fromUtf8(appearance.readAll());
+    QVERIFY(!appearanceSource.contains(QStringLiteral("text: i18n(\"From Window\")")));
+}
+
+void
+SourceContractTest::latteLauncherActionIsOptionalAndArbitrated()
+{
+    QFile shortcuts(QStringLiteral(LATTE_SOURCE_DIR "/app/shortcuts/globalshortcuts.cpp"));
+    QVERIFY(shortcuts.open(QFile::ReadOnly));
+    const QString source = QString::fromUtf8(shortcuts.readAll());
+    QVERIFY(source.contains(QStringLiteral("generalActions->addAction(QStringLiteral(\"activate latte launcher\"))")));
+    QVERIFY(source.contains(QStringLiteral("launcherAction->setText(i18n(\"Open Latte Application Launcher\"))")));
+    QVERIFY(source.contains(QStringLiteral("KGlobalAccel::self()->setShortcut(launcherAction, {QKeySequence()}, KGlobalAccel::Autoloading)")));
+    QVERIFY(!source.contains(QStringLiteral("KGlobalAccel::setGlobalShortcut(launcherAction, QKeySequence())")));
+    QVERIFY(!source.contains(QStringLiteral("setDefaultShortcut(launcherAction")));
+    QVERIFY(source.contains(QStringLiteral("m_modifierTracker->cancelMetaPressed();\n        activateLauncherMenu();")));
+    QVERIFY(source.contains(QStringLiteral("if (m_metaShowedViews) {")));
+
+    QFile dbus(QStringLiteral(LATTE_SOURCE_DIR "/app/dbus/org.kde.LatteDock.xml"));
+    QVERIFY(dbus.open(QFile::ReadOnly));
+    const QString dbusSource = QString::fromUtf8(dbus.readAll());
+    QVERIFY(dbusSource.contains(QStringLiteral("<method name=\"activateLauncherMenu\">")));
+}
+
+void
+SourceContractTest::plasmaKickerActionAddsLaunchersToLatteDock()
 {
     QFile kickerAction(QStringLiteral(LATTE_SOURCE_DIR "/app/org.kde.latte-dock.kickeractions.desktop.cmake"));
     QVERIFY(kickerAction.open(QFile::ReadOnly));
@@ -6169,6 +6254,15 @@ void SourceContractTest::viewBindingsKeepTheirValueWhileFrozen()
 
     QVERIFY(frozen.contains(QStringLiteral("normalThickness")));
     QVERIFY(frozen.contains(QStringLiteral("maxThickness")));
+
+    QFile shortcuts(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/abilities/privates/PositionShortcutsPrivate.qml"));
+    QVERIFY(shortcuts.open(QFile::ReadOnly));
+    const QString shortcutsSource = QString::fromUtf8(shortcuts.readAll());
+    const int badgesBinding = shortcutsSource.indexOf(QStringLiteral("property: \"badges\""));
+    QVERIFY(badgesBinding >= 0);
+    const int badgesWhen = shortcutsSource.indexOf(QStringLiteral("when: !updateIsBlocked"), badgesBinding);
+    QVERIFY(badgesWhen > badgesBinding);
+    QVERIFY(shortcutsSource.indexOf(QStringLiteral("restoreMode: Binding.RestoreNone"), badgesWhen) > badgesWhen);
 }
 
 void SourceContractTest::layoutInfoWindowNeverAppliesAnEmptySize()

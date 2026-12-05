@@ -23,6 +23,8 @@
 <tr><td>Pencereler Altta Kalır</td><td>Dock'u pencerelerin üzerinde tutun; pencereler altına yerleştirilebilir.</td></tr>
 <tr><td>Pencereler Kapatabilir</td><td>Pencerelerin dock'u kapatmasına izin verin. İşaretçi ekran kenarına ulaştığında dock öne gelir.</td></tr>
 <tr><td>Pencereler Her Zaman Kapatır</td><td>Pencereleri her zaman dock'un üzerinde tutun; dock onların arkasında kalır.</td></tr>
+<tr><td>İsteğe Bağlı Kenar Çubuğu</td><td>Kenar çubuğu, yalnızca bir dış uygulamacık, kısayol veya betik ile gösterilebilir veya gizlenebilir</td></tr>
+<tr><td>Kenar Çubuğunu Kendiliğinden Gizle</td><td>Kenar çubuğu, yalnızca bir dış uygulamacık, kısayol veya betik ile gösterilebilir; ancak fareyi olmadığı zaman kendini gizleyebilir</td></tr>
 <tr class="group"><td colspan="2">Gecikme</td></tr>
 <tr><td>Gecikme / Göster / Gizle</td><td>Gösterme veya gizleme öncesi bekleme süresini milisaniye cinsinden ayarlayın. Daha uzun gecikmeler, yanlışlıkla etkinleştirmeyi azaltır.</td></tr>
 <tr class="group"><td colspan="2">Eylemler</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Yalnızca başlatıcılardaki görevleri göster<span class="advanced">Gelişmiş</span></td><td>Yalnızca başlatıcı listesinde zaten bulunan uygulamalar için pencereleri göster.</td></tr>
 <tr><td>Yalnızca başlatıcıları göster ve tüm görevleri gizle<span class="advanced">Gelişmiş</span></td><td>Başlatıcı simgelerini göster ve çalışan görevleri gizle. Bu ayrıca pencereyle ilgili eylemleri ve filtreleri devre dışı bırakır.</td></tr>
 <tr><td>Aynı uygulama için yalnızca gruplanmış görevleri göster<span class="advanced">Gelişmiş</span></td><td>Aynı uygulamanın pencerelerini varsayılan olarak grupla.</td></tr>
+<tr><td>Yalnızca geçerli etkinlikten görevleri göster</td><td>Görevleri geçerli etkinliğe göre süzer. Etkinlik bilgisi kullanılamıyorsa tüm görevler gösterilir; kaydedilen seçim hizmet döndüğünde yeniden uygulanır.</td></tr>
 <tr class="group"><td colspan="2">Animasyonlar</td></tr>
 <tr><td>Tetiklendiğinde başlatıcılar zıplasın<span class="advanced">Gelişmiş</span></td><td>Tetiklendiğinde başlatıcıları animasyonla.</td></tr>
 <tr><td>Dikkat gerektiren görevler zıplasın<span class="advanced">Gelişmiş</span></td><td>Dikkat isteyen görevleri animasyonla.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Tekerlek <span class="advanced">Gelişmiş</span></td><td>Tekerlek eylemleri: Yok, Görevler Arasında Geçiş Yap veya Görevler Arasında Geçiş Yap ve Küçült.</td></tr>
 <tr><td>Değiştirici + tıkla <span class="advanced">Gelişmiş</span></td><td>Ek bir eylem çalıştırmak için Shift, Ctrl, Alt veya Meta tuşlarından birini basılı tutarak sol, orta veya sağ tıklayın. Değiştiriciyi, düğmeyi ve eylemi seçin; bu, yukarıdaki ana eylemlerden bağımsızdır.</td></tr>
 </tbody></table></div>
-<p class="note">KActivities desteği güvenilir olmadığı için Plasma 6'da geçerli etkinlik filtresi gizlidir.</p></section><section id="configure-latte"><h2>Latte'yi Yapılandır</h2><p class="note">Düzenler Düzenleyicisi, düzenleri ve bunların dock'larını yönetir. Tercihler, uygulama genelindeki davranışı kontrol eder. Uygula, geçerli sekmedeki bekleyen değişiklikleri kaydeder; Sıfırla, o sekmenin kaydedilmiş durumunu geri yükler; Varsayılanları Geri Yükle, incelemeye hazır varsayılanları hazırlar. Ekranlar... kaydedilmiş ekran referanslarını yönetir.</p>
+</section><section id="configure-latte"><h2>Latte'yi Yapılandır</h2><p class="note">Düzenler Düzenleyicisi, düzenleri ve bunların dock'larını yönetir. Tercihler, uygulama genelindeki davranışı kontrol eder. Uygula, geçerli sekmedeki bekleyen değişiklikleri kaydeder; Sıfırla, o sekmenin kaydedilmiş durumunu geri yükler; Varsayılanları Geri Yükle, incelemeye hazır varsayılanları hazırlar. Ekranlar... kaydedilmiş ekran referanslarını yönetir.</p>
 <h3 id="layouts">Düzenler Düzenleyicisi</h3>
 <div class="table-wrap"><table><thead><tr><th>Penceredeki seçenek</th><th>Kontrol ettiği şey</th></tr></thead><tbody>
 <tr><td>Her zaman tek düzen</td><td>Tüm etkinlikler için tek bir düzen kullanın.</td></tr>
 <tr><td>Etkinliklere dayalı birden fazla düzen</td><td>Etkinliklere farklı düzenler atayın; birden fazla düzen yüklü kalabilir.</td></tr>
 <tr><td>Değiştir</td><td>Seçili düzeni etkinleştirin. Önce bekleyen değişiklikleri uygulayın; Latte, kaydedilmemiş değişikliklerle geçiş yapmaz.</td></tr>
 <tr><td>Etkinlikler...</td><td>Plasma'nın Etkinlikler yöneticisini açın. Bu düzeni etkinliklere atamak için Etkinlikler sütununu veya Etkin seçeneğini kullanın.</td></tr>
-<tr><td>Yeni / Kopyala / Kaldır</td><td>Bir düzen oluşturun, kopyalayın veya kaldırın. Buradaki Kopyala, tüm düzeni kopyalar, tek bir dock'u değil. Etkin ve kilitli düzenler kaldırılamaz.</td></tr>
+<tr><td>Yeni / Kopyala / Kaldır</td><td>Bir düzen oluşturun, kopyalayın veya kaldırın. Buradaki Kopyala, tüm düzeni kopyalar, tek bir dock'u değil. Etkin ve kilitli düzenler kaldırılamaz.<br>Yeni, Plasma 6'ya uyarlanmış Plasma, Unity ve Extended düzenlerini de sunar. Doğrulanmış bir alternatifi olmayan isteğe bağlı eski widget'lar dahil edilmez.</td></tr>
 <tr><td>Etkin</td><td>Bu düzeni bir veya daha fazla etkinliğe atayın ki Plasma Etkinlikleri onu etkinleştirebilsin. Yalnızca çoklu düzen modunda gösterilir.</td></tr>
 <tr><td>Salt Okunur</td><td>Yerleşim yapılandırmasını değişikliklere karşı koruyun.</td></tr>
 <tr><td>Ayrıntılar...</td><td>Simge, özel renkler, açılır pencere kenar boşluğu ve bağlam menüsü görünürlüğü için yerleşim ayrıntıları iletişim kutusunu açın.</td></tr>
 <tr><td>Dock'lar...</td><td>Bu yerleşim için dock listesini açın: ad, ekran, kenar, hizalama, dahil edilen widget'lar ve yeni/çoğalt/kaldır/içe aktar/dışa aktar.</td></tr>
-<tr><td>İçe Aktar... / Dışa Aktar...</td><td>Yerel bir dosyadan veya KDE Store'dan bir yerleşim içe aktarın; yedekleme veya şablon olarak dışa aktarın. Dosya → Yapılandırmayı İçe Aktar / Yapılandırmayı Dışa Aktar, tam bir uygulama yedeğini yönetir.</td></tr>
+<tr><td>İçe Aktar... / Dışa Aktar...</td><td>Yerel bir dosyadan veya KDE Store'dan bir yerleşim içe aktarın; yedekleme veya şablon olarak dışa aktarın. Dosya → Yapılandırmayı İçe Aktar / Yapılandırmayı Dışa Aktar, tam bir uygulama yedeğini yönetir.<br>İçe aktarmadan sonra Latte, eksik widget kimliklerini ve etkilenen dock'ları, varsa doğrulanmış alternatifleriyle birlikte listeler. Bunları geri yüklemek için uyumlu paketleri kurup yeniden yükleyin.</td></tr>
 <tr><td>Ad / Menüde / Etkinlikler</td><td>Yerleşim listesinde Ad, Menüde ve Etkinlikler sütunları bulunur. Ad ve Etkinlikleri doğrudan listede düzenleyin; Menüde, yerleşimin dock'un Yerleşimler menüsünde görünüp görünmeyeceğini kontrol eder.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Yerleşim Ayrıntıları</h3>
@@ -191,7 +194,7 @@
 <tr><td>Parabolik Efekt / Küçük / Orta / Büyük</td><td>Komşu öğeler genelinde hover zoom'un global yayılımını ayarlayın.</td></tr>
 <tr><td>Başlangıçta otomatik başlatmayı etkinleştir</td><td>Oturum açtığınızda Latte'yi başlatın.</td></tr>
 <tr><td>Bildirim ve kısayol rozetleri için 3D stilini kullan</td><td>Bildirim ve kısayol rozetleri için boyutlu bir stil kullanın.</td></tr>
-<tr><td>Kısayol rozetlerini göstermek için ⌘ tuşuna basılı tutun</td><td>Varsayılan olarak kapalı. Gizli dock'ları ve görevlerinin ve widget'larının kısayol rozetlerini göstermek için Meta tuşunu yaklaşık bir saniye basılı tutun; tekrar gizlemek için tuşu bırakın. Plasma'nın varsayılan ayarlarında, Meta bırakıldığında kendi başlatıcısı da açılır; bunu istemiyorsanız Sistem Ayarları'nda bu kısayolu değiştirin.</td></tr>
+<tr><td>Kısayol rozetlerini göstermek için ⌘ tuşuna basılı tutun</td><td>Varsayılan olarak kapalı. Gizli dock'ları ve görevlerinin ve widget'larının kısayol rozetlerini göstermek için Meta tuşunu yaklaşık bir saniye basılı tutun; tekrar gizlemek için tuşu bırakın. Plasma'nın varsayılan ayarlarında, Meta bırakıldığında kendi başlatıcısı da açılır; bunu istemiyorsanız Sistem Ayarları'nda bu kısayolu değiştirin.<br>Open Latte Application Launcher eyleminin varsayılan kısayolu yoktur; Sistem Ayarları → Kısayollar bölümünden Meta atanabilir. Kısa basma Latte başlatıcısını açar; rozetleri göstermek için Meta'yı basılı tutmak bırakıldığında başlatıcıyı açmaz.</td></tr>
 <tr><td>Kalınlık kenar boşluğu etkisi</td><td>Öğe kalınlık kenar boşluklarının düzeni ne kadar etkileyeceğini seçin: %0, %50 veya %100.</td></tr>
 <tr><td>Kullanılabilir masaüstü alanı için Plasma masaüstünü bilgilendir</td><td>Panel ve pencerelerin kullanabilmesi için kullanılabilir masaüstü alanını Plasma'ya yayınlayın.</td></tr>
 <tr><td>Bağlam Menüsü / Eylemler...</td><td>Hangi dock bağlam menüsü eylemlerinin her zaman gösterileceğini seçin. Dışarıda bırakılan eylemler yalnızca düzenleme modunda kullanılabilir.</td></tr>

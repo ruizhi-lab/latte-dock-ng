@@ -25,6 +25,8 @@
 <tr><td>Windows Go Below</td><td>Keep the dock above windows; windows can be placed below it.</td></tr>
 <tr><td>Windows Can Cover</td><td>Let windows cover the dock. The dock comes forward when the pointer reaches its screen edge.</td></tr>
 <tr><td>Windows Always Cover</td><td>Keep windows above the dock at all times; the dock stays behind them.</td></tr>
+<tr><td>On Demand Sidebar</td><td>Sidebar can be shown and become hidden only through an external applet, shortcut or script</td></tr>
+<tr><td>Auto Hide Sidebar</td><td>Sidebar can be shown only through an external applet, shortcut or script but it can also autohide itself when it does not contain mouse</td></tr>
 <tr class="group"><td colspan="2">Delay</td></tr>
 <tr><td>Delay / Show / Hide</td><td>Set how long to wait before showing or hiding, in milliseconds. Longer delays reduce accidental activation.</td></tr>
 <tr class="group"><td colspan="2">Actions</td></tr>
@@ -119,6 +121,7 @@
 <tr><td>Show only tasks from launchers <span class="advanced">Advanced</span></td><td>Show windows only for applications already in the launcher list.</td></tr>
 <tr><td>Show only launchers and hide all tasks <span class="advanced">Advanced</span></td><td>Show launcher icons and hide running tasks. This also disables window-related actions and filters.</td></tr>
 <tr><td>Show only grouped tasks for same application <span class="advanced">Advanced</span></td><td>Group windows of the same application by default.</td></tr>
+<tr><td>Show only tasks from the current activity</td><td>Filter tasks by the current Activity. If Activity information is unavailable, all tasks are shown; the saved choice resumes when the service returns.</td></tr>
 <tr class="group"><td colspan="2">Animations</td></tr>
 <tr><td>Bounce launchers when triggered <span class="advanced">Advanced</span></td><td>Animate launchers when they are triggered.</td></tr>
 <tr><td>Bounce tasks that need attention <span class="advanced">Advanced</span></td><td>Animate tasks that request attention.</td></tr>
@@ -140,19 +143,19 @@
 <tr><td>Wheel <span class="advanced">Advanced</span></td><td>Wheel actions: None, Cycle Through Tasks, or Cycle And Minimize Tasks.</td></tr>
 <tr><td>Modifier + click <span class="advanced">Advanced</span></td><td>Hold Shift, Ctrl, Alt or Meta and click left, middle or right to run an additional action. Choose the modifier, button and action; this is separate from the main actions above.</td></tr>
 </tbody></table></div>
-<p class="note">The current-activity filter is hidden in Plasma 6 because KActivities support is unreliable.</p></section><section id="configure-latte"><h2>Configure Latte</h2><p class="note">Layouts Editor manages layouts and their docks. Preferences controls application-wide behaviour. Apply saves pending changes in the current tab; Reset restores that tab’s saved state; Restore Defaults prepares defaults for review. Screens... manages stored screen references.</p>
+</section><section id="configure-latte"><h2>Configure Latte</h2><p class="note">Layouts Editor manages layouts and their docks. Preferences controls application-wide behaviour. Apply saves pending changes in the current tab; Reset restores that tab’s saved state; Restore Defaults prepares defaults for review. Screens... manages stored screen references.</p>
 <h3 id="layouts">Layouts Editor</h3>
 <div class="table-wrap"><table><thead><tr><th>Option in the window</th><th>What it controls</th></tr></thead><tbody>
 <tr><td>Single layout at all times</td><td>Use one layout for all activities.</td></tr>
 <tr><td>Multiple layouts based on activities</td><td>Assign different layouts to activities; several layouts can stay loaded.</td></tr>
 <tr><td>Switch</td><td>Activate the selected layout. Apply pending changes first; Latte will not switch with unsaved changes.</td></tr>
 <tr><td>Activities...</td><td>Open Plasma’s Activities manager. Use the Activities column or Enabled to assign this layout to activities.</td></tr>
-<tr><td>New / Duplicate / Remove</td><td>Create, copy or remove a layout. Duplicate here copies the whole layout, not an individual dock. Active and locked layouts cannot be removed.</td></tr>
+<tr><td>New / Duplicate / Remove</td><td>Create, copy or remove a layout. Duplicate here copies the whole layout, not an individual dock. Active and locked layouts cannot be removed.<br>New also offers Plasma, Unity and Extended layouts adapted for Plasma 6. Optional legacy widgets without verified replacements are omitted.</td></tr>
 <tr><td>Enabled</td><td>Assign this layout to one or more activities so Plasma Activities can activate it. Shown only in multiple-layout mode.</td></tr>
 <tr><td>Read Only</td><td>Protect the layout configuration from changes.</td></tr>
 <tr><td>Details...</td><td>Open the layout details dialog for icon, custom colours, popup margin and context-menu visibility.</td></tr>
 <tr><td>Docks...</td><td>Open the dock list for this layout: name, screen, edge, alignment, included widgets, and new/duplicate/remove/import/export.</td></tr>
-<tr><td>Import... / Export...</td><td>Import a layout from a local file or the KDE Store; export it for backup or as a template. File → Import Configuration / Export Configuration handles a full application backup.</td></tr>
+<tr><td>Import... / Export...</td><td>Import a layout from a local file or the KDE Store; export it for backup or as a template. File → Import Configuration / Export Configuration handles a full application backup.<br>If a local layout cannot be imported, Latte shows an error with its file name.<br>After import, Latte lists missing widget IDs and their docks, including any verified replacement. Install compatible packages and reload to restore them.</td></tr>
 <tr><td>Name / In Menu / Activities</td><td>The layout list has Name, In Menu and Activities columns. Edit Name and Activities directly in the list; In Menu controls whether the layout appears in the dock’s Layouts menu.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Layout Details</h3>
@@ -193,7 +196,7 @@
 <tr><td>Parabolic Effect / Small / Medium / Large</td><td>Set the global spread of hover zoom across neighbouring items.</td></tr>
 <tr><td>Enable autostart during startup</td><td>Start Latte when you sign in.</td></tr>
 <tr><td>Use 3D style for notification and shortcut badges</td><td>Use a dimensional style for notification and shortcut badges.</td></tr>
-<tr><td>Press and Hold ⌘ to show shortcuts badges</td><td>Off by default. Hold the Meta key for about a second to show hidden docks and the shortcut badges of their tasks and widgets; release the key to hide them again. With Plasma's default settings its own launcher also opens when Meta is released; change that shortcut in System Settings if you do not want this.</td></tr>
+<tr><td>Press and Hold ⌘ to show shortcuts badges</td><td>Off by default. Hold the Meta key for about a second to show hidden docks and the shortcut badges of their tasks and widgets; release the key to hide them again. With Plasma's default settings its own launcher also opens when Meta is released; change that shortcut in System Settings if you do not want this.<br>The Open Latte Application Launcher action is unbound by default; assign Meta in System Settings → Shortcuts. A short press opens Latte's launcher; holding Meta to show badges does not open it on release.</td></tr>
 <tr><td>Thickness margin influence</td><td>Choose how much item thickness margins affect the layout: 0%, 50% or 100%.</td></tr>
 <tr><td>Inform Plasma desktop for available desktop space</td><td>Publish available desktop space to Plasma so panels and windows can use it.</td></tr>
 <tr><td>Context Menu / Actions...</td><td>Choose which dock context-menu actions are always shown. Actions left out are available only in edit mode.</td></tr>

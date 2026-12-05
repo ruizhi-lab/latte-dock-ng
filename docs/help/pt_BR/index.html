@@ -23,6 +23,8 @@
 <tr><td>Janelas Passam por Baixo</td><td>Mantenha o dock acima das janelas; as janelas podem ser posicionadas abaixo dele.</td></tr>
 <tr><td>Janelas Podem Cobrir</td><td>Permita que as janelas cubram o dock. O dock vem para a frente quando o ponteiro alcança a borda da tela.</td></tr>
 <tr><td>Janelas Sempre Cobrem</td><td>Mantenha as janelas acima do dock o tempo todo; o dock fica atrás delas.</td></tr>
+<tr><td>Barra lateral sob demanda</td><td>A barra lateral pode ser mostrada e escondida apenas por meio de um applet externo, atalho ou script</td></tr>
+<tr><td>Ocultar automaticamente a barra lateral</td><td>A barra lateral só pode ser mostrada através de um applet externo, atalho ou script, porém ela pode se auto-esconder quando não contiver o mouse</td></tr>
 <tr class="group"><td colspan="2">Atraso</td></tr>
 <tr><td>Atraso / Mostrar / Ocultar</td><td>Defina o tempo de espera antes de exibir ou ocultar, em milissegundos. Atrasos maiores reduzem a ativação acidental.</td></tr>
 <tr class="group"><td colspan="2">Ações</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Mostrar apenas tarefas de inicializadores <span class="advanced">Avançado</span></td><td>Mostrar janelas apenas para aplicações já presentes na lista de inicializadores.</td></tr>
 <tr><td>Mostrar apenas inicializadores e ocultar todas as tarefas <span class="advanced">Avançado</span></td><td>Mostrar ícones de inicializadores e ocultar tarefas em execução. Isso também desativa ações e filtros relacionados a janelas.</td></tr>
 <tr><td>Mostrar apenas tarefas agrupadas para a mesma aplicação <span class="advanced">Avançado</span></td><td>Agrupar janelas da mesma aplicação por padrão.</td></tr>
+<tr><td>Mostrar apenas as tarefas da atividade atual</td><td>Filtra as tarefas pela atividade atual. Se as informações da atividade não estiverem disponíveis, todas as tarefas serão mostradas; a escolha salva será retomada quando o serviço retornar.</td></tr>
 <tr class="group"><td colspan="2">Animações</td></tr>
 <tr><td>Fazer os inicializadores saltarem quando acionados <span class="advanced">Avançado</span></td><td>Animar os inicializadores quando são acionados.</td></tr>
 <tr><td>Fazer as tarefas que precisam de atenção saltarem <span class="advanced">Avançado</span></td><td>Animar as tarefas que solicitam atenção.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Roda do Mouse <span class="advanced">Avançado</span></td><td>Ações da roda do mouse: Nenhuma, Alternar entre tarefas ou Alternar e minimizar tarefas.</td></tr>
 <tr><td>Modificador + clique <span class="advanced">Avançado</span></td><td>Segure Shift, Ctrl, Alt ou Meta e clique com o botão esquerdo, do meio ou direito para executar uma ação adicional. Escolha o modificador, o botão e a ação; isso é separado das ações principais acima.</td></tr>
 </tbody></table></div>
-<p class="note">O filtro de atividade atual está oculto no Plasma 6 porque o suporte a KActivities não é confiável.</p></section><section id="configure-latte"><h2>Configurar Latte</h2><p class="note">O Editor de Layouts gerencia layouts e seus docks. As Preferências controlam o comportamento do aplicativo como um todo. Aplicar salva as alterações pendentes na aba atual; Restaurar recupera o estado salvo dessa aba; Restaurar Padrões prepara os padrões para revisão. Telas... gerencia referências de telas armazenadas.</p>
+</section><section id="configure-latte"><h2>Configurar Latte</h2><p class="note">O Editor de Layouts gerencia layouts e seus docks. As Preferências controlam o comportamento do aplicativo como um todo. Aplicar salva as alterações pendentes na aba atual; Restaurar recupera o estado salvo dessa aba; Restaurar Padrões prepara os padrões para revisão. Telas... gerencia referências de telas armazenadas.</p>
 <h3 id="layouts">Editor de Layouts</h3>
 <div class="table-wrap"><table><thead><tr><th>Opção na janela</th><th>O que controla</th></tr></thead><tbody>
 <tr><td>Layout único o tempo todo</td><td>Use um layout para todas as atividades.</td></tr>
 <tr><td>Vários layouts baseados em atividades</td><td>Atribua diferentes layouts às atividades; vários layouts podem permanecer carregados.</td></tr>
 <tr><td>Alternar</td><td>Ative o layout selecionado. Aplique as alterações pendentes primeiro; o Latte não alternará com alterações não salvas.</td></tr>
 <tr><td>Atividades...</td><td>Abra o gerenciador de Atividades do Plasma. Use a coluna Atividades ou Habilitado para atribuir este layout às atividades.</td></tr>
-<tr><td>Novo / Duplicar / Remover</td><td>Crie, copie ou remova um layout. Duplicar aqui copia o layout inteiro, não um dock individual. Layouts ativos e bloqueados não podem ser removidos.</td></tr>
+<tr><td>Novo / Duplicar / Remover</td><td>Crie, copie ou remova um layout. Duplicar aqui copia o layout inteiro, não um dock individual. Layouts ativos e bloqueados não podem ser removidos.<br>Novo também oferece os layouts Plasma, Unity e Extended adaptados ao Plasma 6. Widgets legados opcionais sem substituto verificado são omitidos.</td></tr>
 <tr><td>Habilitado</td><td>Atribua este layout a uma ou mais atividades para que as Atividades do Plasma possam ativá-lo. Exibido apenas no modo de múltiplos layouts.</td></tr>
 <tr><td>Somente Leitura</td><td>Protege a configuração do layout contra alterações.</td></tr>
 <tr><td>Detalhes...</td><td>Abre o diálogo de detalhes do layout para ícone, cores personalizadas, margem do popup e visibilidade do menu de contexto.</td></tr>
 <tr><td>Docks...</td><td>Abre a lista de docks para este layout: nome, tela, borda, alinhamento, widgets incluídos, e novo/duplicar/remover/importar/exportar.</td></tr>
-<tr><td>Importar... / Exportar...</td><td>Importa um layout de um arquivo local ou da KDE Store; exporta-o para backup ou como modelo. Arquivo → Importar Configuração / Exportar Configuração lida com um backup completo da aplicação.</td></tr>
+<tr><td>Importar... / Exportar...</td><td>Importa um layout de um arquivo local ou da KDE Store; exporta-o para backup ou como modelo. Arquivo → Importar Configuração / Exportar Configuração lida com um backup completo da aplicação.<br>Após a importação, o Latte lista os IDs dos widgets ausentes e os docks afetados, incluindo qualquer substituto verificado. Instale pacotes compatíveis e recarregue para restaurá-los.</td></tr>
 <tr><td>Nome / No Menu / Atividades</td><td>A lista de layouts tem colunas Nome, No Menu e Atividades. Edite Nome e Atividades diretamente na lista; No Menu controla se o layout aparece no menu de Layouts do dock.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Detalhes do Layout</h3>
@@ -191,7 +194,7 @@
 <tr><td>Efeito Parabólico / Pequeno / Médio / Grande</td><td>Defina a dispersão global do zoom ao passar o mouse sobre itens vizinhos.</td></tr>
 <tr><td>Ativar inicialização automática na inicialização</td><td>Iniciar o Latte ao fazer login.</td></tr>
 <tr><td>Usar estilo 3D para selos de notificação e atalhos</td><td>Usar um estilo dimensional para selos de notificação e atalhos.</td></tr>
-<tr><td>Pressione e segure ⌘ para mostrar selos de atalhos</td><td>Desativado por padrão. Segure a tecla Meta por cerca de um segundo para mostrar docks ocultos e os selos de atalhos de suas tarefas e widgets; solte a tecla para ocultá-los novamente. Com as configurações padrão do Plasma, seu próprio lançador também abre quando Meta é solta; altere esse atalho nas Configurações do Sistema se não desejar isso.</td></tr>
+<tr><td>Pressione e segure ⌘ para mostrar selos de atalhos</td><td>Desativado por padrão. Segure a tecla Meta por cerca de um segundo para mostrar docks ocultos e os selos de atalhos de suas tarefas e widgets; solte a tecla para ocultá-los novamente. Com as configurações padrão do Plasma, seu próprio lançador também abre quando Meta é solta; altere esse atalho nas Configurações do Sistema se não desejar isso.<br>A ação Open Latte Application Launcher não tem atalho por padrão; você pode atribuir Meta em Configurações do sistema → Atalhos. Um toque curto abre o lançador do Latte; segurar Meta para mostrar emblemas não o abre ao soltar.</td></tr>
 <tr><td>Influência da margem de espessura</td><td>Escolha como as margens de espessura dos itens afetam o layout: 0%, 50% ou 100%.</td></tr>
 <tr><td>Informar o desktop Plasma sobre o espaço disponível na área de trabalho</td><td>Publicar o espaço disponível na área de trabalho para o Plasma para que painéis e janelas possam usá-lo.</td></tr>
 <tr><td>Menu de Contexto / Ações...</td><td>Escolha quais ações do menu de contexto do dock são sempre exibidas. As ações omitidas estão disponíveis apenas no modo de edição.</td></tr>

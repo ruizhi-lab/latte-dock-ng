@@ -23,6 +23,8 @@
 <tr><td>Okna pod dokiem</td><td>Utrzymuj dok nad oknami; okna mogą być umieszczane pod nim.</td></tr>
 <tr><td>Okna mogą przykrywać</td><td>Pozwól oknom przykrywać dok. Dok wychodzi na wierzch, gdy kursor dotrze do krawędzi ekranu.</td></tr>
 <tr><td>Okna zawsze przykrywają</td><td>Utrzymuj okna nad dokiem przez cały czas; dok pozostaje za nimi.</td></tr>
+<tr><td>Pasek boczny na żądanie</td><td>Pasek boczny może zostać pokazany i ukryty tylko poprzez zewnętrzny aplet, skrót lub skrypt</td></tr>
+<tr><td>Samochowający się pasek boczny</td><td>Pasek boczny może zostać pokazany tylko poprzez zewnętrzny aplet, skrót lub skrypt, lecz możne się także sam schować, jeśli nie ma na nim myszy</td></tr>
 <tr class="group"><td colspan="2">Opóźnienie</td></tr>
 <tr><td>Opóźnienie / Pokaż / Ukryj</td><td>Ustaw czas oczekiwania przed wyświetleniem lub ukryciem, w milisekundach. Dłuższe opóźnienia zmniejszają przypadkową aktywację.</td></tr>
 <tr class="group"><td colspan="2">Akcje</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Pokaż tylko zadania z uruchamiaczy<span class="advanced">Zaawansowane</span></td><td>Pokaż okna tylko dla aplikacji już obecnych na liście uruchamiaczy.</td></tr>
 <tr><td>Pokaż tylko uruchamiacze i ukryj wszystkie zadania<span class="advanced">Zaawansowane</span></td><td>Pokaż ikony uruchamiaczy i ukryj działające zadania. To również wyłącza akcje i filtry związane z oknami.</td></tr>
 <tr><td>Pokaż tylko pogrupowane zadania dla tej samej aplikacji<span class="advanced">Zaawansowane</span></td><td>Domyślnie grupuj okna tej samej aplikacji.</td></tr>
+<tr><td>Pokaż zadania tylko z bieżącej aktywności</td><td>Filtruje zadania według bieżącej aktywności. Gdy informacje o aktywności są niedostępne, pokazywane są wszystkie zadania; zapisany wybór jest ponownie stosowany po powrocie usługi.</td></tr>
 <tr class="group"><td colspan="2">Animacje</td></tr>
 <tr><td>Odbijaj uruchamiacze po uruchomieniu<span class="advanced">Zaawansowane</span></td><td>Animuj uruchamiacze po ich uruchomieniu.</td></tr>
 <tr><td>Odbijaj zadania wymagające uwagi<span class="advanced">Zaawansowane</span></td><td>Animuj zadania, które proszą o uwagę.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Kółko <span class="advanced">Zaawansowane</span></td><td>Akcje kółka: Brak, Przechodzenie przez zadania lub Przechodzenie i minimalizowanie zadań.</td></tr>
 <tr><td>Modyfikator + kliknięcie <span class="advanced">Zaawansowane</span></td><td>Przytrzymaj Shift, Ctrl, Alt lub Meta i kliknij lewym, środkowym lub prawym przyciskiem, aby wykonać dodatkową akcję. Wybierz modyfikator, przycisk i akcję; jest to niezależne od głównych akcji powyżej.</td></tr>
 </tbody></table></div>
-<p class="note">Filtr bieżącej aktywności jest ukryty w Plasma 6, ponieważ obsługa KActivities jest niestabilna.</p></section><section id="configure-latte"><h2>Konfiguruj Latte</h2><p class="note">Edytor układów zarządza układami i ich dokami. Preferencje kontrolują zachowanie aplikacji. Zastosuj zapisuje oczekujące zmiany w bieżącej karcie; Reset przywraca zapisany stan tej karty; Przywróć ustawienia domyślne przygotowuje ustawienia domyślne do przeglądu. Ekran... zarządza zapisanymi odniesieniami do ekranów.</p>
+</section><section id="configure-latte"><h2>Konfiguruj Latte</h2><p class="note">Edytor układów zarządza układami i ich dokami. Preferencje kontrolują zachowanie aplikacji. Zastosuj zapisuje oczekujące zmiany w bieżącej karcie; Reset przywraca zapisany stan tej karty; Przywróć ustawienia domyślne przygotowuje ustawienia domyślne do przeglądu. Ekran... zarządza zapisanymi odniesieniami do ekranów.</p>
 <h3 id="layouts">Edytor układów</h3>
 <div class="table-wrap"><table><thead><tr><th>Opcja w oknie</th><th>Co kontroluje</th></tr></thead><tbody>
 <tr><td>Jeden układ przez cały czas</td><td>Używaj jednego układu dla wszystkich aktywności.</td></tr>
 <tr><td>Wiele układów na podstawie aktywności</td><td>Przypisz różne układy do aktywności; wiele układów może pozostać załadowanych.</td></tr>
 <tr><td>Przełącz</td><td>Aktywuj wybrany układ. Najpierw zastosuj oczekujące zmiany; Latte nie przełączy układu przy niezapisanych zmianach.</td></tr>
 <tr><td>Aktywności...</td><td>Otwórz menedżer Aktywności Plasma. Użyj kolumny Aktywności lub Włączone, aby przypisać ten układ do aktywności.</td></tr>
-<tr><td>Nowy / Duplikuj / Usuń</td><td>Utwórz, skopiuj lub usuń układ. Duplikowanie tutaj kopiuje cały układ, a nie pojedynczy dok. Aktywne i zablokowane układy nie mogą być usunięte.</td></tr>
+<tr><td>Nowy / Duplikuj / Usuń</td><td>Utwórz, skopiuj lub usuń układ. Duplikowanie tutaj kopiuje cały układ, a nie pojedynczy dok. Aktywne i zablokowane układy nie mogą być usunięte.<br>Nowy oferuje także układy Plasma, Unity i Extended dostosowane do Plasmy 6. Opcjonalne stare widżety bez sprawdzonego zamiennika są pomijane.</td></tr>
 <tr><td>Włączone</td><td>Przypisz ten układ do jednej lub więcej aktywności, aby Aktywności Plasma mogły go aktywować. Wyświetlane tylko w trybie wielu układów.</td></tr>
 <tr><td>Tylko do odczytu</td><td>Chroń konfigurację układu przed zmianami.</td></tr>
 <tr><td>Szczegóły...</td><td>Otwórz okno dialogowe szczegółów układu dla ikony, niestandardowych kolorów, marginesu wyskakującego okna i widoczności menu kontekstowego.</td></tr>
 <tr><td>Doki...</td><td>Otwórz listę doków dla tego układu: nazwa, ekran, krawędź, wyrównanie, zawarte widżety oraz opcje now/duplikuj/usuń/importuj/eksportuj.</td></tr>
-<tr><td>Importuj... / Eksportuj...</td><td>Importuj układ z pliku lokalnego lub ze sklepu KDE; eksportuj go w celu utworzenia kopii zapasowej lub jako szablon. Plik → Importuj konfigurację / Eksportuj konfigurację obsługuje pełną kopię zapasową aplikacji.</td></tr>
+<tr><td>Importuj... / Eksportuj...</td><td>Importuj układ z pliku lokalnego lub ze sklepu KDE; eksportuj go w celu utworzenia kopii zapasowej lub jako szablon. Plik → Importuj konfigurację / Eksportuj konfigurację obsługuje pełną kopię zapasową aplikacji.<br>Po imporcie Latte wyświetla identyfikatory brakujących widżetów i dotknięte doki wraz z ewentualnymi sprawdzonymi zamiennikami. Zainstaluj zgodne pakiety i wczytaj ponownie, aby je przywrócić.</td></tr>
 <tr><td>Nazwa / W menu / Aktywności</td><td>Lista układów zawiera kolumny Nazwa, W menu i Aktywności. Edytuj Nazwę i Aktywności bezpośrednio na liście; opcja W menu kontroluje, czy układ pojawia się w menu Układy doku.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Szczegóły układu</h3>
@@ -191,7 +194,7 @@
 <tr><td>Efekt paraboliczny / Mały / Średni / Duży</td><td>Ustaw globalny zakres powiększenia po najechaniu na sąsiednie elementy.</td></tr>
 <tr><td>Włącz autostart podczas uruchamiania</td><td>Uruchom Latte po zalogowaniu.</td></tr>
 <tr><td>Użyj stylu 3D dla odznak powiadomień i skrótów</td><td>Użyj przestrzennego stylu dla odznak powiadomień i skrótów.</td></tr>
-<tr><td>Przytrzymaj ⌘, aby wyświetlić odznaki skrótów</td><td>Domyślnie wyłączone. Przytrzymaj klawisz Meta przez około sekundę, aby wyświetlić ukryte doki oraz odznaki skrótów ich zadań i widgetów; puść klawisz, aby je ponownie ukryć. Przy domyślnych ustawieniach Plasma własny launcher również otwiera się po puszczeniu klawisza Meta; zmień ten skrót w Ustawieniach systemowych, jeśli nie chcesz tego zachowania.</td></tr>
+<tr><td>Przytrzymaj ⌘, aby wyświetlić odznaki skrótów</td><td>Domyślnie wyłączone. Przytrzymaj klawisz Meta przez około sekundę, aby wyświetlić ukryte doki oraz odznaki skrótów ich zadań i widgetów; puść klawisz, aby je ponownie ukryć. Przy domyślnych ustawieniach Plasma własny launcher również otwiera się po puszczeniu klawisza Meta; zmień ten skrót w Ustawieniach systemowych, jeśli nie chcesz tego zachowania.<br>Działanie Open Latte Application Launcher nie ma domyślnego skrótu; można przypisać mu Meta w Ustawieniach systemu → Skróty. Krótkie naciśnięcie otwiera program uruchamiający Latte; przytrzymanie Meta w celu pokazania odznak nie otwiera go po zwolnieniu.</td></tr>
 <tr><td>Wpływ marginesów grubości</td><td>Wybierz, w jakim stopniu marginesy grubości elementów wpływają na układ: 0%, 50% lub 100%.</td></tr>
 <tr><td>Informuj pulpit Plasma o dostępnym miejscu na pulpicie</td><td>Publikuj dostępne miejsce na pulpicie dla Plasma, aby panele i okna mogły z niego korzystać.</td></tr>
 <tr><td>Menu kontekstowe / Akcje...</td><td>Wybierz, które akcje menu kontekstowego doka są zawsze wyświetlane. Akcje pominięte są dostępne tylko w trybie edycji.</td></tr>

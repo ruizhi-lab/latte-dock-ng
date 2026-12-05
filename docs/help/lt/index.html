@@ -23,6 +23,8 @@
 <tr><td>Langai po dok'u</td><td>Palikite dok'ą virš langų; langai gali būti talpinami po juo.</td></tr>
 <tr><td>Langai gali uždengti</td><td>Leiskite langams uždengti dok'ą. Dok'as išeina į priekį, kai žymeklis pasiekia jo ekrano kraštą.</td></tr>
 <tr><td>Langai visada uždengia</td><td>Palikite langus virš dok'o visą laiką; dok'as lieka už jų.</td></tr>
+<tr><td>Šoninė juosta pagal pareikalavimą</td><td>Šoninė juosta gali būti rodoma tik tuomet, kai naudotojas to aiškiai paprašė. Pavyzdžiui, per išorinę programėlę, trumpinį ar scenarijų</td></tr>
+<tr><td>Automatiškai slėpti</td><td>Šoninę juostą galima rodyti tik išoriniu valdikliu, sparčiuoju klavišu ar scenarijumi, tačiau ji taip pat gali automatiškai pasislėpti pelės žymekliui jos paliekant.</td></tr>
 <tr class="group"><td colspan="2">Delsa</td></tr>
 <tr><td>Delsa / Rodyti / Slėpti</td><td>Nustatykite, kiek laukti prieš rodant ar slepiant, milisekundėmis. Ilgesnės delsos sumažina atsitiktinį aktyvavimą.</td></tr>
 <tr class="group"><td colspan="2">Veiksmai</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Rodyti tik užduotis iš paleidimo priemonių<span class="advanced">Išplėstiniai</span></td><td>Rodyti langus tik programoms, jau esančioms paleidimo priemonių sąraše.</td></tr>
 <tr><td>Rodyti tik paleidimo priemones ir slėpti visas užduotis<span class="advanced">Išplėstiniai</span></td><td>Rodyti paleidimo priemonių piktogramas ir slėpti vykdomas užduotis. Tai taip pat išjungia su langais susijusius veiksmus ir filtrus.</td></tr>
 <tr><td>Rodyti tik sugrupuotas užduotis tai pačiai programai<span class="advanced">Išplėstiniai</span></td><td>Pagal numatytuosius nustatymus sugrupuoti tos pačios programos langus.</td></tr>
+<tr><td>Rodyti tik esamos veiklos užduotis</td><td>Filtruoja užduotis pagal dabartinę veiklą. Jei veiklos informacija nepasiekiama, rodomos visos užduotys; įrašytas pasirinkimas vėl taikomas grįžus tarnybai.</td></tr>
 <tr class="group"><td colspan="2">Animacijos</td></tr>
 <tr><td>Atšokti paleidimo priemonės, kai jos suaktyvinamos<span class="advanced">Išplėstiniai</span></td><td>Animuoti paleidimo priemones, kai jos suaktyvinamos.</td></tr>
 <tr><td>Atšokti užduotys, kurioms reikia dėmesio<span class="advanced">Išplėstiniai</span></td><td>Animuoti užduotis, prašančias dėmesio.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Ratukas <span class="advanced">Išplėstiniai</span></td><td>Ratuko veiksmai: Nėra, Perjungti užduotis arba Perjungti ir sumažinti užduotis.</td></tr>
 <tr><td>Modifikatorius + spustelėjimas <span class="advanced">Išplėstiniai</span></td><td>Laikykite Shift, Ctrl, Alt arba Meta ir spustelėkite kairįjį, vidurinį arba dešinįjį pelės mygtuką, kad paleistumėte papildomą veiksmą. Pasirinkite modifikatorių, mygtuką ir veiksmą; tai yra atskira nuo pagrindinių aukščiau nurodytų veiksmų.</td></tr>
 </tbody></table></div>
-<p class="note">Dabartinės veiklos filtras yra paslėptas „Plasma 6“, nes „KActivities“ palaikymas yra nepatikimas.</p></section><section id="configure-latte"><h2>Konfigūruoti „Latte“</h2><p class="note">„Layouts Editor“ tvarko išdėstymus ir jų dokus. „Preferences“ valdo viso programos elgesį. „Apply“ išsaugo laukiančius pakeitimus dabartinėje kortelėje; „Reset“ atkuria tos kortelės išsaugotą būseną; „Restore Defaults“ paruošia numatytuosius parametrus peržiūrai. „Screens...“ tvarko saugomas ekrano nuorodas.</p>
+</section><section id="configure-latte"><h2>Konfigūruoti „Latte“</h2><p class="note">„Layouts Editor“ tvarko išdėstymus ir jų dokus. „Preferences“ valdo viso programos elgesį. „Apply“ išsaugo laukiančius pakeitimus dabartinėje kortelėje; „Reset“ atkuria tos kortelės išsaugotą būseną; „Restore Defaults“ paruošia numatytuosius parametrus peržiūrai. „Screens...“ tvarko saugomas ekrano nuorodas.</p>
 <h3 id="layouts">„Layouts Editor“</h3>
 <div class="table-wrap"><table><thead><tr><th>Parinktis lange</th><th>Ką tai valdo</th></tr></thead><tbody>
 <tr><td>Vienas išdėstymas visada</td><td>Naudoti vieną išdėstymą visoms veikloms.</td></tr>
 <tr><td>Keli išdėstymai pagal veiklas</td><td>Priskirti skirtingus išdėstymus veikloms; keli išdėstymai gali likti įkelti.</td></tr>
 <tr><td>Perjungti</td><td>Aktyvuoti pasirinktą išdėstymą. Pirmiausia taikykite laukiančius pakeitimus; „Latte“ neperjungs neišsaugotų pakeitimų.</td></tr>
 <tr><td>Veiklos...</td><td>Atidaryti „Plasma“ veiklų tvarkyklę. Naudokite „Activities“ stulpelį arba „Enabled“, kad priskirtumėte šį išdėstymą veikloms.</td></tr>
-<tr><td>Naujas / Dublikuoti / Šalinti</td><td>Sukurti, kopijuoti arba šalinti išdėstymą. „Duplicate“ čia kopijuoja visą išdėstymą, o ne atskirą doką. Aktyvūs ir užrakinti išdėstymai negali būti šalinami.</td></tr>
+<tr><td>Naujas / Dublikuoti / Šalinti</td><td>Sukurti, kopijuoti arba šalinti išdėstymą. „Duplicate“ čia kopijuoja visą išdėstymą, o ne atskirą doką. Aktyvūs ir užrakinti išdėstymai negali būti šalinami.<br>Naujas taip pat siūlo Plasma 6 pritaikytus Plasma, Unity ir Extended išdėstymus. Pasirenkami seni valdikliai be patvirtinto pakaitalo praleidžiami.</td></tr>
 <tr><td>Įjungta</td><td>Priskirti šį išdėstymą vienai ar kelioms veikloms, kad „Plasma Activities“ galėtų jį aktyvuoti. Rodoma tik kelių išdėstymų režimu.</td></tr>
 <tr><td>Tik skaityti</td><td>Apsaugoti išdėstymo konfigūraciją nuo pakeitimų.</td></tr>
 <tr><td>Išsami informacija...</td><td>Atidaryti išdėstymo išsamią informaciją skirtą piktogramai, pasirinktinėms spalvoms, iššokančiojo lango paraštėms ir kontekstinio meniu matomumui.</td></tr>
 <tr><td>Dokai...</td><td>Atidaryti šio išdėstymo dokų sąrašą: pavadinimas, ekranas, kraštas, lygiavimas, įtraukti valdikliai bei naujas/dubliuoti/šalinti/importuoti/eksportuoti.</td></tr>
-<tr><td>Importuoti... / Eksportuoti...</td><td>Importuoti išdėstymą iš vietinio failo arba KDE parduotuvės; eksportuoti atsarginei kopijai arba kaip šabloną. Failas → Importuoti konfigūraciją / Eksportuoti konfigūraciją apima visos programos atsarginę kopiją.</td></tr>
+<tr><td>Importuoti... / Eksportuoti...</td><td>Importuoti išdėstymą iš vietinio failo arba KDE parduotuvės; eksportuoti atsarginei kopijai arba kaip šabloną. Failas → Importuoti konfigūraciją / Eksportuoti konfigūraciją apima visos programos atsarginę kopiją.<br>Po importavimo Latte parodo trūkstamų valdiklių ID ir paveiktus dokus bei galimus patvirtintus pakaitalus. Įdiekite suderinamus paketus ir įkelkite iš naujo, kad juos atkurtumėte.</td></tr>
 <tr><td>Pavadinimas / Meniu / Veiklos</td><td>Išdėstymų sąraše yra stulpeliai Pavadinimas, Meniu ir Veiklos. Pavadinimą ir Veiklas galima redaguoti tiesiogiai sąraše; Meniu nustato, ar išdėstymas bus rodomas doko Išdėstymų meniu.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Išdėstymo išsami informacija</h3>
@@ -191,7 +194,7 @@
 <tr><td>Parabolinis efektas / Mažas / Vidutinis / Didelis</td><td>Nustatykite globalų artimojo priartinimo plitimą tarp gretimų elementų.</td></tr>
 <tr><td>Įgalinti automatinį paleidimą paleidimo metu</td><td>Paleisti Latte prisijungus.</td></tr>
 <tr><td>Naudoti 3D stilių pranešimų ir sparčiųjų klavišų ženkliukams</td><td>Naudoti erdvinį stilių pranešimų ir sparčiųjų klavišų ženkliukams.</td></tr>
-<tr><td>Laikyti ⌘ norint rodyti sparčiųjų klavišų ženkliukus</td><td>Pagal numatytuosius nustatymus išjungta. Laikykite Meta klavišą apie sekundę, kad būtų rodomi paslėpti dokai ir jų užduočių bei valdiklių sparčiųjų klavišų ženkliukai; atleiskite klavišą, kad jie vėl būtų paslėpti. Pagal numatytuosius Plasma nustatymus, atleidus Meta klavišą, taip pat atidaromas pats paleidyklė; jei to nenorite, pakeiskite šį sparčiąjį klavišą sistemos nustatymuose.</td></tr>
+<tr><td>Laikyti ⌘ norint rodyti sparčiųjų klavišų ženkliukus</td><td>Pagal numatytuosius nustatymus išjungta. Laikykite Meta klavišą apie sekundę, kad būtų rodomi paslėpti dokai ir jų užduočių bei valdiklių sparčiųjų klavišų ženkliukai; atleiskite klavišą, kad jie vėl būtų paslėpti. Pagal numatytuosius Plasma nustatymus, atleidus Meta klavišą, taip pat atidaromas pats paleidyklė; jei to nenorite, pakeiskite šį sparčiąjį klavišą sistemos nustatymuose.<br>Veiksmas Open Latte Application Launcher pagal numatymą neturi sparčiojo klavišo; Sistemos nuostatose → Sparčieji klavišai jam galite priskirti Meta. Trumpas paspaudimas atveria Latte paleidiklį; Meta laikymas ženkleliams rodyti neatveria jo atleidus.</td></tr>
 <tr><td>Elementų storio paraščių įtaka</td><td>Pasirinkite, kaip stipriai elementų storio paraštės veikia išdėstymą: 0%, 50% arba 100%.</td></tr>
 <tr><td>Informuoti Plasma darbalaukį apie laisvą darbalaukio erdvę</td><td>Paskelbkite laisvą darbalaukio erdvę Plasma, kad skydeliai ir langai galėtų ją naudoti.</td></tr>
 <tr><td>Kontekstinis meniu / Veiksmai...</td><td>Pasirinkite, kurie doko kontekstinio meniu veiksmai visada rodomi. Neįtraukti veiksmai yra prieinami tik redagavimo režimu.</td></tr>

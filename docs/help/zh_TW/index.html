@@ -25,6 +25,8 @@
 <tr><td>視窗在下面<small>Windows Go Below</small></td><td>讓 Dock 保持在視窗上方，視窗可以放到 Dock 下方。</td></tr>
 <tr><td>視窗可覆蓋<small>Windows Can Cover</small></td><td>允許視窗覆蓋 Dock；滑鼠到達螢幕邊緣時，Dock 會來到前方。</td></tr>
 <tr><td>視窗永可覆蓋<small>Windows Always Cover</small></td><td>讓視窗始終位於 Dock 上方，Dock 保持在視窗後方。</td></tr>
+<tr><td>需要時才出現的側邊欄<small>On Demand Sidebar</small></td><td>側邊欄只能透過外部元件、快捷鍵或指令稿顯示或隱藏。</td></tr>
+<tr><td>自動隱藏側邊欄<small>Auto Hide Sidebar</small></td><td>側邊欄只能透過外部元件、快捷鍵或指令稿顯示，但也能在滑鼠離開後自動隱藏。</td></tr>
 <tr class="group"><td colspan="2">延遲</td></tr>
 <tr><td>延遲 / 顯示 / 隱藏<small>Delay / Show / Hide</small></td><td>設定顯示和隱藏前的等待時間，單位為毫秒。增加延遲可減少誤觸。</td></tr>
 <tr class="group"><td colspan="2">操作</td></tr>
@@ -119,6 +121,7 @@
 <tr><td>只顯示啟動器中的工作 <span class="advanced">進階</span><small>Show only tasks from launchers</small></td><td>只顯示啟動器清單中已有應用程式的視窗。</td></tr>
 <tr><td>僅顯示啟動器並隱藏所有工作 <span class="advanced">進階</span><small>Show only launchers and hide all tasks</small></td><td>只顯示啟動器圖示，隱藏正在執行的工作。這也會停用與視窗相關的操作和過濾。</td></tr>
 <tr><td>同一個應用程式僅顯示分組好的工作 <span class="advanced">進階</span><small>Show only grouped tasks for same application</small></td><td>預設把同一應用程式的視窗分為一組。</td></tr>
+<tr><td>只顯示目前活動裡的工作<small>Show only tasks from the current activity</small></td><td>依目前活動過濾工作。無法取得活動資訊時顯示所有工作；服務恢復後，繼續套用已儲存的選擇。</td></tr>
 <tr class="group"><td colspan="2">動畫</td></tr>
 <tr><td>工作被觸發時彈跳啟動器 <span class="advanced">進階</span><small>Bounce launchers when triggered</small></td><td>啟動器被觸發時顯示動畫。</td></tr>
 <tr><td>需要注意的工作彈跳 <span class="advanced">進階</span><small>Bounce tasks that need attention</small></td><td>需要注意的工作顯示動畫。</td></tr>
@@ -140,19 +143,19 @@
 <tr><td>滾輪 <span class="advanced">進階</span><small>Wheel</small></td><td>滾輪動作：無、切換工作，或切換並最小化工作。</td></tr>
 <tr><td>修飾鍵 + 點擊 <span class="advanced">進階</span><small>Modifier + click</small></td><td>按住 Shift、Ctrl、Alt 或 Meta 再左/中/右鍵點擊，執行額外動作。選擇修飾鍵、滑鼠鍵和動作；它與上方的主要操作分別設定。</td></tr>
 </tbody></table></div>
-<p class="note">Plasma 6 中 KActivities 支援不可靠，因此「只顯示目前活動裡的工作」過濾器目前被隱藏。</p></section><section id="configure-latte"><h2>設定 Latte</h2><p class="note">「佈局編輯器」管理佈局及其 Dock；「偏好設定」控制應用程式全域行為。「套用」儲存目前分頁的待處理修改，「重設」恢復該頁的已儲存狀態，「恢復預設」準備預設值供你確認。「螢幕…」管理已儲存的螢幕參照。</p>
+</section><section id="configure-latte"><h2>設定 Latte</h2><p class="note">「佈局編輯器」管理佈局及其 Dock；「偏好設定」控制應用程式全域行為。「套用」儲存目前分頁的待處理修改，「重設」恢復該頁的已儲存狀態，「恢復預設」準備預設值供你確認。「螢幕…」管理已儲存的螢幕參照。</p>
 <h3 id="layouts">佈局編輯器</h3>
 <div class="table-wrap"><table><thead><tr><th>視窗中的選項</th><th>用途與範圍</th></tr></thead><tbody>
 <tr><td>一次一種佈局<small>Single layout at all times</small></td><td>所有活動使用同一佈局。</td></tr>
 <tr><td>以活動為基礎的多重佈局<small>Multiple layouts based on activities</small></td><td>依活動指派不同佈局；多個佈局可以同時載入。</td></tr>
 <tr><td>切換<small>Switch</small></td><td>啟用所選佈局。請先套用待處理修改；有未儲存修改時 Latte 不會切換。</td></tr>
 <tr><td>活動...<small>Activities...</small></td><td>開啟 Plasma 的活動管理器。使用「活動」欄或「已啟用」把此佈局指派給活動。</td></tr>
-<tr><td>新增 / 再製 / 移除<small>New / Duplicate / Remove</small></td><td>建立、複製或移除佈局。這裡的「再製」複製整個佈局，不是單一 Dock。使用中和鎖定的佈局不能移除。</td></tr>
+<tr><td>新增 / 再製 / 移除<small>New / Duplicate / Remove</small></td><td>建立、複製或移除佈局。這裡的「再製」複製整個佈局，不是單一 Dock。使用中和鎖定的佈局不能移除。<br>「新增」也提供適配 Plasma 6 的 Plasma、Unity 和 Extended 佈局；沒有已驗證替代品的可選舊元件不會包含在內。</td></tr>
 <tr><td>已啟用<small>Enabled</small></td><td>把此佈局指派給一個或多個活動，使 Plasma 活動可以啟用它。僅在多佈局模式下顯示。</td></tr>
 <tr><td>唯讀<small>Read Only</small></td><td>保護佈局設定不被修改。</td></tr>
 <tr><td>詳細資訊...<small>Details...</small></td><td>開啟佈局詳細資訊對話方塊，編輯圖示、自訂顏色、彈出邊距和右鍵選單可見性。</td></tr>
 <tr><td>Dock...<small>Docks...</small></td><td>開啟此佈局的 Dock 清單：名稱、螢幕、邊緣、對齊、包含的元件，以及新增/再製/移除/匯入/匯出。</td></tr>
-<tr><td>匯入... / 匯出...<small>Import... / Export...</small></td><td>從本機檔案或 KDE 商店匯入佈局；匯出佈局用於備份或作為範本。「檔案 → 匯入設定／匯出設定」處理完整應用程式設定備份。</td></tr>
+<tr><td>匯入... / 匯出...<small>Import... / Export...</small></td><td>從本機檔案或 KDE 商店匯入佈局；匯出佈局用於備份或作為範本。「檔案 → 匯入設定／匯出設定」處理完整應用程式設定備份。<br>如果本機佈局匯入失敗，Latte 會顯示包含檔名的錯誤訊息。<br>匯入後，Latte 會列出缺失元件的 ID 和受影響的 Dock，並顯示已驗證的替代品（如有）。安裝相容套件並重新載入即可恢復。</td></tr>
 <tr><td>名稱 / 在選單中 / 活動<small>Name / In Menu / Activities</small></td><td>佈局清單有三欄：名稱、在選單中、活動。可直接在清單中編輯名稱和活動；「在選單中」控制佈局是否出現在 Dock 的「佈局」選單中。</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">佈局詳細資訊</h3>
@@ -193,7 +196,7 @@
 <tr><td>拋物線效果 / 小 / 中 / 大<small>Parabolic Effect / Small / Medium / Large</small></td><td>設定懸停縮放向相鄰項目擴散的全域範圍。</td></tr>
 <tr><td>登入時自動啟動<small>Enable autostart during startup</small></td><td>登入桌面時自動啟動 Latte。</td></tr>
 <tr><td>通知和快捷鍵徽章使用 3D 樣式<small>Use 3D style for notification and shortcut badges</small></td><td>為通知和快捷鍵徽章使用立體樣式。</td></tr>
-<tr><td>長按 ⌘ 顯示快捷鍵徽章<small>Press and Hold ⌘ to show shortcuts badges</small></td><td>預設關閉。按住 Meta 鍵約一秒，顯示隱藏的 Dock 及其工作與元件的快捷鍵徽章，放開後恢復隱藏。在 Plasma 預設設定下，放開 Meta 鍵時 Plasma 自帶的啟動器也會開啟；如不需要，請在系統設定中變更該快捷鍵。</td></tr>
+<tr><td>長按 ⌘ 顯示快捷鍵徽章<small>Press and Hold ⌘ to show shortcuts badges</small></td><td>預設關閉。按住 Meta 鍵約一秒，顯示隱藏的 Dock 及其工作與元件的快捷鍵徽章，放開後恢復隱藏。在 Plasma 預設設定下，放開 Meta 鍵時 Plasma 自帶的啟動器也會開啟；如不需要，請在系統設定中變更該快捷鍵。<br>「Open Latte Application Launcher」動作預設未綁定快捷鍵，可在「系統設定 → 快捷鍵」中指定 Meta。短按會開啟 Latte 啟動器；長按 Meta 顯示徽標時，放開不會開啟啟動器。</td></tr>
 <tr><td>厚度邊距影響<small>Thickness margin influence</small></td><td>選擇厚度邊距對佈局的影響程度：0%、50% 或 100%。</td></tr>
 <tr><td>向 Plasma 通告可用桌面空間<small>Inform Plasma desktop for available desktop space</small></td><td>向 Plasma 發佈可用桌面空間，供面板和視窗使用。</td></tr>
 <tr><td>右鍵選單 / 動作...<small>Context Menu / Actions...</small></td><td>選擇 Dock 右鍵選單中始終顯示的操作；未選取的操作只在編輯模式下出現。</td></tr>

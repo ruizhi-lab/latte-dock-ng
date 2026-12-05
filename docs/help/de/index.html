@@ -23,6 +23,8 @@
 <tr><td>Fenster darunter</td><td>Das Dock über Fenstern halten; Fenster können darunter platziert werden.</td></tr>
 <tr><td>Fenster können abdecken</td><td>Lassen Sie Fenster das Dock abdecken. Das Dock kommt nach vorne, wenn der Zeiger den Bildschirmrand erreicht.</td></tr>
 <tr><td>Fenster immer abdecken</td><td>Fenster jederzeit über dem Dock halten; das Dock bleibt dahinter.</td></tr>
+<tr><td>Seitenleiste bei Bedarf</td><td>Die Seitenleiste kann nur durch ein externes Miniprogramm, Kürzel oder Skript ein- und ausgeblendet werden.</td></tr>
+<tr><td>Seitenleiste automatisch ausblenden</td><td>Die Seitenleiste kann nur durch ein externes Miniprogramm, Kürzel oder Skript eingeblendet werden, aber auch automatisch ausgeblendet werden, wenn sich der Zeiger nicht darüber befindet.</td></tr>
 <tr class="group"><td colspan="2">Verzögerung</td></tr>
 <tr><td>Verzögerung / Anzeigen / Ausblenden</td><td>Legen Sie fest, wie lange gewartet wird, bevor Elemente angezeigt oder ausgeblendet werden, in Millisekunden. Längere Verzögerungen reduzieren versehentliche Aktivierungen.</td></tr>
 <tr class="group"><td colspan="2">Aktionen</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Nur Aufgaben aus Launchern anzeigen<span class="advanced">Erweitert</span></td><td>Fenster nur für Anwendungen anzeigen, die bereits in der Launcher-Liste enthalten sind.</td></tr>
 <tr><td>Nur Launcher anzeigen und alle Aufgaben ausblenden<span class="advanced">Erweitert</span></td><td>Launcher-Symbole anzeigen und laufende Aufgaben ausblenden. Dies deaktiviert auch fensterbezogene Aktionen und Filter.</td></tr>
 <tr><td>Nur gruppierte Aufgaben für dieselbe Anwendung anzeigen<span class="advanced">Erweitert</span></td><td>Fenster derselben Anwendung standardmäßig gruppieren.</td></tr>
+<tr><td>Nur Fenster der aktuellen Aktivität anzeigen</td><td>Filtert Aufgaben nach der aktuellen Aktivität. Sind Aktivitätsinformationen nicht verfügbar, werden alle Aufgaben angezeigt; die gespeicherte Auswahl wird bei Rückkehr des Dienstes wieder aktiv.</td></tr>
 <tr class="group"><td colspan="2">Animationen</td></tr>
 <tr><td>Launcher bei Auslösung animieren<span class="advanced">Erweitert</span></td><td>Launcher animieren, wenn sie ausgelöst werden.</td></tr>
 <tr><td>Aufgaben, die Aufmerksamkeit erfordern, animieren<span class="advanced">Erweitert</span></td><td>Aufgaben animieren, die Aufmerksamkeit anfordern.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Mausrad <span class="advanced">Erweitert</span></td><td>Mausrad-Aktionen: Keine, Durch Aufgaben blättern oder Durch Aufgaben blättern und minimieren.</td></tr>
 <tr><td>Modifikator + Klick <span class="advanced">Erweitert</span></td><td>Halten Sie Umschalt, Strg, Alt oder Meta gedrückt und klicken Sie mit der linken, mittleren oder rechten Maustaste, um eine zusätzliche Aktion auszuführen. Wählen Sie Modifikator, Taste und Aktion aus; dies ist getrennt von den oben genannten Hauptaktionen.</td></tr>
 </tbody></table></div>
-<p class="note">Der Filter für die aktuelle Aktivität ist in Plasma 6 ausgeblendet, da die Unterstützung für KActivities unzuverlässig ist.</p></section><section id="configure-latte"><h2>Latte konfigurieren</h2><p class="note">Der Layout-Editor verwaltet Layouts und deren Docks. Die Einstellungen steuern das anwendungsweite Verhalten. Anwenden speichert ausstehende Änderungen im aktuellen Tab; Zurücksetzen stellt den gespeicherten Zustand dieses Tabs wieder her; Standardwerte wiederherstellen bereitet die Standardwerte zur Überprüfung vor. Bildschirme... verwaltet gespeicherte Bildschirmreferenzen.</p>
+</section><section id="configure-latte"><h2>Latte konfigurieren</h2><p class="note">Der Layout-Editor verwaltet Layouts und deren Docks. Die Einstellungen steuern das anwendungsweite Verhalten. Anwenden speichert ausstehende Änderungen im aktuellen Tab; Zurücksetzen stellt den gespeicherten Zustand dieses Tabs wieder her; Standardwerte wiederherstellen bereitet die Standardwerte zur Überprüfung vor. Bildschirme... verwaltet gespeicherte Bildschirmreferenzen.</p>
 <h3 id="layouts">Layout-Editor</h3>
 <div class="table-wrap"><table><thead><tr><th>Option im Fenster</th><th>Was es steuert</th></tr></thead><tbody>
 <tr><td>Ein einzelnes Layout zu jeder Zeit</td><td>Verwenden Sie ein Layout für alle Aktivitäten.</td></tr>
 <tr><td>Mehrere Layouts basierend auf Aktivitäten</td><td>Weisen Sie Aktivitäten unterschiedliche Layouts zu; mehrere Layouts können geladen bleiben.</td></tr>
 <tr><td>Wechseln</td><td>Aktivieren Sie das ausgewählte Layout. Wenden Sie ausstehende Änderungen zuerst an; Latte wechselt nicht bei ungespeicherten Änderungen.</td></tr>
 <tr><td>Aktivitäten...</td><td>Öffnen Sie den Aktivitäten-Manager von Plasma. Verwenden Sie die Spalte Aktivitäten oder Aktiviert, um dieses Layout Aktivitäten zuzuweisen.</td></tr>
-<tr><td>Neu / Duplizieren / Entfernen</td><td>Erstellen, kopieren oder entfernen Sie ein Layout. Duplizieren kopiert hier das gesamte Layout, nicht ein einzelnes Dock. Aktive und gesperrte Layouts können nicht entfernt werden.</td></tr>
+<tr><td>Neu / Duplizieren / Entfernen</td><td>Erstellen, kopieren oder entfernen Sie ein Layout. Duplizieren kopiert hier das gesamte Layout, nicht ein einzelnes Dock. Aktive und gesperrte Layouts können nicht entfernt werden.<br>Neu bietet außerdem die für Plasma 6 angepassten Layouts Plasma, Unity und Extended. Optionale alte Miniprogramme ohne bestätigten Ersatz werden ausgelassen.</td></tr>
 <tr><td>Aktiviert</td><td>Weisen Sie dieses Layout einer oder mehreren Aktivitäten zu, damit Plasma Activities es aktivieren kann. Wird nur im Modus mit mehreren Layouts angezeigt.</td></tr>
 <tr><td>Schreibgeschützt</td><td>Schützt die Layoutkonfiguration vor Änderungen.</td></tr>
 <tr><td>Details...</td><td>Öffnet den Dialog für Layoutdetails für Symbol, benutzerdefinierte Farben, Popup-Abstand und Sichtbarkeit des Kontextmenüs.</td></tr>
 <tr><td>Docks...</td><td>Öffnet die Dock-Liste für dieses Layout: Name, Bildschirm, Kante, Ausrichtung, enthaltene Widgets sowie Neu, Duplizieren, Entfernen, Importieren und Exportieren.</td></tr>
-<tr><td>Importieren... / Exportieren...</td><td>Importiert ein Layout aus einer lokalen Datei oder dem KDE Store; exportiert es zur Sicherung oder als Vorlage. Datei → Konfiguration importieren / Konfiguration exportieren erstellt eine vollständige Anwendungssicherung.</td></tr>
+<tr><td>Importieren... / Exportieren...</td><td>Importiert ein Layout aus einer lokalen Datei oder dem KDE Store; exportiert es zur Sicherung oder als Vorlage. Datei → Konfiguration importieren / Konfiguration exportieren erstellt eine vollständige Anwendungssicherung.<br>Nach dem Import listet Latte fehlende Miniprogramm-Kennungen und betroffene Docks einschließlich bestätigter Ersatzprogramme auf. Installieren Sie kompatible Pakete und laden Sie neu, um sie wiederherzustellen.</td></tr>
 <tr><td>Name / Im Menü / Aktivitäten</td><td>Die Layoutliste enthält die Spalten Name, Im Menü und Aktivitäten. Bearbeiten Sie Name und Aktivitäten direkt in der Liste; Im Menü steuert, ob das Layout im Layout-Menü des Docks angezeigt wird.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Layoutdetails</h3>
@@ -191,7 +194,7 @@
 <tr><td>Parabolischer Effekt / Klein / Mittel / Groß</td><td>Legen Sie die globale Ausbreitung des Hover-Zooms über benachbarte Elemente fest.</td></tr>
 <tr><td>Autostart beim Start aktivieren</td><td>Latte beim Anmelden starten.</td></tr>
 <tr><td>3D-Stil für Benachrichtigungs- und Verknüpfungsabzeichen verwenden</td><td>Dimensionalen Stil für Benachrichtigungs- und Verknüpfungsabzeichen verwenden.</td></tr>
-<tr><td>⌘ gedrückt halten, um Verknüpfungsabzeichen anzuzeigen</td><td>Standardmäßig deaktiviert. Halten Sie die Meta-Taste etwa eine Sekunde lang gedrückt, um ausgeblendete Docks und die Verknüpfungsabzeichen ihrer Aufgaben und Widgets anzuzeigen; lassen Sie die Taste los, um sie wieder auszublenden. Mit den Standardeinstellungen von Plasma öffnet sich auch der eigene Launcher, wenn Meta losgelassen wird; ändern Sie dieses Tastenkürzel in den Systemeinstellungen, wenn Sie dies nicht möchten.</td></tr>
+<tr><td>⌘ gedrückt halten, um Verknüpfungsabzeichen anzuzeigen</td><td>Standardmäßig deaktiviert. Halten Sie die Meta-Taste etwa eine Sekunde lang gedrückt, um ausgeblendete Docks und die Verknüpfungsabzeichen ihrer Aufgaben und Widgets anzuzeigen; lassen Sie die Taste los, um sie wieder auszublenden. Mit den Standardeinstellungen von Plasma öffnet sich auch der eigene Launcher, wenn Meta losgelassen wird; ändern Sie dieses Tastenkürzel in den Systemeinstellungen, wenn Sie dies nicht möchten.<br>Der Aktion Open Latte Application Launcher ist standardmäßig kein Kürzel zugewiesen; unter Systemeinstellungen → Kürzel kann Meta zugewiesen werden. Ein kurzer Druck öffnet den Latte-Starter; Meta zum Anzeigen der Abzeichen gedrückt zu halten öffnet ihn beim Loslassen nicht.</td></tr>
 <tr><td>Einfluss des Randabstands der Dicke</td><td>Wählen Sie, wie stark die Randabstände der Elementdicke das Layout beeinflussen: 0 %, 50 % oder 100 %.</td></tr>
 <tr><td>Plasma-Desktop über verfügbaren Desktop-Bereich informieren</td><td>Verfügbaren Desktop-Bereich an Plasma veröffentlichen, damit Panels und Fenster ihn nutzen können.</td></tr>
 <tr><td>Kontextmenü / Aktionen...</td><td>Wählen Sie aus, welche Aktionen im Dock-Kontextmenü immer angezeigt werden. Nicht ausgewählte Aktionen sind nur im Bearbeitungsmodus verfügbar.</td></tr>

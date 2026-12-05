@@ -345,6 +345,27 @@ bash install.sh --user Debug           # install to ~/.local/opt/latte-dock-ng-d
 bash install.sh --jobs 2               # cap at 2 parallel compile jobs
 ```
 
+### User Debug installation
+
+From the source checkout, build and install the Debug version under your
+user account. Run the launcher from a terminal in your Plasma Wayland
+session.
+
+```bash
+bash install.sh --user Debug
+~/.local/bin/latte-dock-ng-dev --replace --debug --log-file /tmp/latte-ng.log
+```
+
+The Debug install lives under `~/.local/opt/latte-dock-ng-dev` and can coexist
+on disk with the system package. `--replace` replaces the running Latte
+instance. To return to the system copy, quit the Debug instance and start
+**Latte Dock NG** from the applications menu.
+
+The source install includes Latte Spacer. Open the widget explorer from a
+Latte Dock or Panel and search for **Latte Spacer**. For testing the blueprint
+editor or collecting session logs, see the
+[runtime retest workflow](docs/development-testing-guide.md#runtime-retest-workflow).
+
 ## Uninstall
 
 ```bash

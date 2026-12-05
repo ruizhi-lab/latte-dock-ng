@@ -23,6 +23,8 @@
 <tr><td>Las ventanas van debajo</td><td>Mantenga el dock por encima de las ventanas; las ventanas pueden colocarse debajo de él.</td></tr>
 <tr><td>Las ventanas pueden cubrir</td><td>Permita que las ventanas cubran el dock. El dock se trae al frente cuando el puntero alcanza su borde de pantalla.</td></tr>
 <tr><td>Las ventanas siempre cubren</td><td>Mantenga las ventanas por encima del dock en todo momento; el dock permanece detrás de ellas.</td></tr>
+<tr><td>Barra lateral bajo demanda</td><td>La barra lateral se puede mostrar y ocultar solo a través de una miniaplicación externa, atajo de teclado o script</td></tr>
+<tr><td>Auto ocultar barra lateral</td><td>La barra lateral puede mostrarse solo a través de una miniaplicación externa, atajo de teclado o script pero también se puede esconder automáticamente cuando no contiene el puntero del ratón</td></tr>
 <tr class="group"><td colspan="2">Retardo</td></tr>
 <tr><td>Retardo / Mostrar / Ocultar</td><td>Establezca cuánto tiempo esperar antes de mostrar u ocultar, en milisegundos. Los retrasos más largos reducen la activación accidental.</td></tr>
 <tr class="group"><td colspan="2">Acciones</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Mostrar solo tareas de los lanzadores <span class="advanced">Avanzado</span></td><td>Mostrar ventanas solo para aplicaciones que ya están en la lista de lanzadores.</td></tr>
 <tr><td>Mostrar solo lanzadores y ocultar todas las tareas <span class="advanced">Avanzado</span></td><td>Mostrar iconos de lanzadores y ocultar tareas en ejecución. Esto también deshabilita las acciones y filtros relacionados con ventanas.</td></tr>
 <tr><td>Mostrar solo tareas agrupadas para la misma aplicación <span class="advanced">Avanzado</span></td><td>Agrupar ventanas de la misma aplicación por defecto.</td></tr>
+<tr><td>Mostrar solo las tareas de la actividad actual</td><td>Filtra las tareas por la actividad actual. Si la información de actividad no está disponible, se muestran todas las tareas; la opción guardada se reanuda cuando vuelve el servicio.</td></tr>
 <tr class="group"><td colspan="2">Animaciones</td></tr>
 <tr><td>Rebotar lanzadores cuando se activan <span class="advanced">Avanzado</span></td><td>Animar lanzadores cuando se activan.</td></tr>
 <tr><td>Rebotar tareas que requieren atención <span class="advanced">Avanzado</span></td><td>Animar tareas que solicitan atención.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Rueda <span class="advanced">Avanzado</span></td><td>Acciones de la rueda: Ninguna, Ciclar entre tareas o Ciclar y minimizar tareas.</td></tr>
 <tr><td>Modificador + clic <span class="advanced">Avanzado</span></td><td>Mantén Shift, Ctrl, Alt o Meta y haz clic izquierdo, central o derecho para ejecutar una acción adicional. Elige el modificador, el botón y la acción; esto es independiente de las acciones principales anteriores.</td></tr>
 </tbody></table></div>
-<p class="note">El filtro de actividad actual está oculto en Plasma 6 porque el soporte de KActivities no es fiable.</p></section><section id="configure-latte"><h2>Configurar Latte</h2><p class="note">El Editor de diseños gestiona los diseños y sus docks. Preferencias controla el comportamiento de la aplicación. Aplicar guarda los cambios pendientes en la pestaña actual; Restablecer restaura el estado guardado de esa pestaña; Restaurar valores predeterminados prepara los valores predeterminados para su revisión. Pantallas... gestiona las referencias de pantalla almacenadas.</p>
+</section><section id="configure-latte"><h2>Configurar Latte</h2><p class="note">El Editor de diseños gestiona los diseños y sus docks. Preferencias controla el comportamiento de la aplicación. Aplicar guarda los cambios pendientes en la pestaña actual; Restablecer restaura el estado guardado de esa pestaña; Restaurar valores predeterminados prepara los valores predeterminados para su revisión. Pantallas... gestiona las referencias de pantalla almacenadas.</p>
 <h3 id="layouts">Editor de diseños</h3>
 <div class="table-wrap"><table><thead><tr><th>Opción en la ventana</th><th>Qué controla</th></tr></thead><tbody>
 <tr><td>Un solo diseño en todo momento</td><td>Usar un diseño para todas las actividades.</td></tr>
 <tr><td>Varios diseños basados en actividades</td><td>Asignar diferentes diseños a las actividades; varios diseños pueden permanecer cargados.</td></tr>
 <tr><td>Cambiar</td><td>Activar el diseño seleccionado. Aplica primero los cambios pendientes; Latte no cambiará si hay cambios sin guardar.</td></tr>
 <tr><td>Actividades...</td><td>Abrir el gestor de Actividades de Plasma. Usa la columna Actividades o Habilitado para asignar este diseño a las actividades.</td></tr>
-<tr><td>Nuevo / Duplicar / Eliminar</td><td>Crear, copiar o eliminar un diseño. Duplicar aquí copia todo el diseño, no un dock individual. Los diseños activos y bloqueados no se pueden eliminar.</td></tr>
+<tr><td>Nuevo / Duplicar / Eliminar</td><td>Crear, copiar o eliminar un diseño. Duplicar aquí copia todo el diseño, no un dock individual. Los diseños activos y bloqueados no se pueden eliminar.<br>Nueva también ofrece los diseños Plasma, Unity y Extended adaptados a Plasma 6. Se omiten los widgets antiguos opcionales que no tienen un sustituto verificado.</td></tr>
 <tr><td>Habilitado</td><td>Asignar este diseño a una o más actividades para que las Actividades de Plasma puedan activarlo. Solo se muestra en el modo de varios diseños.</td></tr>
 <tr><td>Solo lectura</td><td>Proteger la configuración del diseño de cambios.</td></tr>
 <tr><td>Detalles...</td><td>Abre el diálogo de detalles del diseño para icono, colores personalizados, margen de ventana emergente y visibilidad del menú contextual.</td></tr>
 <tr><td>Docks...</td><td>Abre la lista de docks para este diseño: nombre, pantalla, borde, alineación, widgets incluidos, y nuevo/duplicar/eliminar/importar/exportar.</td></tr>
-<tr><td>Importar... / Exportar...</td><td>Importa un diseño desde un archivo local o la KDE Store; expórtalo para respaldo o como plantilla. Archivo → Importar Configuración / Exportar Configuración maneja un respaldo completo de la aplicación.</td></tr>
+<tr><td>Importar... / Exportar...</td><td>Importa un diseño desde un archivo local o la KDE Store; expórtalo para respaldo o como plantilla. Archivo → Importar Configuración / Exportar Configuración maneja un respaldo completo de la aplicación.<br>Tras la importación, Latte muestra los identificadores de los widgets que faltan y las barras afectadas, con cualquier sustituto verificado. Instale paquetes compatibles y recargue para restaurarlos.</td></tr>
 <tr><td>Nombre / En Menú / Actividades</td><td>La lista de diseños tiene columnas Nombre, En Menú y Actividades. Edite Nombre y Actividades directamente en la lista; En Menú controla si el diseño aparece en el menú Diseños del dock.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Detalles del Diseño</h3>
@@ -191,7 +194,7 @@
 <tr><td>Efecto Parabólico / Pequeño / Medio / Grande</td><td>Establecer la dispersión global del zoom al pasar el cursor sobre los elementos vecinos.</td></tr>
 <tr><td>Habilitar el inicio automático durante el arranque</td><td>Iniciar Latte al iniciar sesión.</td></tr>
 <tr><td>Usar estilo 3D para las insignias de notificación y accesos directos</td><td>Usar un estilo dimensional para las insignias de notificación y accesos directos.</td></tr>
-<tr><td>Mantener pulsada ⌘ para mostrar las insignias de accesos directos</td><td>Desactivado por defecto. Mantenga pulsada la tecla Meta durante aproximadamente un segundo para mostrar los docks ocultos y las insignias de accesos directos de sus tareas y widgets; suelte la tecla para ocultarlos de nuevo. Con la configuración predeterminada de Plasma, su propio lanzador también se abre al soltar Meta; cambie ese atajo en la Configuración del sistema si no desea este comportamiento.</td></tr>
+<tr><td>Mantener pulsada ⌘ para mostrar las insignias de accesos directos</td><td>Desactivado por defecto. Mantenga pulsada la tecla Meta durante aproximadamente un segundo para mostrar los docks ocultos y las insignias de accesos directos de sus tareas y widgets; suelte la tecla para ocultarlos de nuevo. Con la configuración predeterminada de Plasma, su propio lanzador también se abre al soltar Meta; cambie ese atajo en la Configuración del sistema si no desea este comportamiento.<br>La acción Open Latte Application Launcher no tiene atajo asignado por defecto; puede asignarle Meta en Preferencias del sistema → Atajos. Una pulsación corta abre el lanzador de Latte; mantener Meta para mostrar las insignias no lo abre al soltar.</td></tr>
 <tr><td>Influencia del margen de grosor</td><td>Elija cómo afectan los márgenes de grosor de los elementos a la disposición: 0%, 50% o 100%.</td></tr>
 <tr><td>Informar al escritorio de Plasma sobre el espacio disponible en el escritorio</td><td>Publicar el espacio disponible en el escritorio para Plasma para que los paneles y las ventanas puedan usarlo.</td></tr>
 <tr><td>Menú contextual / Acciones...</td><td>Elija qué acciones del menú contextual del dock se muestran siempre. Las acciones omitidas solo están disponibles en el modo de edición.</td></tr>

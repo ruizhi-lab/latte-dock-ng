@@ -626,6 +626,33 @@ PlasmaComponents.Page {
                     onViewRelevantVisibilityModeChanged: plasmoid.configuration.lastWindowsVisibilityMode = page.latteView.visibility.mode;
                 }
 
+                LatteExtraControls.CustomVisibilityModeButton {
+                    id: sidebarModeBtn
+                    latteView: page.latteView
+                    Layout.minimumWidth: parent.buttonSize
+                    Layout.maximumWidth: Layout.minimumWidth
+                    implicitWidth: alwaysVisibleBtn.implicitWidth
+                    implicitHeight: alwaysVisibleBtn.implicitHeight
+
+                    checked: containsActiveMode
+
+                    mode: plasmoid.configuration.lastSidebarVisibilityMode
+                    modes: [
+                        {
+                            pluginId: LatteCore.types.SidebarOnDemand,
+                            name: i18n("On Demand Sidebar"),
+                            tooltip: i18n("Sidebar can be shown and become hidden only through an external applet, shortcut or script")
+                        },
+                        {
+                            pluginId: LatteCore.types.SidebarAutoHide,
+                            name: i18n("Auto Hide Sidebar"),
+                            tooltip: i18n("Sidebar can be shown only through an external applet, shortcut or script but it can also autohide itself when it does not contain mouse")
+                        }
+                    ]
+
+                    onViewRelevantVisibilityModeChanged: plasmoid.configuration.lastSidebarVisibilityMode = page.latteView.visibility.mode;
+                }
+
             }
         }
         //! END: Visibility

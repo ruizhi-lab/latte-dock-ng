@@ -26,6 +26,14 @@ description: Apply Latte Dock NG coding conventions and verify changes to C++, Q
   path. Keep visual state in QML and shared decisions with their owner.
   Explain necessary dynamic Plasma access. Verify generated `qmldir`, plugin,
   and named `.qmltypes` metadata and test modules in their intended host.
+- For [blueprint editor changes](../../../docs/blueprint-editor-design-and-execution-plan.md),
+  use the edited view's effective pencil state for containment reordering and
+  Justify handles. Keep one drag path in control through release or
+  cancellation. Preview changes in the containment layout manager and persist
+  the order on drop. On cancellation, restore the committed order without
+  writing the preview. Keep task sorting and Widget Explorer insertion
+  independent. When changing the ruler, route wheel input to the same bounded
+  settings operation used by its arrow controls.
 - Scope build targets and flags. Declare generated dependencies and preserve
   PIC, AUTOMOC, and host symbol requirements. Review build versus runtime
   dependencies and update affected CI, Docker, Nix, and packaging definitions.
@@ -38,11 +46,9 @@ description: Apply Latte Dock NG coding conventions and verify changes to C++, Q
   isolated D-Bus sessions. Use the
   [runtime retest skill](../latte-runtime-retest/SKILL.md) for live changes.
   When removing code, verify compilation, runtime behavior, and Debug logs.
-- For user-visible changes, keep English help and affected translations aligned
-  with labels, defaults, scope, presets, and Advanced-mode visibility. When
-  adding or dropping a language, update selectors and test English fallback.
-  Run `handbookdocumenttest`. For documentation-only edits, verify accuracy,
-  links, and whitespace.
+- For direct [handbook edits](../../../docs/help/README.md), run
+  `handbookdocumenttest`. For documentation-only edits, verify accuracy, links,
+  and whitespace.
 - Prefer China-hosted Docker and package/Nix mirrors for local runs, via Compose
   args or environment overrides. Preserve upstream Dockerfile defaults and
   GitHub workflow settings. The `debian-stable` and `archlinux` VMs are

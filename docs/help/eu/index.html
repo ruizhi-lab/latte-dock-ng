@@ -23,6 +23,8 @@
 <tr><td>Leihoak Beherago</td><td>Mantendu dokatua leihoen gainean; leihoak bere azpian kokatu daitezke.</td></tr>
 <tr><td>Leihoak Estali Dezakete</td><td>Utzi leihoek dokatua estaltzen. Dokatua aurrera dator punteadorea pantailaren ertzera iristen denean.</td></tr>
 <tr><td>Leihoak Beti Estaltzen</td><td>Mantendu leihoak dokatuaren gainean beti; dokatua atzean geratzen da.</td></tr>
+<tr><td>Alboko-barra eskatuz gero</td><td>Alboko-barra bakarrik erakutsi ahal izango da erabiltzaileak esplizituki eskatzean.Adibidez kanpo aplikaziotxo, lasterbide edo script baten bitartez.</td></tr>
+<tr><td>Alboko barra automatikoki ezkutatu</td><td>Alboko barra kanpoko widget, lasterbide edo script batekin bakarrik erakutsi daiteke, baina kurtsorea bertatik ateratzean automatikoki ezkuta daiteke ere.</td></tr>
 <tr class="group"><td colspan="2">Atzerapena</td></tr>
 <tr><td>Atzerapena / Erakutsi / Ezkutatu</td><td>Ezarri zenbat itxaron erakutsi edo ezkutatu aurretik, milisegundotan. Atzerapen luzeagoek aktibazio akzidentalak murrizten dituzte.</td></tr>
 <tr class="group"><td colspan="2">Ekintzak</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Erakutsi abiarazleetako atazak bakarrik<span class="advanced">Aurreratua</span></td><td>Erakutsi leihoak abiarazle zerrendan dagoen aplikazioetarako bakarrik.</td></tr>
 <tr><td>Erakutsi abiarazleak bakarrik eta ezkutatu ataza guztiak<span class="advanced">Aurreratua</span></td><td>Erakutsi abiarazle-ikonoak eta ezkutatu exekutatzen ari diren atazak. Honek leihoekin lotutako ekintzak eta iragazkiak ere desgaitzen ditu.</td></tr>
 <tr><td>Erakutsi aplikazio berdinaren ataza multzoak bakarrik<span class="advanced">Aurreratua</span></td><td>Multzokatu lehenetsita aplikazio berdinaren leihoak.</td></tr>
+<tr><td>Erakutsi uneko jarduerako atazak bakarrik</td><td>Jarduera uneko arabera iragazten ditu zereginak. Jarduera-informazioa ez badago eskuragarri, zeregin guztiak erakusten dira; gordetako aukera berriro aktibatzen da zerbitzua itzultzean.</td></tr>
 <tr class="group"><td colspan="2">Animazioak</td></tr>
 <tr><td>Egin salto abiarazleak aktibatzean<span class="advanced">Aurreratua</span></td><td>Animatu abiarazleak aktibatzen direnean.</td></tr>
 <tr><td>Egin salto arreta behar duten atazek<span class="advanced">Aurreratua</span></td><td>Animatu arreta eskatzen duten atazak.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Gurpila <span class="advanced">Aurreratua</span></td><td>Gurpil-ekintzak: Hutsa, Zirkulatu zereginen artean, edo Zirkulatu eta minimizatu zereginak.</td></tr>
 <tr><td>Aldatzailea + klik <span class="advanced">Aurreratua</span></td><td>Eduki Shift, Ctrl, Alt edo Meta eta egin klik ezkerrera, erdian edo eskuinera ekintza gehigarri bat exekutatzeko. Aukeratu aldatzailea, botoia eta ekintza; hau goiko ekintza nagusietatik bereizita dago.</td></tr>
 </tbody></table></div>
-<p class="note">Jardueren iragazkia ezkutatuta dago Plasma 6-n, KActivities euskarria fidagarria ez delako.</p></section><section id="configure-latte"><h2>Konfiguratu Latte</h2><p class="note">Diseinu-egileak diseinuak eta haien dokak kudeatzen ditu. Hobespenek aplikazio osoaren portaera kontrolatzen dute. Aplikatu gorde gabeko aldaketak gordetzen ditu uneko fitxan; Berrezarri fitxa horren gordetako egoera leheneratzen du; Berrezarri lehenetsiak berrikusteko lehenetsiak prestatzen ditu. Pantailak... gordetako pantaila-erreferentziak kudeatzen ditu.</p>
+</section><section id="configure-latte"><h2>Konfiguratu Latte</h2><p class="note">Diseinu-egileak diseinuak eta haien dokak kudeatzen ditu. Hobespenek aplikazio osoaren portaera kontrolatzen dute. Aplikatu gorde gabeko aldaketak gordetzen ditu uneko fitxan; Berrezarri fitxa horren gordetako egoera leheneratzen du; Berrezarri lehenetsiak berrikusteko lehenetsiak prestatzen ditu. Pantailak... gordetako pantaila-erreferentziak kudeatzen ditu.</p>
 <h3 id="layouts">Diseinu-egilea</h3>
 <div class="table-wrap"><table><thead><tr><th>Leihoaren aukera</th><th>Zer kontrolatzen duen</th></tr></thead><tbody>
 <tr><td>Diseinu bakarra beti</td><td>Erabili diseinu bakarra jarduera guztietarako.</td></tr>
 <tr><td>Hainbat diseinu jarduera oinarrituta</td><td>Esleitu desberdinak jardueretara; hainbat diseinu kargatuta egon daitezke.</td></tr>
 <tr><td>Aldatu</td><td>Aktibatu hautatutako diseinua. Aplikatu gorde gabeko aldaketak lehenik; Latte-k ez du aldatuko gorde gabeko aldaketekin.</td></tr>
 <tr><td>Jarduerak...</td><td>Ireki Plasma-ren Jarduera-kudeatzailea. Erabili Jarduera zutabea edo Gaituta diseinu hau jardueretara esleitzeko.</td></tr>
-<tr><td>Berria / Bikoiztu / Kendu</td><td>Sortu, kopiatu edo kendu diseinu bat. Bikoiztu hemen diseinu osoa kopiatzen du, ez doka indibidual bat. Aktibo eta blokeatutako diseinuak ezin dira kendu.</td></tr>
+<tr><td>Berria / Bikoiztu / Kendu</td><td>Sortu, kopiatu edo kendu diseinu bat. Bikoiztu hemen diseinu osoa kopiatzen du, ez doka indibidual bat. Aktibo eta blokeatutako diseinuak ezin dira kendu.<br>Berria aukerak Plasma 6rako egokitutako Plasma, Unity eta Extended diseinuak ere eskaintzen ditu. Ordezkapen egiaztaturik gabeko aukerako widget zaharrak baztertzen dira.</td></tr>
 <tr><td>Gaituta</td><td>Esleitu diseinu hau jarduera bat edo gehiagori Plasma Jarduerak aktiba dezan. Jarduera anitzeko moduan bakarrik erakusten da.</td></tr>
 <tr><td>Irakurri soilik</td><td>Babestu diseinuaren konfigurazioa aldaketetatik.</td></tr>
 <tr><td>Xehetasunak...</td><td>Ireki diseinuaren xehetasunen elkarrizketa-koadroa ikonoa, kolore pertsonalizatuak, lasterketa-marjina eta testuinguru-menuaren ikusgarritasuna aldatzeko.</td></tr>
 <tr><td>Dokak...</td><td>Ireki dokaren zerrenda diseinu honentzat: izena, pantaila, ertza, lerrokatzea, barne hartutako widgetak, eta berria/errepikatu/kendu/inportatu/esportatu.</td></tr>
-<tr><td>Inportatu... / Esportatu...</td><td>Inportatu diseinu bat fitxategi lokal batetik edo KDE Store-tik; esportatu babes-kopia gisa edo txantiloi gisa. Fitxategia → Inportatu konfigurazioa / Esportatu konfigurazioa aplikazioaren babes-kopia osoa kudeatzen du.</td></tr>
+<tr><td>Inportatu... / Esportatu...</td><td>Inportatu diseinu bat fitxategi lokal batetik edo KDE Store-tik; esportatu babes-kopia gisa edo txantiloi gisa. Fitxategia → Inportatu konfigurazioa / Esportatu konfigurazioa aplikazioaren babes-kopia osoa kudeatzen du.<br>Inportatu ondoren, Latte-k falta diren widget-en IDak eta kaltetutako dock-ak zerrendatzen ditu, egiaztatutako ordezkapenekin batera. Instalatu pakete bateragarriak eta kargatu berriro berreskuratzeko.</td></tr>
 <tr><td>Izena / Menuan / Jarduerak</td><td>Diseinuen zerrendak Izena, Menuan eta Jarduerak zutabeak ditu. Editatu Izena eta Jarduerak zuzenean zerrendan; Menuan aukerak diseinua dokaren Diseinuak menuan agertzen den kontrolatzen du.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Diseinuaren xehetasunak</h3>
@@ -191,7 +194,7 @@
 <tr><td>Paraboliko Efektua / Txikia / Ertaina / Handia</td><td>Ezarri hover zoom-aren hedapen globala alboko elementuen artean.</td></tr>
 <tr><td>Gaitu automatikoki abiaraztea abioan</td><td>Abiarazi Latte saioa hasten duzunean.</td></tr>
 <tr><td>Erabili 3D estiloa jakinarazpenetarako eta lasterbideetarako bereizgarrietan</td><td>Erabili estilo dimentsionala jakinarazpenetarako eta lasterbideetarako bereizgarrietan.</td></tr>
-<tr><td>Sakatu eta mantendu ⌘ lasterbideen bereizgarriak erakusteko</td><td>Lehenetsita desaktibatuta. Mantendu Meta tekla segundo bat inguru ezkutuko dokak eta haien zereginen eta widgeten lasterbideen bereizgarriak erakusteko; askatu tekla berriro ezkutatzeko. Plasma-ren lehenetsitako ezarpenekin, bere abiarazlea ere irekitzen da Meta askatzean; aldatu lasterbide hori Sistemaren Ezarpenetan hau nahi ez baduzu.</td></tr>
+<tr><td>Sakatu eta mantendu ⌘ lasterbideen bereizgarriak erakusteko</td><td>Lehenetsita desaktibatuta. Mantendu Meta tekla segundo bat inguru ezkutuko dokak eta haien zereginen eta widgeten lasterbideen bereizgarriak erakusteko; askatu tekla berriro ezkutatzeko. Plasma-ren lehenetsitako ezarpenekin, bere abiarazlea ere irekitzen da Meta askatzean; aldatu lasterbide hori Sistemaren Ezarpenetan hau nahi ez baduzu.<br>Open Latte Application Launcher ekintzak ez du laster-teklarik lehenetsita; Meta eslei diezaiokezu Sistema-ezarpenak → Laster-teklak atalean. Sakatu laburrak Latte abiarazlea irekitzen du; Meta sakatuta edukitzeak dominak erakusteko ez du irekitzen askatzean.</td></tr>
 <tr><td>Elementuen lodierako marjinen eragina</td><td>Aukeratu zenbat eragiten duten elementuen lodierako marjinek diseinuan: %0, %50 edo %100.</td></tr>
 <tr><td>Informatu Plasma mahaigainari mahaigaineko espazio erabilgarriaz</td><td>Argitaratu mahaigaineko espazio erabilgarria Plasma-ri panelak eta leihoak erabil ditzaten.</td></tr>
 <tr><td>Testuinguru-menua / Ekintzak...</td><td>Aukeratu dokaren testuinguru-menuko ekintza zeintzuk erakusten diren beti. Kanpoan utzitako ekintzak editatzeko moduan bakarrik daude erabilgarri.</td></tr>

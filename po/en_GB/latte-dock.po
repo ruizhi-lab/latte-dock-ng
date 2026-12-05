@@ -1743,6 +1743,12 @@ msgctxt "settings:layout imported successfully"
 msgid "Layout <b>%1</b> imported successfully..."
 msgstr "Layout <b>%1</b> imported successfully..."
 
+#: app/settings/settingsdialog/tablayoutshandler.cpp:568
+#, kde-format
+msgctxt "settings:layout import failed"
+msgid "Could not import layout <b>%1</b>."
+msgstr "Could not import layout <b>%1</b>."
+
 #: app/settings/settingsdialog/tablayoutshandler.cpp:566
 #, kde-format
 msgctxt "settings:deprecated layouts import failed"

@@ -23,6 +23,8 @@
 <tr><td>Vindauge under</td><td>Hald dokken over vindauge; vindauge kan plasserast under han.</td></tr>
 <tr><td>Vindauge kan dekkje</td><td>La vindauge dekkje dokken. Dokken kjem fram når peikaren når skjermkanten.</td></tr>
 <tr><td>Vindauge dekkjer alltid</td><td>Hald vindauge over dokken til alle tider; dokken blir verande bak dei.</td></tr>
+<tr><td>Sideline ved behov</td><td>Sidelinja kan berre visast og gøymast med eit eksternt widget, ein snarvegg eller eit skript.</td></tr>
+<tr><td>Gøym sidelinja automatisk</td><td>Sidelinja kan berre visast med eit eksternt widget, ein snarvegg eller eit skript, men kan også gøyme seg automatisk når peikaren forlèt henne.</td></tr>
 <tr class="group"><td colspan="2">Forsinkelse</td></tr>
 <tr><td>Forsinkelse / Vis / Skjul</td><td>Set kor lang tid det skal vente før det viser eller skjuler, i millisekund. Lengre forsinkingar reduserer utilsikta aktivering.</td></tr>
 <tr class="group"><td colspan="2">Handlingar</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Vis berre oppgåver frå launchers <span class="advanced">Avansert</span></td><td>Vis vindauge berre for applikasjonar som allereie er i launcher-lista.</td></tr>
 <tr><td>Vis berre launchers og skjul alle oppgåver <span class="advanced">Avansert</span></td><td>Vis launcher-ikon og skjul køyrande oppgåver. Dette slår òg av vindauge-relaterte handlingar og filter.</td></tr>
 <tr><td>Vis berre grupperte oppgåver for same applikasjon <span class="advanced">Avansert</span></td><td>Grupper vindauge for same applikasjon som standard.</td></tr>
+<tr><td>Vis berre oppgåver frå gjeldande aktivitet</td><td>Filtrerer oppgåver etter gjeldande aktivitet. Dersom aktivitetsinformasjon ikkje er tilgjengeleg, vert alle oppgåver viste; det lagra valet vert tatt i bruk igjen når tenesta kjem tilbake.</td></tr>
 <tr class="group"><td colspan="2">Animasjonar</td></tr>
 <tr><td>Studse launchers når dei blir utløyste <span class="advanced">Avansert</span></td><td>Animer launchers når dei blir utløyste.</td></tr>
 <tr><td>Studse oppgåver som trekkjer merksemd <span class="advanced">Avansert</span></td><td>Animer oppgåver som ber om merksemd.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Rullhjulet <span class="advanced">Avansert</span></td><td>Hjulhandlingar: Ingen, Byt gjennom oppgåver, eller Byt og minimer oppgåver.</td></tr>
 <tr><td>Modifiser + klikk <span class="advanced">Avansert</span></td><td>Hald Shift, Ctrl, Alt eller Meta og klikk venstre, midtre eller høgre for å køyre ei tilleggs-handling. Vel modifikator, knapp og handling; dette er skilt frå hovudhandlingane ovanfor.</td></tr>
 </tbody></table></div>
-<p class="note">Aktivitetsfilteret er skjult i Plasma 6 fordi støtten for KActivities er upåliteleg.</p></section><section id="configure-latte"><h2>Konfigurer Latte</h2><p class="note">Layoutredigeraren handterer layoutar og dokka deira. Innstillingar styrer oppførselen for heile applikasjonen. Bruk lagrar ventande endringar i gjeldande fane; Nullstill gjenopprettar den lagra tilstanden for den fanen; Gjenopprett standardar førebur standardar for gjennomgang. Skjermar... handterer lagra skjermreferansar.</p>
+</section><section id="configure-latte"><h2>Konfigurer Latte</h2><p class="note">Layoutredigeraren handterer layoutar og dokka deira. Innstillingar styrer oppførselen for heile applikasjonen. Bruk lagrar ventande endringar i gjeldande fane; Nullstill gjenopprettar den lagra tilstanden for den fanen; Gjenopprett standardar førebur standardar for gjennomgang. Skjermar... handterer lagra skjermreferansar.</p>
 <h3 id="layouts">Layoutredigerar</h3>
 <div class="table-wrap"><table><thead><tr><th>Val i vindauget</th><th>Kva det styrer</th></tr></thead><tbody>
 <tr><td>Éin layout til alle tider</td><td>Bruk éin layout for alle aktivitetar.</td></tr>
 <tr><td>Fleire layoutar basert på aktivitetar</td><td>Tildel ulike layoutar til aktivitetar; fleire layoutar kan halde seg lasta.</td></tr>
 <tr><td>Byt</td><td>Aktiver den valde layouten. Bruk ventande endringar først; Latte vil ikkje byte med ulagra endringar.</td></tr>
 <tr><td>Aktivitetar...</td><td>Opn Aktivitetshandteraren i Plasma. Bruk Aktivitetar-kolonnen eller Aktivert for å tildele denne layouten til aktivitetar.</td></tr>
-<tr><td>Ny / Dupliser / Fjern</td><td>Opprett, kopier eller fjern ein layout. Dupliser her kopierer heile layouten, ikkje eitt enkelt dokk. Aktive og låste layoutar kan ikkje fjernast.</td></tr>
+<tr><td>Ny / Dupliser / Fjern</td><td>Opprett, kopier eller fjern ein layout. Dupliser her kopierer heile layouten, ikkje eitt enkelt dokk. Aktive og låste layoutar kan ikkje fjernast.<br>Ny tilbyr også Plasma-, Unity- og Extended-layoutar tilpassa Plasma 6. Valfr i eldre widgetar utan stadfesta erstatning blir utelatne.</td></tr>
 <tr><td>Aktivert</td><td>Tildel denne layouten til éin eller fleire aktivitetar slik at Plasma-aktivitetar kan aktivere han. Vist berre i fleirlayout-modus.</td></tr>
 <tr><td>Skrivebeskytta</td><td>Beskytt oppsettet mot endringar.</td></tr>
 <tr><td>Detaljar...</td><td>Opne detaljdialogen for oppsett for ikon, tilpassa fargar, popup-marginal og synlegheit av kontekstmenyen.</td></tr>
 <tr><td>Dokkar...</td><td>Opne dokklista for dette oppsettet: namn, skjerm, kant, justering, inkluderte widgetar, og ny/dupliser/fjern/import/eksport.</td></tr>
-<tr><td>Importer... / Eksporter...</td><td>Importer eit oppsett frå ei lokal fil eller KDE Store; eksporter det for sikkerheitskopiering eller som ein mal. Fil → Importer konfigurasjon / Eksporter konfigurasjon handterer ein fullstendig applikasjonsbackup.</td></tr>
+<tr><td>Importer... / Eksporter...</td><td>Importer eit oppsett frå ei lokal fil eller KDE Store; eksporter det for sikkerheitskopiering eller som ein mal. Fil → Importer konfigurasjon / Eksporter konfigurasjon handterer ein fullstendig applikasjonsbackup.<br>Etter import viser Latte ID-ar for manglande widgetar og dei råka dokkane, med eventuelle stadfesta erstatningar. Installer kompatible pakkar og last inn på nytt for å gjenopprette dei.</td></tr>
 <tr><td>Namn / I meny / Aktivitetar</td><td>Oppsettlista har kolonnene Namn, I meny og Aktivitetar. Rediger Namn og Aktivitetar direkte i lista; I meny styrer om oppsettet visast i dokken sin Oppsett-meny.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Oppsettdetaljar</h3>
@@ -191,7 +194,7 @@
 <tr><td>Parabolsk effekt / Liten / Middels / Stor</td><td>Set den globale spreiinga av hovudzoom over naboelement.</td></tr>
 <tr><td>Aktiver autostart ved oppstart</td><td>Start Latte når du logger inn.</td></tr>
 <tr><td>Bruk 3D-stil for merke for varsler og snarveier</td><td>Bruk ein dimensjonal stil for merke for varsler og snarveier.</td></tr>
-<tr><td>Trykk og hold ⌘ for å vise merke for snarveier</td><td>Av som standard. Hald Meta-tasten i omtrent eitt sekund for å skjule skjulte dokker og merke for snarveier for oppgåvene og widgetane deira; slepp tasten for å skjule dei att. Med standardinnstillingane i Plasma opnar også startmenyen sjølv når Meta slepp; endre denne snarvegen i Systeminnstillingar dersom du ikkje vil ha dette.</td></tr>
+<tr><td>Trykk og hold ⌘ for å vise merke for snarveier</td><td>Av som standard. Hald Meta-tasten i omtrent eitt sekund for å skjule skjulte dokker og merke for snarveier for oppgåvene og widgetane deira; slepp tasten for å skjule dei att. Med standardinnstillingane i Plasma opnar også startmenyen sjølv når Meta slepp; endre denne snarvegen i Systeminnstillingar dersom du ikkje vil ha dette.<br>Handlinga Open Latte Application Launcher har ingen standard snarvegg; du kan tildele Meta i Systeminnstillingar → Snarvegar. Eit kort trykk opnar Latte-startaren; å halde Meta inne for å vise merke opnar han ikkje når du slepp.</td></tr>
 <tr><td>Påverknad av tjukkleiksmarginal</td><td>Vel kor mykje tjukkleiksmarginalar for element påverkar oppsettet: 0 %, 50 % eller 100 %.</td></tr>
 <tr><td>Informér Plasma-skrivebordet om tilgjengeleg skrivebordsplass</td><td>Publiser tilgjengeleg skrivebordsplass til Plasma slik at panel og vindauge kan bruke han.</td></tr>
 <tr><td>Kontekstmeny / Handlingar...</td><td>Vel kva handlingar i kontekstmenyen for dokket som alltid skal visast. Handlingar som er utelatne, er berre tilgjengelege i redigeringsmodus.</td></tr>

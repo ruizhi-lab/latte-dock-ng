@@ -23,6 +23,8 @@
 <tr><td>Pəncərələr Aşağıda Qalır</td><td>Dokun pəncərələrin üstündə saxlayın; pəncərələr onun altına yerləşdirilə bilər.</td></tr>
 <tr><td>Pəncərələr Örtə Bilər</td><td>Pəncərələrin dokun örtməsinə icazə verin. Kursor ekran kənarına çatdıqda dok önə çıxır.</td></tr>
 <tr><td>Pəncərələr Həmişə Örtür</td><td>Pəncərələri həmişə dokun üstündə saxlayın; dok onların arxasında qalır.</td></tr>
+<tr><td>Tələb olunan yan panel</td><td>Yan Paneli yalnız xarici qoşma, yarlıq və ya skriptin köməyi ilə göstərmək olar</td></tr>
+<tr><td>Avtomatik gizlətmək</td><td>Yan panel, yalnız xarici qoşma, yarlıq və ya skript ilə göstərilə bilər, lakin siçan üzərində olmadıda avtomatik gizlənə bilər.</td></tr>
 <tr class="group"><td colspan="2">Gecikmə</td></tr>
 <tr><td>Gecikmə / Göstərmə / Gizlətmə</td><td>Göstərmək və ya gizlətmək üçün gözləmə müddətini millisekuntla təyin edin. Daha uzun gecikmələr təsadüfi aktivləşdirməni azaldır.</td></tr>
 <tr class="group"><td colspan="2">Hərəkətlər</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Yalnız başlatıcılardakı tapşırıqları göstərin<span class="advanced">Qabaqcıl</span></td><td>Yalnız artıq başlatıcı siyahısında olan tətbiqlərin pəncərələrini göstərin.</td></tr>
 <tr><td>Yalnız başlatıcıları göstərin və bütün tapşırıqları gizlədin<span class="advanced">Qabaqcıl</span></td><td>Başlatıcı ikonlarını göstərin və işlək tapşırıqları gizlədin. Bu, həmçinin pəncərə ilə əlaqəli əməliyyatları və filtrləri deaktiv edir.</td></tr>
 <tr><td>Eyni tətbiq üçün yalnız qruplaşdırılmış tapşırıqları göstərin<span class="advanced">Qabaqcıl</span></td><td>Eyni tətbiqin pəncərələrini defolt olaraq qruplaşdırın.</td></tr>
+<tr><td>Yalnız cari otaqdan tapşırıqları göstərmək</td><td>Tapşırıqları cari fəaliyyətə görə filtrləyin. Fəaliyyət məlumatı əlçatan olmadıqda bütün tapşırıqlar göstərilir; yadda saxlanan seçim xidmət qayıtdıqda bərpa olunur.</td></tr>
 <tr class="group"><td colspan="2">Animasiyalar</td></tr>
 <tr><td>Tetikləndikdə başlatıcıları sıçradın<span class="advanced">Qabaqcıl</span></td><td>Tetikləndikdə başlatıcıları animasiya edin.</td></tr>
 <tr><td>Diqqət tələb edən tapşırıqları sıçradın<span class="advanced">Qabaqcıl</span></td><td>Diqqət tələb edən tapşırıqları animasiya edin.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Təkər <span class="advanced">Qabaqcıl</span></td><td>Təkər hərəkətləri: Heç biri, Tapşırıqlar arasında keçid, və ya Tapşırıqlar arasında keçid və kiçildilmə.</td></tr>
 <tr><td>Dəyişdirici + klik <span class="advanced">Qabaqcıl</span></td><td>Shift, Ctrl, Alt və ya Meta düymələrindən birini basılı saxlayın və sol, orta və ya sağ klikləyin ki, əlavə bir hərəkət icra olunsun. Dəyişdiricini, düyməni və hərəkəti seçin; bu, yuxarıdakı əsas hərəkətlərdən ayrıdır.</td></tr>
 </tbody></table></div>
-<p class="note">Plasma 6-da cari fəaliyyət filtri gizlədilib, çünki KActivities dəstəyi etibarsızdır.</p></section><section id="configure-latte"><h2>Latte-ni Konfiqurasiya Et</h2><p class="note">Layouts Editor (Düzülüş Redaktoru) düzülüşləri və onların doklarını idarə edir. Preferences (Tərcihlər) proqram səviyyəsindəki davranışı idarə edir. Apply (Tətbiq Et) cari tabdakı gözləyən dəyişiklikləri yadda saxlayır; Reset (Sıfırla) həmin tabın yadda saxlanmış vəziyyətini bərpa edir; Restore Defaults (Varsayılanları Bərpa Et) nəzərdən keçirmək üçün varsayılanları hazırlayır. Screens... (Ekranlar...) yadda saxlanmış ekran istinadlarını idarə edir.</p>
+</section><section id="configure-latte"><h2>Latte-ni Konfiqurasiya Et</h2><p class="note">Layouts Editor (Düzülüş Redaktoru) düzülüşləri və onların doklarını idarə edir. Preferences (Tərcihlər) proqram səviyyəsindəki davranışı idarə edir. Apply (Tətbiq Et) cari tabdakı gözləyən dəyişiklikləri yadda saxlayır; Reset (Sıfırla) həmin tabın yadda saxlanmış vəziyyətini bərpa edir; Restore Defaults (Varsayılanları Bərpa Et) nəzərdən keçirmək üçün varsayılanları hazırlayır. Screens... (Ekranlar...) yadda saxlanmış ekran istinadlarını idarə edir.</p>
 <h3 id="layouts">Layouts Editor (Düzülüş Redaktoru)</h3>
 <div class="table-wrap"><table><thead><tr><th>Pəncərədəki seçim</th><th>Nəyi idarə etdiyi</th></tr></thead><tbody>
 <tr><td>Hər zaman tək düzülüş</td><td>Bütün fəaliyyətlər üçün bir düzülüş istifadə edin.</td></tr>
 <tr><td>Fəaliyyətlərə əsaslanan çoxlu düzülüşlər</td><td>Fəaliyyətlərə fərqli düzülüşlər təyin edin; bir neçə düzülüş yüklənmiş vəziyyətdə qala bilər.</td></tr>
 <tr><td>Keçid</td><td>Seçilmiş düzülüşü aktivləşdirin. Əvvəlcə gözləyən dəyişiklikləri tətbiq edin; Latte yadda saxlanmamış dəyişikliklərlə keçid etməyəcək.</td></tr>
 <tr><td>Fəaliyyətlər...</td><td>Plasma-nın Fəaliyyətlər menecerini açın. Bu düzülüşü fəaliyyətlərə təyin etmək üçün Fəaliyyətlər sütunundan və ya Enabled (Aktiv) seçimindən istifadə edin.</td></tr>
-<tr><td>Yeni / Kopyala / Sil</td><td>Düzülüş yaradın, kopyalayın və ya silin. Buradakı Kopyala (Duplicate) bütün düzülüşü kopyalayır, fərdi bir dok deyil. Aktiv və kilidli düzülüşlər silinə bilməz.</td></tr>
+<tr><td>Yeni / Kopyala / Sil</td><td>Düzülüş yaradın, kopyalayın və ya silin. Buradakı Kopyala (Duplicate) bütün düzülüşü kopyalayır, fərdi bir dok deyil. Aktiv və kilidli düzülüşlər silinə bilməz.<br>Yeni menyusu həmçinin Plasma 6 üçün uyğunlaşdırılmış Plasma, Unity və Extended düzülüşlərini təklif edir. Təsdiqlənmiş əvəzedicisi olmayan köhnə isteğe bağlı vidcetlər daxil edilmir.</td></tr>
 <tr><td>Aktiv</td><td>Bu düzülüşü bir və ya daha çox fəaliyyətə təyin edin ki, Plasma Fəaliyyətləri onu aktivləşdirə bilsin. Yalnız çoxlu düzülüş rejimində göstərilir.</td></tr>
 <tr><td>Yalnız Oxu</td><td>Yerləşdirmə konfiqurasiyasını dəyişikliklərdən qoruyun.</td></tr>
 <tr><td>Təfərrüatlar...</td><td>İkon, fərdi rənglər, açılan pəncərə kənarları və kontekst menyusunun görünməsi üçün yerləşdirmə təfərrüatları dialoqunu açın.</td></tr>
 <tr><td>Doklar...</td><td>Bu yerləşdirmə üçün dok siyahısını açın: ad, ekran, kənar, düzülüş, daxil edilmiş vidjetlər və yeni/kopyalama/silmə/idxal/ixrac.</td></tr>
-<tr><td>İdxal... / İxrac...</td><td>Yerləşdirməni lokal fayldan və ya KDE Mağazasından idxal edin; ehtiyat nüsxəsi və ya şablon kimi ixrac edin. Fayl → Konfiqurasiyanı İdxal Et / Konfiqurasiyanı İxrac Et tam proqram ehtiyat nüsxəsini idarə edir.</td></tr>
+<tr><td>İdxal... / İxrac...</td><td>Yerləşdirməni lokal fayldan və ya KDE Mağazasından idxal edin; ehtiyat nüsxəsi və ya şablon kimi ixrac edin. Fayl → Konfiqurasiyanı İdxal Et / Konfiqurasiyanı İxrac Et tam proqram ehtiyat nüsxəsini idarə edir.<br>İdxaldan sonra Latte çatışmayan vidcet identifikatorlarını və təsirlənən dokları, mövcud təsdiqlənmiş əvəzedicilərlə birlikdə göstərir. Onları bərpa etmək üçün uyğun paketləri quraşdırıb yenidən yükləyin.</td></tr>
 <tr><td>Ad / Menyuda / Fəaliyyətlər</td><td>Yerləşdirmə siyahısında Ad, Menyuda və Fəaliyyətlər sütunları var. Adı və Fəaliyyətləri birbaşa siyahıda redaktə edin; Menyuda seçimi yerləşdirmənin dokun Yerləşdirmələr menyusunda görünüb-görünməyəcəyini idarə edir.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Yerləşdirmə Təfərrüatları</h3>
@@ -191,7 +194,7 @@
 <tr><td>Parabolik Effekt / Kiçik / Orta / Böyük</td><td>Qonşu elementlər üzərində hover zoom-un qlobal yayılmasını təyin edin.</td></tr>
 <tr><td>Başlanğıcda avtomatik başlatmanı aktivləşdirin</td><td>Sistemə daxil olduqda Latte-ni başladın.</td></tr>
 <tr><td>Bildiriş və qısayol nişanları üçün 3D üslubundan istifadə edin</td><td>Bildiriş və qısayol nişanları üçün ölçülü üslubdan istifadə edin.</td></tr>
-<tr><td>Qısayol nişanlarını göstərmək üçün ⌘ düyməsini basılı saxlayın</td><td>Defolt olaraq söndürülüb. Gizli dokları və onların tapşırıqlarının və vidjetlərinin qısayol nişanlarını göstərmək üçün Meta düyməsini təxminən bir saniyə basılı saxlayın; onları yenidən gizlətmək üçün düyməni buraxın. Plasma-nın defolt parametrləri ilə Meta buraxıldıqda öz başlatıcısı da açılır; bunu istəmirsinizsə, Sistem Parametrlərində bu qısayolu dəyişin.</td></tr>
+<tr><td>Qısayol nişanlarını göstərmək üçün ⌘ düyməsini basılı saxlayın</td><td>Defolt olaraq söndürülüb. Gizli dokları və onların tapşırıqlarının və vidjetlərinin qısayol nişanlarını göstərmək üçün Meta düyməsini təxminən bir saniyə basılı saxlayın; onları yenidən gizlətmək üçün düyməni buraxın. Plasma-nın defolt parametrləri ilə Meta buraxıldıqda öz başlatıcısı da açılır; bunu istəmirsinizsə, Sistem Parametrlərində bu qısayolu dəyişin.<br>Open Latte Application Launcher əməliyyatı standart olaraq qısayol təyin etməyib; Sistem Tənzimləmələri → Qısayollar bölməsində Meta təyin edilə bilər. Qısa basma Latte başladıcısını açır; nişanları göstərmək üçün Meta-nı saxlamaq buraxıldıqda onu açmır.</td></tr>
 <tr><td>Qalınlıq marjının təsiri</td><td>Element qalınlığı marjlarının düzülüşə nə qədər təsir etdiyini seçin: 0%, 50% və ya 100%.</td></tr>
 <tr><td>Mövcud iş masası sahəsi üçün Plasma iş masasını məlumatlandırın</td><td>Panellər və pəncərələr istifadə edə bilsin deyə mövcud iş masası sahəsini Plasma-ya açıqlayın.</td></tr>
 <tr><td>Kontekst menyusu / Fəaliyyətlər...</td><td>Dok kontekst menyusunda həmişə hansı fəaliyyətlərin göstəriləcəyini seçin. Buraxılan fəaliyyətlər yalnız redaktə rejimində mövcuddur.</td></tr>

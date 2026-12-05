@@ -108,6 +108,7 @@ class SchemeColorsUnitTest : public QObject
 
 private Q_SLOTS:
     void initTestCase();
+    void windowColorSchemePayloadKeepsWindowIdentityAndFullPath();
     void schemeNameReadsConfigNameOrFallsBackToFileName();
     void possibleSchemeFileFindsExactAndSimplifiedNames();
     void possibleSchemeFileResolvesAutoAccentKdeglobals();
@@ -132,6 +133,30 @@ void SchemeColorsUnitTest::initTestCase()
     QVERIFY(m_configDirs.isValid());
     qputenv("XDG_CONFIG_HOME", QFile::encodeName(m_configHome.path()));
     qputenv("XDG_CONFIG_DIRS", QFile::encodeName(m_configDirs.path()));
+}
+
+void
+SchemeColorsUnitTest::windowColorSchemePayloadKeepsWindowIdentityAndFullPath()
+{
+    using Latte::WindowSystem::parseWindowColorSchemeUpdate;
+    const QByteArray windowId("{12345678-1234-1234-1234-123456789abc}");
+    const QString path = QStringLiteral("/tmp/latte-test/color-schemes/Breeze-Materia.colors");
+
+    const QString payload = QString::fromLatin1(windowId) + QLatin1Char('-') + path;
+    const auto fullPath = parseWindowColorSchemeUpdate(payload);
+    QVERIFY(fullPath);
+    QCOMPARE(fullPath->windowId, windowId);
+    QCOMPARE(fullPath->scheme, path);
+
+    const auto shortId = parseWindowColorSchemeUpdate(QStringLiteral("12345678-1234-1234-1234-123456789ABC-Breeze-Dark"));
+    QVERIFY(shortId);
+    QCOMPARE(shortId->windowId, windowId);
+    QCOMPARE(shortId->scheme, QStringLiteral("Breeze-Dark"));
+
+    QVERIFY(!parseWindowColorSchemeUpdate(QStringLiteral("{12345678-1234-1234-1234-123456789abc}-")));
+    QVERIFY(!parseWindowColorSchemeUpdate(QStringLiteral("{12345678-1234-1234-1234-123456789abc}extra-Breeze")));
+    QVERIFY(!parseWindowColorSchemeUpdate(QStringLiteral("{00000000-0000-0000-0000-000000000000}-Breeze")));
+    QVERIFY(!parseWindowColorSchemeUpdate(QStringLiteral("123-Breeze")));
 }
 
 void SchemeColorsUnitTest::schemeNameReadsConfigNameOrFallsBackToFileName()

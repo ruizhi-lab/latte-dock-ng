@@ -104,6 +104,15 @@ void GlobalShortcuts::init()
         m_corona->layoutsManager()->showLatteSettingsDialog(Settings::Dialog::PreferencesPage, true);
     });
 
+    QAction *launcherAction = generalActions->addAction(QStringLiteral("activate latte launcher"));
+    launcherAction->setText(i18n("Open Latte Application Launcher"));
+    launcherAction->setShortcut(QKeySequence());
+    KGlobalAccel::self()->setShortcut(launcherAction, {QKeySequence()}, KGlobalAccel::Autoloading);
+    connect(launcherAction, &QAction::triggered, this, [this]() {
+        m_modifierTracker->cancelMetaPressed();
+        activateLauncherMenu();
+    });
+
     KActionCollection *taskbarActions = new KActionCollection(m_corona);
 
     //activate actions [1-9]

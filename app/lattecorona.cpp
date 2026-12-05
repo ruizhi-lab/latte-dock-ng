@@ -55,6 +55,9 @@
 #include <QCursor>
 #include <QScreen>
 #include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QDebug>
 #include <QFile>
 #include <QFileInfo>
@@ -390,6 +393,11 @@ Corona::Corona(bool defaultLayoutOnStartup, QString layoutNameOnStartUp, QString
 
     //! Wayland-only runtime
     m_wm = new WindowSystem::WaylandInterface(this);
+
+    m_windowColorSchemeProviderTimer.setInterval(5000);
+    connect(&m_windowColorSchemeProviderTimer, &QTimer::timeout, this, &Corona::checkWindowColorSchemeProvider);
+    m_windowColorSchemeProviderTimer.start();
+    QTimer::singleShot(0, this, &Corona::checkWindowColorSchemeProvider);
 
     setupWaylandIntegration();
 
@@ -1464,21 +1472,40 @@ bool Corona::removeLauncher(QString launcherUrl, QString screenName)
     return invokeLauncherOperation(this, QByteArrayLiteral("removeLauncher"), launcherUrl, screenName, nullptr);
 }
 
-void Corona::windowColorScheme(QString windowIdAndScheme)
+void
+Corona::windowColorScheme(QString windowIdAndScheme)
 {
-    const int firstSlash = windowIdAndScheme.indexOf(QLatin1Char('-'));
-
-    if (firstSlash < 0 || firstSlash + 1 >= windowIdAndScheme.length()) {
+    const auto update = WindowSystem::parseWindowColorSchemeUpdate(windowIdAndScheme);
+    if (!update) {
         qWarning() << "Invalid windowColorScheme payload:" << windowIdAndScheme;
         return;
     }
 
-    const QString schemeStr = windowIdAndScheme.mid(firstSlash + 1);
+    qCDebug(latteWm) << "Window color scheme:" << update->windowId << update->scheme;
+    m_wm->schemesTracker()->setColorSchemeForWindow(update->windowId, update->scheme);
+}
 
-    QTimer::singleShot(200, this, [this, schemeStr]() {
-        //! Give the compositor enough time to update the active window id.
-        const WindowSystem::WindowId activeWid = m_wm->activeWindow();
-        m_wm->schemesTracker()->setColorSchemeForWindow(activeWid, schemeStr);
+void
+Corona::checkWindowColorSchemeProvider()
+{
+    if (m_windowColorSchemeProviderCheckInFlight) {
+        return;
+    }
+
+    m_windowColorSchemeProviderCheckInFlight = true;
+    auto message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting"), QStringLiteral("org.kde.kwin.Scripting"), QStringLiteral("isScriptLoaded"));
+    message << QStringLiteral("lattewindowcolors");
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message, 1000), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *call) {
+        m_windowColorSchemeProviderCheckInFlight = false;
+        call->deleteLater();
+        const QDBusPendingReply<bool> reply = *call;
+        const bool present = !reply.isError() && reply.value();
+        if (!present) {
+            m_wm->schemesTracker()->clearColorSchemes();
+        }
+
+        m_universalSettings->setColorsScriptIsPresent(present);
     });
 }
 

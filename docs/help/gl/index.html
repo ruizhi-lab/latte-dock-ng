@@ -23,6 +23,8 @@
 <tr><td>As Xanelas Pasan Por Debaixo</td><td>Mantén o dock por riba das xanelas; as xanelas poden colocarse por debaixo del.</td></tr>
 <tr><td>As Xanelas Poden Cobrir</td><td>Permite que as xanelas cubran o dock. O dock vén cara adiante cando o punteiro chega ao bordo da pantalla.</td></tr>
 <tr><td>As Xanelas Sempre Cobren</td><td>Mantén as xanelas por riba do dock en todo momento; o dock queda detrás delas.</td></tr>
+<tr><td>Barra lateral baixo demanda</td><td>A barra lateral pode amosarse e agocharse só mediante un trebello, atallo ou guión externo</td></tr>
+<tr><td>Agochar automaticamente a barra lateral</td><td>A barra lateral só pode amosarse mediante un trebello, atallo ou guión externo, pero tamén pode agocharse automaticamente cando non conteña o rato</td></tr>
 <tr class="group"><td colspan="2">Atraso</td></tr>
 <tr><td>Atraso / Mostrar / Ocultar</td><td>Define o tempo de espera antes de mostrar ou ocultar, en milisegundos. Os atrasos máis longos reducen a activación accidental.</td></tr>
 <tr class="group"><td colspan="2">Accións</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Mostrar só as tarefas dos lanzadores <span class="advanced">Avanzado</span></td><td>Mostrar as xanelas só para as aplicacións que xa están na lista de lanzadores.</td></tr>
 <tr><td>Mostrar só os lanzadores e ocultar todas as tarefas <span class="advanced">Avanzado</span></td><td>Mostrar as iconas dos lanzadores e ocultar as tarefas en execución. Isto tamén desactiva as accións e filtros relacionados coas xanelas.</td></tr>
 <tr><td>Mostrar só as tarefas agrupadas para a mesma aplicación <span class="advanced">Avanzado</span></td><td>Agrupar as xanelas da mesma aplicación por defecto.</td></tr>
+<tr><td>Amosar só as tarefas na actividade actual</td><td>Filtra as tarefas pola actividade actual. Se a información da actividade non está dispoñible, móstranse todas as tarefas; a opción gardada retómase cando volta o servizo.</td></tr>
 <tr class="group"><td colspan="2">Animacións</td></tr>
 <tr><td>Rebotar os lanzadores cando se activan <span class="advanced">Avanzado</span></td><td>Animar os lanzadores cando se activan.</td></tr>
 <tr><td>Rebotar as tarefas que precisan atención <span class="advanced">Avanzado</span></td><td>Animar as tarefas que solicitan atención.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Roda do rato <span class="advanced">Avanzado</span></td><td>Accións da roda: Ningunha, Ciclar entre tarefas ou Ciclar e minimizar tarefas.</td></tr>
 <tr><td>Modificador + clic <span class="advanced">Avanzado</span></td><td>Mantén Shift, Ctrl, Alt ou Meta e fai clic esquerdo, central ou dereito para executar unha acción adicional. Escolle o modificador, o botón e a acción; isto é independente das accións principais anteriores.</td></tr>
 </tbody></table></div>
-<p class="note">O filtro de actividade actual está oculto en Plasma 6 porque o soporte de KActivities non é fiable.</p></section><section id="configure-latte"><h2>Configurar Latte</h2><p class="note">O Editor de Disposicións xestiona as disposicións e os seus docks. Preferencias controla o comportamento a nivel de aplicación. Aplicar garda os cambios pendentes na pestana actual; Restablecer recupera o estado gardado desa pestana; Restaurar valores predeterminados prepara os valores predeterminados para revisión. Pantallas... xestiona as referencias de pantalla almacenadas.</p>
+</section><section id="configure-latte"><h2>Configurar Latte</h2><p class="note">O Editor de Disposicións xestiona as disposicións e os seus docks. Preferencias controla o comportamento a nivel de aplicación. Aplicar garda os cambios pendentes na pestana actual; Restablecer recupera o estado gardado desa pestana; Restaurar valores predeterminados prepara os valores predeterminados para revisión. Pantallas... xestiona as referencias de pantalla almacenadas.</p>
 <h3 id="layouts">Editor de Disposicións</h3>
 <div class="table-wrap"><table><thead><tr><th>Opción na xanela</th><th>O que controla</th></tr></thead><tbody>
 <tr><td>Unha única disposición en todo momento</td><td>Usa unha disposición para todas as actividades.</td></tr>
 <tr><td>Múltiples disposicións baseadas en actividades</td><td>Asigna diferentes disposicións ás actividades; varias disposicións poden permanecer cargadas.</td></tr>
 <tr><td>Cambiar</td><td>Activa a disposición seleccionada. Aplica primeiro os cambios pendentes; Latte non cambiará con cambios non gardados.</td></tr>
 <tr><td>Actividades...</td><td>Abre o xestor de Actividades de Plasma. Usa a columna Actividades ou Activado para asignar esta disposición ás actividades.</td></tr>
-<tr><td>Nova / Duplicar / Eliminar</td><td>Crea, copia ou elimina unha disposición. Duplicar aquí copia toda a disposición, non un dock individual. As disposicións activas e bloqueadas non se poden eliminar.</td></tr>
+<tr><td>Nova / Duplicar / Eliminar</td><td>Crea, copia ou elimina unha disposición. Duplicar aquí copia toda a disposición, non un dock individual. As disposicións activas e bloqueadas non se poden eliminar.<br>Nova tamén ofrece as disposicións Plasma, Unity e Extended adaptadas a Plasma 6. Omítense os widgets antigos opcionais sen un substituto verificado.</td></tr>
 <tr><td>Activado</td><td>Asigna esta disposición a unha ou máis actividades para que as Actividades de Plasma poidan activala. Só se mostra no modo de múltiples disposicións.</td></tr>
 <tr><td>Só lectura</td><td>Protexer a configuración do deseño de cambios.</td></tr>
 <tr><td>Detalles...</td><td>Abrir o diálogo de detalles do deseño para icona, cores personalizadas, marxe da xanela emerxente e visibilidade do menú contextual.</td></tr>
 <tr><td>Docks...</td><td>Abrir a lista de docks para este deseño: nome, pantalla, bordo, aliñamento, widgets incluídos, e novo/duplicar/eliminar/importar/exportar.</td></tr>
-<tr><td>Importar... / Exportar...</td><td>Importar un deseño desde un ficheiro local ou a KDE Store; exportalo para copia de seguridade ou como modelo. Ficheiro → Importar Configuración / Exportar Configuración xestiona unha copia de seguridade completa da aplicación.</td></tr>
+<tr><td>Importar... / Exportar...</td><td>Importar un deseño desde un ficheiro local ou a KDE Store; exportalo para copia de seguridade ou como modelo. Ficheiro → Importar Configuración / Exportar Configuración xestiona unha copia de seguridade completa da aplicación.<br>Despois da importación, Latte mostra os identificadores dos widgets que faltan e as docas afectadas, con calquera substituto verificado. Instala paquetes compatibles e recarga para restauralos.</td></tr>
 <tr><td>Nome / No Menú / Actividades</td><td>A lista de deseños ten as columnas Nome, No Menú e Actividades. Edite Nome e Actividades directamente na lista; No Menú controla se o deseño aparece no menú de Deseños do dock.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Detalles do Deseño</h3>
@@ -191,7 +194,7 @@
 <tr><td>Efecto Parabólico / Pequeno / Medio / Grande</td><td>Establecer a dispersión global do zoom ao pasar o rato sobre os elementos veciños.</td></tr>
 <tr><td>Activar o inicio automático durante o arranque</td><td>Iniciar Latte ao iniciar sesión.</td></tr>
 <tr><td>Usar estilo 3D para as insignias de notificación e atallos</td><td>Usar un estilo dimensional para as insignias de notificación e atallos.</td></tr>
-<tr><td>Manter premido ⌘ para mostrar as insignias de atallos</td><td>Desactivado por defecto. Mantén a tecla Meta durante aproximadamente un segundo para mostrar os docks ocultos e as insignias de atallos das súas tarefas e widgets; solta a tecla para volver ocultalos. Coa configuración predeterminada de Plasma, o seu propio lanzador tamén se abre ao soltar Meta; cambia ese atallo en Configuración do sistema se non queres isto.</td></tr>
+<tr><td>Manter premido ⌘ para mostrar as insignias de atallos</td><td>Desactivado por defecto. Mantén a tecla Meta durante aproximadamente un segundo para mostrar os docks ocultos e as insignias de atallos das súas tarefas e widgets; solta a tecla para volver ocultalos. Coa configuración predeterminada de Plasma, o seu propio lanzador tamén se abre ao soltar Meta; cambia ese atallo en Configuración do sistema se non queres isto.<br>A acción Open Latte Application Launcher non ten atallo asignado de xeito predeterminado; pódeselle asignar Meta en Preferencias do sistema → Atallos. Unha pulsación curta abre o lanzador de Latte; manter Meta para mostrar as insignias non o abre ao soltar.</td></tr>
 <tr><td>Influencia da marxe de grosor</td><td>Escolle en que medida as marxes de grosor dos elementos afectan ao deseño: 0%, 50% ou 100%.</td></tr>
 <tr><td>Informar ao escritorio de Plasma sobre o espazo de escritorio dispoñible</td><td>Publicar o espazo de escritorio dispoñible a Plasma para que os paneis e as xanelas poidan usalo.</td></tr>
 <tr><td>Menú contextual / Accións...</td><td>Escolle que accións do menú contextual do dock se mostran sempre. As accións omitidas só están dispoñibles no modo de edición.</td></tr>

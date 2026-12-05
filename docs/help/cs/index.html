@@ -23,6 +23,8 @@
 <tr><td>Okna jdou pod dok</td><td>Ponechte dok nad okny; okna mohou být umístěna pod ním.</td></tr>
 <tr><td>Okna mohou překrývat</td><td>Povolit oknům překrývat dok. Dok se dostane do popředí, když kurzor dosáhne okraje obrazovky.</td></tr>
 <tr><td>Okna vždy překrývají</td><td>Ponechte okna nad dokem za všech okolností; dok zůstává za nimi.</td></tr>
+<tr><td>Boční panel na vyžádání</td><td>Boční panel lze zobrazit a skrýt pouze externím apletem, zkratkou nebo skriptem.</td></tr>
+<tr><td>Automaticky skrývaný boční panel</td><td>Boční panel lze zobrazit pouze externím apletem, zkratkou nebo skriptem, ale při odchodu ukazatele se také automaticky skryje.</td></tr>
 <tr class="group"><td colspan="2">Zpoždění</td></tr>
 <tr><td>Zpoždění / Zobrazit / Skrýt</td><td>Nastavte dobu čekání před zobrazením nebo skrytím v milisekundách. Delší prodlevy snižují náhodnou aktivaci.</td></tr>
 <tr class="group"><td colspan="2">Akce</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Zobrazit pouze úlohy ze spouštěčů<span class="advanced">Rozšířené</span></td><td>Zobrazit okna pouze pro aplikace, které jsou již v seznamu spouštěčů.</td></tr>
 <tr><td>Zobrazit pouze spouštěče a skrýt všechny úlohy<span class="advanced">Rozšířené</span></td><td>Zobrazit ikony spouštěčů a skrýt spuštěné úlohy. Tím se také zakážou akce a filtry související s okny.</td></tr>
 <tr><td>Zobrazit pouze seskupené úlohy pro stejnou aplikaci<span class="advanced">Rozšířené</span></td><td>Ve výchozím nastavení seskupit okna stejné aplikace.</td></tr>
+<tr><td>Zobrazit pouze úlohy z aktuální aktivity</td><td>Filtruje úlohy podle aktuální aktivity. Pokud nejsou informace o aktivitě dostupné, zobrazí se všechny úlohy; po návratu služby se obnoví uložená volba.</td></tr>
 <tr class="group"><td colspan="2">Animace</td></tr>
 <tr><td>Odrážet spouštěče při spuštění<span class="advanced">Rozšířené</span></td><td>Animovat spouštěče při jejich spuštění.</td></tr>
 <tr><td>Odrážet úlohy, které vyžadují pozornost<span class="advanced">Rozšířené</span></td><td>Animovat úlohy, které požadují pozornost.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Kolečko myši <span class="advanced">Rozšířené</span></td><td>Akce kolečka: Žádná, Přepínat mezi úlohami nebo Přepínat a minimalizovat úlohy.</td></tr>
 <tr><td>Modifikátor + klik <span class="advanced">Rozšířené</span></td><td>Podržte Shift, Ctrl, Alt nebo Meta a klikněte levým, prostředním nebo pravým tlačítkem pro spuštění další akce. Vyberte modifikátor, tlačítko a akci; toto je nezávislé na hlavních akcích uvedených výše.</td></tr>
 </tbody></table></div>
-<p class="note">Filtr aktuální aktivity je v Plasma 6 skryt, protože podpora KActivities je nespolehlivá.</p></section><section id="configure-latte"><h2>Konfigurovat Latte</h2><p class="note">Editor rozvržení spravuje rozvržení a jejich doky. Předvolby ovládají chování celé aplikace. Použít uloží čekající změny v aktuální kartě; Obnovit vrátí uložený stav této karty; Obnovit výchozí připraví výchozí hodnoty ke kontrole. Obrazovky... spravuje uložené odkazy na obrazovky.</p>
+</section><section id="configure-latte"><h2>Konfigurovat Latte</h2><p class="note">Editor rozvržení spravuje rozvržení a jejich doky. Předvolby ovládají chování celé aplikace. Použít uloží čekající změny v aktuální kartě; Obnovit vrátí uložený stav této karty; Obnovit výchozí připraví výchozí hodnoty ke kontrole. Obrazovky... spravuje uložené odkazy na obrazovky.</p>
 <h3 id="layouts">Editor rozvržení</h3>
 <div class="table-wrap"><table><thead><tr><th>Možnost v okně</th><th>Co ovládá</th></tr></thead><tbody>
 <tr><td>Jedno rozvržení po celou dobu</td><td>Použít jedno rozvržení pro všechny aktivity.</td></tr>
 <tr><td>Více rozvržení na základě aktivit</td><td>Přiřadit různá rozvržení k aktivitám; několik rozvržení může zůstat načteno.</td></tr>
 <tr><td>Přepnout</td><td>Aktivovat vybrané rozvržení. Nejprve použijte čekající změny; Latte nepřepne rozvržení s neuloženými změnami.</td></tr>
 <tr><td>Aktivity...</td><td>Otevřít správce aktivit Plasma. Použijte sloupec Aktivity nebo Povoleno pro přiřazení tohoto rozvržení k aktivitám.</td></tr>
-<tr><td>Nové / Duplikovat / Odebrat</td><td>Vytvořit, zkopírovat nebo odebrat rozvržení. Duplikovat zde kopíruje celé rozvržení, nikoli jednotlivý dok. Aktivní a uzamčená rozvržení nelze odebrat.</td></tr>
+<tr><td>Nové / Duplikovat / Odebrat</td><td>Vytvořit, zkopírovat nebo odebrat rozvržení. Duplikovat zde kopíruje celé rozvržení, nikoli jednotlivý dok. Aktivní a uzamčená rozvržení nelze odebrat.<br>Nové také nabízí rozvržení Plasma, Unity a Extended upravená pro Plasma 6. Volitelné staré widgety bez ověřené náhrady jsou vynechány.</td></tr>
 <tr><td>Povoleno</td><td>Přiřaďte toto rozvržení k jedné nebo více aktivitám, aby je Plasma Activities mohla aktivovat. Zobrazuje se pouze v režimu více rozvržení.</td></tr>
 <tr><td>Pouze pro čtení</td><td>Chraňte konfiguraci rozložení před změnami.</td></tr>
 <tr><td>Podrobnosti...</td><td>Otevřete dialogové okno s podrobnostmi rozložení pro ikonu, vlastní barvy, okraj vyskakovacího okna a viditelnost kontextové nabídky.</td></tr>
 <tr><td>Doky...</td><td>Otevřete seznam doků pro toto rozložení: název, obrazovka, okraj, zarovnání, zahrnuté widgety a nová/kopie/odstranění/import/export.</td></tr>
-<tr><td>Import... / Export...</td><td>Importujte rozložení z místního souboru nebo z KDE Store; exportujte jej pro zálohování nebo jako šablonu. Soubor → Importovat konfiguraci / Exportovat konfiguraci zpracovává kompletní zálohu aplikace.</td></tr>
+<tr><td>Import... / Export...</td><td>Importujte rozložení z místního souboru nebo z KDE Store; exportujte jej pro zálohování nebo jako šablonu. Soubor → Importovat konfiguraci / Exportovat konfiguraci zpracovává kompletní zálohu aplikace.<br>Po importu Latte zobrazí ID chybějících widgetů a postižené doky včetně případných ověřených náhrad. Jejich obnovení provedete instalací kompatibilních balíčků a opětovným načtením.</td></tr>
 <tr><td>Název / V nabídce / Aktivity</td><td>Seznam rozložení má sloupce Název, V nabídce a Aktivity. Název a Aktivity upravujte přímo v seznamu; V nabídce určuje, zda se rozložení zobrazí v nabídce Rozložení v doku.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Podrobnosti rozložení</h3>
@@ -191,7 +194,7 @@
 <tr><td>Parabolický efekt / Malý / Střední / Velký</td><td>Nastavit globální rozptyl zvětšení při najetí na sousední položky.</td></tr>
 <tr><td>Povolit automatické spouštění při startu</td><td>Spustit Latte při přihlášení.</td></tr>
 <tr><td>Použít 3D styl pro odznaky oznámení a zástupců</td><td>Použít prostorový styl pro odznaky oznámení a zástupců.</td></tr>
-<tr><td>Podržet ⌘ pro zobrazení odznaků zástupců</td><td>Ve výchozím nastavení vypnuto. Podržte klávesu Meta přibližně jednu sekundu pro zobrazení skrytých doků a odznaků zástupců jejich úloh a widgetů; uvolněním klávesy je znovu skryjete. Při výchozím nastavení Plasma se po uvolnění klávesy Meta otevře také vlastní spouštěč; pokud to nechcete, změňte tuto zkratku v Nastavení systému.</td></tr>
+<tr><td>Podržet ⌘ pro zobrazení odznaků zástupců</td><td>Ve výchozím nastavení vypnuto. Podržte klávesu Meta přibližně jednu sekundu pro zobrazení skrytých doků a odznaků zástupců jejich úloh a widgetů; uvolněním klávesy je znovu skryjete. Při výchozím nastavení Plasma se po uvolnění klávesy Meta otevře také vlastní spouštěč; pokud to nechcete, změňte tuto zkratku v Nastavení systému.<br>Akce Open Latte Application Launcher nemá ve výchozím nastavení přiřazenou zkratku; v Nastavení systému → Zkratky jí lze přiřadit Meta. Krátké stisknutí otevře spouštěč Latte; podržení Meta pro zobrazení odznaků jej při uvolnění neotevře.</td></tr>
 <tr><td>Vliv okraje tloušťky</td><td>Zvolte, jak moc okraje tloušťky položek ovlivňují rozložení: 0 %, 50 % nebo 100 %.</td></tr>
 <tr><td>Informovat Plasma desktop o dostupném prostoru na ploše</td><td>Zveřejnit dostupný prostor na ploše pro Plasma, aby ho mohly používat panely a okna.</td></tr>
 <tr><td>Kontextová nabídka / Akce...</td><td>Zvolte, které akce kontextové nabídky doků jsou vždy zobrazeny. Akce, které nejsou vybrány, jsou dostupné pouze v režimu úprav.</td></tr>

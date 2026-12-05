@@ -26,6 +26,7 @@ AbilityDefinition.PositionShortcuts {
         target: _shortcutsprivate
         property: "badges"
         when: !updateIsBlocked && typeof shortcutsEngine !== "undefined"
+        restoreMode: Binding.RestoreNone
         value: {
             if (!shortcutsEngine || shortcutsEngine.badgesForActivate === undefined) {
                 return [];

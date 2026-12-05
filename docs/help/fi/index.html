@@ -23,6 +23,8 @@
 <tr><td>Ikkunat menevät alapuolelle</td><td>Pidä telakka ikkunoiden yläpuolella; ikkunat voidaan sijoittaa sen alapuolelle.</td></tr>
 <tr><td>Ikkunat voivat peittää</td><td>Anna ikkunoiden peittää telakka. Telakka tulee eteen, kun osoitin saavuttaa sen näytön reunan.</td></tr>
 <tr><td>Ikkunat peittävät aina</td><td>Pidä ikkunat telakan yläpuolella koko ajan; telakka pysyy niiden takana.</td></tr>
+<tr><td>Sivupaneeli pyynnöstä</td><td>Sivupaneelin voi näyttää niin, että sen piilottaa ainoastaan ulkoinen sovelma, pikanäppäin tai skripti</td></tr>
+<tr><td>Piilota sivupaneeli automaattisesti</td><td>Sivupaneelin voi näyttää ainoastaan ulkoinen sovelma, pikanäppäin tai skripti mutta se voi piilottaa itsensä, kun hiiri ei ole sen yllä</td></tr>
 <tr class="group"><td colspan="2">Viive</td></tr>
 <tr><td>Viive / Näytä / Piilota</td><td>Määritä viive millisekunteina ennen näkymistä tai piilottamista. Pidemmät viiveet vähentävät tahatonta aktivointia.</td></tr>
 <tr class="group"><td colspan="2">Toiminnot</td></tr>
@@ -117,6 +119,7 @@
 <tr><td>Näytä vain käynnistimien tehtävät<span class="advanced">Lisäasetukset</span></td><td>Näytä ikkunat vain sovelluksille, jotka ovat jo käynnistimien luettelossa.</td></tr>
 <tr><td>Näytä vain käynnistimet ja piilota kaikki tehtävät<span class="advanced">Lisäasetukset</span></td><td>Näytä käynnistinkuvakkeet ja piilota käynnissä olevat tehtävät. Tämä poistaa myös ikkunaan liittyvät toiminnot ja suodattimet käytöstä.</td></tr>
 <tr><td>Näytä vain ryhmitellyt tehtävät samalle sovellukselle<span class="advanced">Lisäasetukset</span></td><td>Ryhmittele saman sovelluksen ikkunat oletuksena.</td></tr>
+<tr><td>Näytä vain nykyisen aktiviteetin tehtävät</td><td>Suodattaa tehtävät nykyisen aktiviteetin mukaan. Jos aktiviteettitiedot eivät ole saatavilla, kaikki tehtävät näytetään; tallennettu valinta otetaan jälleen käyttöön palvelun palatessa.</td></tr>
 <tr class="group"><td colspan="2">Animaatiot</td></tr>
 <tr><td>Heijastakaa käynnistimet, kun niitä käytetään<span class="advanced">Lisäasetukset</span></td><td>Animoi käynnistimet, kun niitä käytetään.</td></tr>
 <tr><td>Heijastakaa huomiota vaativat tehtävät<span class="advanced">Lisäasetukset</span></td><td>Animoi tehtävät, jotka pyytävät huomiota.</td></tr>
@@ -138,19 +141,19 @@
 <tr><td>Rulla <span class="advanced">Lisäasetukset</span></td><td>Rullan toiminnot: Ei mitään, Vaihtele tehtävien välillä tai Vaihtele ja minimoi tehtävät.</td></tr>
 <tr><td>Muunnosnäppäin + klikkaus <span class="advanced">Lisäasetukset</span></td><td>Pidä Shift-, Ctrl-, Alt- tai Meta-näppäintä painettuna ja klikkaa vasenta, keski- tai oikeaa hiiren painiketta suorittaaksesi lisätoiminnon. Valitse muunnosnäppäin, painike ja toiminto; tämä on erillinen yllä olevista päätoiminnoista.</td></tr>
 </tbody></table></div>
-<p class="note">Nykyisen aktiviteetin suodatin on piilotettu Plasma 6:ssa, koska KActivities-tuki on epäluotettava.</p></section><section id="configure-latte"><h2>Määritä Latte</h2><p class="note">Asetteluiden muokkaus hallinnoi asetteluita ja niiden telakoita. Asetukset ohjaa sovelluksen laajuisia toimintoja. Tallenna tallentaa nykyisen välilehden odottavat muutokset; Palauta palauttaa kyseisen välilehden tallennetun tilan; Palauta oletukset valmistelee oletusarvot tarkistettavaksi. Näytöt... hallinnoi tallennettuja näyttöviittauksia.</p>
+</section><section id="configure-latte"><h2>Määritä Latte</h2><p class="note">Asetteluiden muokkaus hallinnoi asetteluita ja niiden telakoita. Asetukset ohjaa sovelluksen laajuisia toimintoja. Tallenna tallentaa nykyisen välilehden odottavat muutokset; Palauta palauttaa kyseisen välilehden tallennetun tilan; Palauta oletukset valmistelee oletusarvot tarkistettavaksi. Näytöt... hallinnoi tallennettuja näyttöviittauksia.</p>
 <h3 id="layouts">Asetteluiden muokkaus</h3>
 <div class="table-wrap"><table><thead><tr><th>Vaihtoehto ikkunassa</th><th>Mitä se ohjaa</th></tr></thead><tbody>
 <tr><td>Yksi asettelu aina</td><td>Käytä yhtä asettelua kaikissa aktiviteeteissa.</td></tr>
 <tr><td>Useita asetteluita aktiviteettien perusteella</td><td>Määritä eri asettelut aktiviteeteille; useita asetteluita voi pysyä ladattuna.</td></tr>
 <tr><td>Vaihda</td><td>Aktivoi valittu asettelu. Tallenna odottavat muutokset ensin; Latte ei vaihda tallentamattomien muutosten kanssa.</td></tr>
 <tr><td>Aktiviteetit...</td><td>Avaa Plasman Aktiviteettien hallinta. Käytä Aktiviteetit-saraketta tai Ota käyttöön -valintaa määrittääksesi tämän asettelun aktiviteeteille.</td></tr>
-<tr><td>Uusi / Monista / Poista</td><td>Luo, kopioi tai poista asettelu. Monista tässä kopioi koko asettelun, ei yksittäistä telakkaa. Aktiivisia ja lukittuja asetteluita ei voi poistaa.</td></tr>
+<tr><td>Uusi / Monista / Poista</td><td>Luo, kopioi tai poista asettelu. Monista tässä kopioi koko asettelun, ei yksittäistä telakkaa. Aktiivisia ja lukittuja asetteluita ei voi poistaa.<br>Uusi tarjoaa myös Plasma 6:lle mukautetut Plasma-, Unity- ja Extended-asettelut. Valinnaiset vanhat widgetit, joille ei ole varmistettua korvaajaa, jätetään pois.</td></tr>
 <tr><td>Ota käyttöön</td><td>Määritä tämä asettelu yhdelle tai useammalle aktiviteetille, jotta Plasman Aktiviteetit voi aktivoida sen. Näkyy vain usean asettelun tilassa.</td></tr>
 <tr><td>Vain luku</td><td>Suojaa asettelun konfiguraatiota muutoksilta.</td></tr>
 <tr><td>Tiedot...</td><td>Avaa asettelun tiedot -valintaikkuna kuvakkeen, mukautettujen värien, ponnahdusikkunan marginaalin ja kontekstivalikon näkyvyyden muokkaamista varten.</td></tr>
 <tr><td>Telakat...</td><td>Avaa tämän asettelun telakkalista: nimi, näyttö, reuna, kohdistus, sisällytetyt widgetit sekä uuden telakan luominen, kopiointi, poisto, tuonti ja vienti.</td></tr>
-<tr><td>Tuo... / Vie...</td><td>Tuo asettelu paikallisesta tiedostosta tai KDE Storesta; vie se varmuuskopiota tai mallia varten. Tiedosto → Tuo konfiguraatio / Vie konfiguraatio hoitaa koko sovelluksen varmuuskopioinnin.</td></tr>
+<tr><td>Tuo... / Vie...</td><td>Tuo asettelu paikallisesta tiedostosta tai KDE Storesta; vie se varmuuskopiota tai mallia varten. Tiedosto → Tuo konfiguraatio / Vie konfiguraatio hoitaa koko sovelluksen varmuuskopioinnin.<br>Tuonnin jälkeen Latte luettelee puuttuvien widgettien tunnukset ja niihin liittyvät telakat sekä mahdolliset varmistetut korvaajat. Asenna yhteensopivat paketit ja lataa uudelleen palauttaaksesi ne.</td></tr>
 <tr><td>Nimi / Valikossa / Aktiviteetit</td><td>Aettelulista sisältää Nimi, Valikossa ja Aktiviteetit -sarakkeet. Muokkaa Nimeä ja Aktiviteetteja suoraan listassa; Valikossa määrittää, näkyykö asettelu telakan Aettelut-valikossa.</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">Aettelun tiedot</h3>
@@ -191,7 +194,7 @@
 <tr><td>Parabolinen efekti / Pieni / Keski / Suuri</td><td>Aseta hover-zoomauksen globaali leviäminen viereisiin kohteisiin.</td></tr>
 <tr><td>Ota automaattinen käynnistys käyttöön käynnistyksen yhteydessä</td><td>Käynnistä Latte, kun kirjaudut sisään.</td></tr>
 <tr><td>Käytä 3D-tyyliä ilmoitus- ja pikakuvakemerkeille</td><td>Käytä kolmiulotteista tyyliä ilmoitus- ja pikakuvakemerkeille.</td></tr>
-<tr><td>Pidä ⌘-näppäintä painettuna näyttääksesi pikakuvakemerkit</td><td>Oletuksena pois päältä. Pidä Meta-näppäintä painettuna noin sekunnin ajan näyttääksesi piilotetut telakat ja niiden tehtävien sekä widgettien pikakuvakemerkit; vapauta näppäin piilottaaksesi ne uudelleen. Plasman oletusasetuksilla oma käynnistysikkuna avautuu myös Meta-näppäintä vapautettaessa; muuta tämä pikakuvake Järjestelmäasetuksissa, jos et halua tätä.</td></tr>
+<tr><td>Pidä ⌘-näppäintä painettuna näyttääksesi pikakuvakemerkit</td><td>Oletuksena pois päältä. Pidä Meta-näppäintä painettuna noin sekunnin ajan näyttääksesi piilotetut telakat ja niiden tehtävien sekä widgettien pikakuvakemerkit; vapauta näppäin piilottaaksesi ne uudelleen. Plasman oletusasetuksilla oma käynnistysikkuna avautuu myös Meta-näppäintä vapautettaessa; muuta tämä pikakuvake Järjestelmäasetuksissa, jos et halua tätä.<br>Toiminnolla Open Latte Application Launcher ei ole oletuspikanäppäintä; sille voi määrittää Metan Järjestelmäasetukset → Pikanäppäimet -kohdassa. Lyhyt painallus avaa Latten käynnistimen; Metan pitäminen painettuna merkkien näyttämiseksi ei avaa sitä vapautettaessa.</td></tr>
 <tr><td>Paksuusmarginaalin vaikutus</td><td>Valitse, kuinka paljon kohteiden paksuusmarginaalit vaikuttavat asetteluun: 0 %, 50 % tai 100 %.</td></tr>
 <tr><td>Ilmoita Plasman työpöydälle käytettävissä oleva työpöytätila</td><td>Julkaise käytettävissä oleva työpöytätila Plasman käyttöön, jotta paneelit ja ikkunat voivat käyttää sitä.</td></tr>
 <tr><td>Kontekstivalikko / Toiminnot...</td><td>Valitse, mitkä telakan kontekstivalikon toiminnot näytetään aina. Jätetyt toiminnot ovat käytettävissä vain muokkaustilassa.</td></tr>

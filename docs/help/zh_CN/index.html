@@ -25,6 +25,8 @@
 <tr><td>窗口位于后方<small>Windows Go Below</small></td><td>让停靠栏保持在窗口上方，窗口可以放到停靠栏下方。</td></tr>
 <tr><td>窗口可覆盖<small>Windows Can Cover</small></td><td>允许窗口覆盖停靠栏；鼠标到达屏幕边缘时，停靠栏会来到前方。</td></tr>
 <tr><td>窗口总是覆盖<small>Windows Always Cover</small></td><td>让窗口始终位于停靠栏上方，停靠栏保持在窗口后方。</td></tr>
+<tr><td>按需侧栏<small>On Demand Sidebar</small></td><td>侧栏的显示或隐藏只能通过外部小部件、快捷键或者脚本来进行</td></tr>
+<tr><td>自动隐藏侧边栏<small>Auto Hide Sidebar</small></td><td>侧栏只能通过外部小部件，快捷键或者脚本来显示，但是可以在鼠标离开后自动隐藏</td></tr>
 <tr class="group"><td colspan="2">延迟</td></tr>
 <tr><td>延迟 / 显示 / 隐藏<small>Delay / Show / Hide</small></td><td>设置显示和隐藏前的等待时间，单位为毫秒。增大延迟可减少误触。</td></tr>
 <tr class="group"><td colspan="2">操作</td></tr>
@@ -119,6 +121,7 @@
 <tr><td>仅显示启动器中的任务 <span class="advanced">高级</span><small>Show only tasks from launchers</small></td><td>只显示启动器列表中已有应用的窗口。</td></tr>
 <tr><td>只显示启动器并隐藏所有任务 <span class="advanced">高级</span><small>Show only launchers and hide all tasks</small></td><td>只显示启动器图标，隐藏正在运行的任务。这也会禁用与窗口相关的操作和过滤。</td></tr>
 <tr><td>仅分组显示同一应用的任务 <span class="advanced">高级</span><small>Show only grouped tasks for same application</small></td><td>默认把同一应用的窗口分为一组。</td></tr>
+<tr><td>仅显示当前活动的任务<small>Show only tasks from the current activity</small></td><td>按当前活动过滤任务。无法取得活动信息时显示所有任务；服务恢复后，继续应用已保存的选择。</td></tr>
 <tr class="group"><td colspan="2">动画</td></tr>
 <tr><td>任务被触发时跳动启动器 <span class="advanced">高级</span><small>Bounce launchers when triggered</small></td><td>启动器被触发时显示动画。</td></tr>
 <tr><td>需要注意的任务跳动 <span class="advanced">高级</span><small>Bounce tasks that need attention</small></td><td>需要注意的任务显示动画。</td></tr>
@@ -140,19 +143,19 @@
 <tr><td>滚轮 <span class="advanced">高级</span><small>Wheel</small></td><td>滚轮操作：无、切换任务，或切换并最小化任务。</td></tr>
 <tr><td>修饰键 + 点击 <span class="advanced">高级</span><small>Modifier + click</small></td><td>按住 Shift、Ctrl、Alt 或 Meta 再左/中/右键单击，执行额外操作。选择修饰键、鼠标键和动作；它与上面的主要操作分别设置。</td></tr>
 </tbody></table></div>
-<p class="note">Plasma 6 中 KActivities 支持不可靠，因此“仅显示当前活动的任务”过滤器当前被隐藏。</p></section><section id="configure-latte"><h2>配置 Latte</h2><p class="note">“布局编辑器”管理布局及其停靠栏；“首选项”控制应用全局行为。“应用”保存当前标签页的待处理修改，“重置”恢复该页的已保存状态，“恢复默认”准备默认值供你确认。“屏幕…”管理已保存的屏幕引用。</p>
+</section><section id="configure-latte"><h2>配置 Latte</h2><p class="note">“布局编辑器”管理布局及其停靠栏；“首选项”控制应用全局行为。“应用”保存当前标签页的待处理修改，“重置”恢复该页的已保存状态，“恢复默认”准备默认值供你确认。“屏幕…”管理已保存的屏幕引用。</p>
 <h3 id="layouts">布局编辑器</h3>
 <div class="table-wrap"><table><thead><tr><th>窗口中的选项</th><th>用途与范围</th></tr></thead><tbody>
 <tr><td>总是使用单个布局<small>Single layout at all times</small></td><td>所有活动使用同一布局。</td></tr>
 <tr><td>基于活动的多个布局<small>Multiple layouts based on activities</small></td><td>按活动分配不同布局；多个布局可以同时驻留。</td></tr>
 <tr><td>切换<small>Switch</small></td><td>激活所选布局。请先应用待处理修改；有未保存修改时 Latte 不会切换。</td></tr>
 <tr><td>活动...<small>Activities...</small></td><td>打开 Plasma 的活动管理器。使用“活动”列或“已启用”把此布局分配给活动。</td></tr>
-<tr><td>新建 / 复制 / 移除<small>New / Duplicate / Remove</small></td><td>创建、复制或移除布局。这里的“复制”复制整个布局，不是单个停靠栏。活动中的布局和锁定的布局不能移除。</td></tr>
+<tr><td>新建 / 复制 / 移除<small>New / Duplicate / Remove</small></td><td>创建、复制或移除布局。这里的“复制”复制整个布局，不是单个停靠栏。活动中的布局和锁定的布局不能移除。<br>“新建”还提供适配 Plasma 6 的 Plasma、Unity 和 Extended 布局；没有已验证替代品的可选旧小部件不会包含在内。</td></tr>
 <tr><td>已启用<small>Enabled</small></td><td>把此布局分配给一个或多个活动，使 Plasma 活动可以激活它。仅在多布局模式下显示。</td></tr>
 <tr><td>只读<small>Read Only</small></td><td>保护布局配置不被修改。</td></tr>
 <tr><td>详情...<small>Details...</small></td><td>打开布局详情对话框，编辑图标、自定义颜色、弹出边距和右键菜单可见性。</td></tr>
 <tr><td>停靠栏...<small>Docks...</small></td><td>打开此布局的停靠栏列表：名称、屏幕、边缘、对齐、包含的小部件，以及新建/复制/移除/导入/导出。</td></tr>
-<tr><td>导入... / 导出...<small>Import... / Export...</small></td><td>从本地文件或 KDE 商店导入布局；导出布局用于备份或作为模板。“文件 → 导入配置／导出配置”处理完整应用配置备份。</td></tr>
+<tr><td>导入... / 导出...<small>Import... / Export...</small></td><td>从本地文件或 KDE 商店导入布局；导出布局用于备份或作为模板。“文件 → 导入配置／导出配置”处理完整应用配置备份。<br>如果本地布局导入失败，Latte 会显示包含文件名的错误提示。<br>导入后，Latte 会列出缺失小部件的 ID 和受影响的停靠栏，并显示已验证的替代品（如有）。安装兼容软件包并重新加载即可恢复。</td></tr>
 <tr><td>名称 / 在菜单中 / 活动<small>Name / In Menu / Activities</small></td><td>布局列表有三列：名称、在菜单中、活动。可直接在列表中编辑名称和活动；“在菜单中”控制布局是否出现在停靠栏的“布局”菜单中。</td></tr>
 </tbody></table></div>
 <h3 id="layout-details">布局详情</h3>
@@ -193,7 +196,7 @@
 <tr><td>抛物线效果 / 小 / 中 / 大<small>Parabolic Effect / Small / Medium / Large</small></td><td>设置悬停缩放向相邻项目扩散的全局范围。</td></tr>
 <tr><td>登录时自动启动<small>Enable autostart during startup</small></td><td>登录桌面时自动启动 Latte。</td></tr>
 <tr><td>通知和快捷键角标使用 3D 样式<small>Use 3D style for notification and shortcut badges</small></td><td>为通知和快捷键角标使用立体样式。</td></tr>
-<tr><td>按住 ⌘ Meta 键以显示快捷键提示<small>Press and Hold ⌘ to show shortcuts badges</small></td><td>默认关闭。按住 Meta 键约一秒，显示隐藏的停靠栏及其任务和小部件的快捷键角标，松开后恢复隐藏。在 Plasma 默认设置下，松开 Meta 键时 Plasma 自带的启动器也会打开；如不需要，请在系统设置中更改该快捷键。</td></tr>
+<tr><td>按住 ⌘ Meta 键以显示快捷键提示<small>Press and Hold ⌘ to show shortcuts badges</small></td><td>默认关闭。按住 Meta 键约一秒，显示隐藏的停靠栏及其任务和小部件的快捷键角标，松开后恢复隐藏。在 Plasma 默认设置下，松开 Meta 键时 Plasma 自带的启动器也会打开；如不需要，请在系统设置中更改该快捷键。<br>“Open Latte Application Launcher”操作默认未绑定快捷键，可在“系统设置 → 快捷键”中为其指定 Meta。短按会打开 Latte 启动器；长按 Meta 显示角标时，松开不会打开启动器。</td></tr>
 <tr><td>厚度边距影响<small>Thickness margin influence</small></td><td>选择厚度边距对布局的影响程度：0%、50% 或 100%。</td></tr>
 <tr><td>向 Plasma 通告可用桌面空间<small>Inform Plasma desktop for available desktop space</small></td><td>向 Plasma 发布可用桌面空间，供面板和窗口使用。</td></tr>
 <tr><td>右键菜单 / 操作...<small>Context Menu / Actions...</small></td><td>选择停靠栏右键菜单中始终显示的操作；未选中的操作只在编辑模式下出现。</td></tr>

@@ -29,6 +29,7 @@ import "task" as Task
 import "taskslayout" as TasksLayout
 import "../code/tools.js" as TaskTools
 import "../code/activitiesTools.js" as ActivitiesTools
+import "../code/activityFilter.js" as ActivityFilter
 import "../code/ColorizerTools.js" as ColorizerTools
 
 PlasmoidItem {
@@ -158,29 +159,13 @@ PlasmoidItem {
     property bool showOnlyCurrentScreen: plasmoid.configuration.showOnlyCurrentScreen
     property bool showOnlyCurrentDesktop: plasmoid.configuration.showOnlyCurrentDesktop
     property bool showOnlyCurrentActivity: plasmoid.configuration.showOnlyCurrentActivity
-    // Activity id used only for filter enablement.
     // Keep this empty when runtime activities are unavailable to avoid
     // accidental over-filtering to a stale persisted activity id.
-    property string tasksModelActivityId: {
-        if (!root.showOnlyCurrentActivity) {
-            return "";
-        }
-
-        // When KActivities is not available, ActivityInfo cannot provide a valid
-        // runtime activity id. In that case filtering by a stale persisted id can
-        // hide all runtime windows, so disable activity filtering.
-        if (activityInfo.numberOfRunningActivities <= 0) {
-            return "";
-        }
-
-        const currentActivityId = activityInfo.currentActivity;
-
-        if (root.isFilterableActivityId(currentActivityId)) {
-            return String(currentActivityId);
-        }
-
-        return "";
-    }
+    property string tasksModelActivityId: ActivityFilter.activityIdForFilter(activityService.running,
+                                                                            root.showOnlyCurrentActivity,
+                                                                            activityInfo.numberOfRunningActivities,
+                                                                            activityInfo.runningActivities(),
+                                                                            activityInfo.currentActivity)
     property bool shouldFilterByActivity: root.showOnlyCurrentActivity && root.tasksModelActivityId.length > 0
     // Keep the legacy in-process preview scene unloaded so window capture
     // cannot stall the dock. Preview hover actions use isolatedPreviewProcess.
@@ -484,23 +469,6 @@ PlasmoidItem {
         }
 
         return _tasksExtendedManager.findAdjacentTaskRowReplacement(incomingTask, icList.contentItem.children, includeLiveRows);
-    }
-
-    function isFilterableActivityId(activityId) {
-        if (activityId === undefined || activityId === null) {
-            return false;
-        }
-
-        const normalizedId = String(activityId);
-
-        if (normalizedId.length === 0) {
-            return false;
-        }
-
-        return normalizedId !== "{0}"
-                && normalizedId !== "{free-activities}"
-                && normalizedId !== "{current-activity}"
-                && normalizedId !== "00000000-0000-0000-0000-000000000000";
     }
 
 
@@ -1002,6 +970,10 @@ PlasmoidItem {
 
     TaskManager.VirtualDesktopInfo {
         id: virtualDesktopInfo
+    }
+
+    LatteTasks.ActivityService {
+        id: activityService
     }
 
     TaskManager.ActivityInfo {
