@@ -15,16 +15,15 @@ target.
 
 ## Help documentation gate
 
-Before dispatching a release build, review `docs/help/` against the
-user-visible changes since the previous release. Update every affected language
-page and the language `<select>` entries, verify that UI languages without a
-translated guide still fall back to English, and run the help tests. A release
-must not ship stale or missing help for changed
-settings, dialogs, Advanced-mode visibility, copy/clone behavior, launcher
-sharing or supported UI languages. Run `handbookdocumenttest` with the release
-autotests and record any language that still only has the English fallback in
-the release notes. A passing source-contract test does not prove the guide text
-matches the UI; review the visible descriptions as well.
+Handbook content and translation updates can be batched until release
+preparation. Before dispatching a release build, review the
+[offline handbook](help/README.md) against every user-visible change since the
+previous release. Complete the English guide and all affected supported language
+pages, along with the language `<select>` entries. Check descriptions against the
+candidate UI, including settings, dialogs, Advanced-mode visibility, copies and
+clones, and launcher sharing. Verify English fallback for locales without a
+supported translation. Run `handbookdocumenttest` with the release autotests
+and include the completed handbook in the candidate commit.
 
 ## Prepare and publish a release
 

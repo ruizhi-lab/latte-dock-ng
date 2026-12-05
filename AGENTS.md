@@ -21,8 +21,6 @@ code and use the references below when relevant.
   and errors, tests, and QML checks. Retest runtime changes on Plasma. Check
   accuracy, links, and whitespace for docs-only edits. After two consecutive
   failed fixes for one issue, stop editing and provide a root-cause analysis.
-- **Help** — Update [help and affected translations](docs/help/README.md) in
-  the same change as user-visible behavior and run `handbookdocumenttest`.
 
 ## Read on demand
 

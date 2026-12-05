@@ -10,9 +10,12 @@ The repository's commit, push, and publication authorization rules apply to
 each mutation.
 
 1. Check the intended version, current `main`, and existing tags and releases.
-   Add or review the matching English `CHANGELOG.md` section and apply the
-   [help gate](../../../docs/release-workflow.md#help-documentation-gate).
-   Record skipped checks or language coverage in the notes.
+   Add or review the matching English `CHANGELOG.md` section. Before building
+   the release candidate, review all user-visible changes since the previous
+   release, complete the [English handbook and affected translations](../../../docs/help/README.md),
+   and verify the wording against the candidate UI. Apply the
+   [help gate](../../../docs/release-workflow.md#help-documentation-gate) and run
+   `handbookdocumenttest`. Record skipped verification in the release notes.
 2. Build and test both `gcc-release` and `clang-release` for the candidate
    version. Use the documented version override and keep source defaults
    unless the task explicitly changes them. When desktop verification is in
