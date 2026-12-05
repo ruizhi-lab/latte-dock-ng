@@ -13,6 +13,7 @@ Reopen these candidates when new evidence meets the conditions below.
 | P5 background shadow | Deferred as unjustified | Evidence of removable allocation or frame cost. Five RHI pairs found zero texture-operation and median frame-time deltas. |
 | P6 QML module caching | Deferred as unjustified | Material, repeatable cold/warm module benefit and an override-safe prototype. Existing component-specific results are mixed-direction noise. |
 | Legacy borderless maximization | Deferred | A KWin integration with explicit teardown and reliable ownership tracking. On KWin 6.7.6, unloading the probe did not restore its owned `Window.noBorder` changes, and no `noBorderChanged` notification is available. |
+| Window-derived palette controls | Deferred | A verified Plasma 6 provider for both active and touching windows, including fallback when the provider disappears. |
 
 ## Legacy borderless maximization evidence
 

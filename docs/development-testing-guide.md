@@ -129,8 +129,13 @@ python3 scripts/qmllint-baseline.py compare \
     --current build/modernization/gcc-debug/qmllint-baseline/current.json
 ```
 
-The [QML lint baseline review](qmllint-backlog-plan.md) describes
-dynamic-interface exceptions and promotion criteria.
+Resolve diagnostics against the runtime owner for Plasma context properties,
+delegate roles, and objects typed as `QObject` or `QQuickItem`. Avoid fake
+declarations and whole-file suppressions. Promote a category to an error after
+two matching CI runs with zero warnings in that category. A baseline review
+accounts for additions and removals and validates the full matrix. Syntax
+errors, failed processes, incomplete coverage, and broken build-owned imports
+fail independently of the baseline.
 Do not copy a current report over the baseline to clear a failed comparison.
 Inspect the environment fingerprint and additions/removals first. Standalone
 lint cannot validate `org.kde.latte.private.app`, whose plugin resolves symbols

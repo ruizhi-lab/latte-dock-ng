@@ -10,10 +10,12 @@
   Dock/Panel keeps screen, edge, widgets, and order. Reload applies no preset.
   Panel behavior follows the effective type. Modern/Classic share controls.
   Use the saved style for older layouts with unset options and verify parity
-  for equivalent settings. [Panel audit](panel-mode-design-and-execution-plan.md#implementation-audit)
+  for equivalent settings.
 - The blueprint pencil gates widget reordering and Justify handles in Dock and
   Panel. Turning it off cancels pending reordering.
-  [Blueprint editor plan](blueprint-editor-design-and-execution-plan.md)
+  The containment layout manager previews drag changes and saves only on drop.
+  Widget Explorer insertion and task sorting use independent paths. Ruler arrows
+  and wheel input share the same bounded length operation.
 - Position Wayland Plasma popups through `PlasmaQuick::Dialog::adjustGeometry()`.
   The compositor can ignore raw `QWindow::setPosition()`.
   [Dialog adapter](../declarativeimports/core/dialog.cpp)
