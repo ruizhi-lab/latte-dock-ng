@@ -29,6 +29,10 @@ namespace WindowSystem {
 std::optional<WindowColorSchemeUpdate>
 parseWindowColorSchemeUpdate(QStringView payload)
 {
+    if (payload.size() > 4096) {
+        return std::nullopt;
+    }
+
     // The wire format is UUID-scheme. The fixed UUID boundary keeps dashes in the scheme intact.
     const auto format = payload.startsWith(QLatin1Char('{')) ? QUuid::WithBraces : QUuid::WithoutBraces;
     const qsizetype separator = format == QUuid::WithBraces ? 38 : 36;

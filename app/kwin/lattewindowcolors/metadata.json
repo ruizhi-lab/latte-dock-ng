@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "ruizhi.zhong88@gmail.com",
+                "Name": "Ruizhi Zhong"
+            }
+        ],
+        "Description": "Send window color schemes to Latte Dock NG",
+        "Icon": "latte-dock-ng",
+        "Id": "lattewindowcolors",
+        "License": "GPL-2.0-or-later",
+        "Name": "Latte Window Colors"
+    },
+    "X-Plasma-API": "javascript"
+}

@@ -491,6 +491,11 @@ Corona::~Corona()
 void Corona::onAboutToQuit()
 {
     m_inQuit = true;
+    m_windowColorSchemeProviderTimer.stop();
+    auto unloadProviderMessage = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting"), QStringLiteral("org.kde.kwin.Scripting"), QStringLiteral("unloadScript"));
+    unloadProviderMessage << QStringLiteral("lattewindowcolors");
+    QDBusConnection::sessionBus().call(unloadProviderMessage, QDBus::NoBlock);
+
     bool sessionEnding = (qEnvironmentVariableIntValue("LATTE_SESSION_ENDING") == 1)
                          || qApp->property("latte_session_ending").toBool();
 
@@ -1488,7 +1493,7 @@ Corona::windowColorScheme(QString windowIdAndScheme)
 void
 Corona::checkWindowColorSchemeProvider()
 {
-    if (m_windowColorSchemeProviderCheckInFlight) {
+    if (m_windowColorSchemeProviderCheckInFlight || m_inQuit) {
         return;
     }
 
@@ -1497,16 +1502,88 @@ Corona::checkWindowColorSchemeProvider()
     message << QStringLiteral("lattewindowcolors");
     auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message, 1000), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *call) {
-        m_windowColorSchemeProviderCheckInFlight = false;
         call->deleteLater();
         const QDBusPendingReply<bool> reply = *call;
-        const bool present = !reply.isError() && reply.value();
-        if (!present) {
-            m_wm->schemesTracker()->clearColorSchemes();
+        const bool loaded = !reply.isError() && reply.value();
+
+        if (!m_windowColorSchemeProviderSynchronize) {
+            finishWindowColorSchemeProvider(loaded);
+            return;
         }
 
-        m_universalSettings->setColorsScriptIsPresent(present);
+        m_windowColorSchemeProviderSynchronize = false;
+        if (!loaded) {
+            loadWindowColorSchemeProvider();
+            return;
+        }
+
+        auto unloadMessage = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting"), QStringLiteral("org.kde.kwin.Scripting"), QStringLiteral("unloadScript"));
+        unloadMessage << QStringLiteral("lattewindowcolors");
+        auto *unloadWatcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(unloadMessage, 1000), this);
+        connect(unloadWatcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *unloadCall) {
+            unloadCall->deleteLater();
+            loadWindowColorSchemeProvider();
+        });
     });
+}
+
+void
+Corona::loadWindowColorSchemeProvider()
+{
+    if (m_inQuit) {
+        m_windowColorSchemeProviderCheckInFlight = false;
+        return;
+    }
+
+    m_wm->schemesTracker()->clearColorSchemes();
+    // Directory packages need separate KWin enablement. Loading the script file
+    // keeps provider startup and the full-window resynchronization with Latte.
+    const QString scriptPath = Layouts::Importer::standardPath(QString::fromLatin1(PluginId::kKWinLatteWindowColors) + QStringLiteral("/contents/code/main.js"));
+    if (scriptPath.isEmpty()) {
+        finishWindowColorSchemeProvider(false);
+        return;
+    }
+
+    auto loadMessage = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting"), QStringLiteral("org.kde.kwin.Scripting"), QStringLiteral("loadScript"));
+    loadMessage << scriptPath << QStringLiteral("lattewindowcolors");
+    auto *loadWatcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(loadMessage, 1000), this);
+    connect(loadWatcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *loadCall) {
+        loadCall->deleteLater();
+        const QDBusPendingReply<int> loadReply = *loadCall;
+        if (loadReply.isError()) {
+            finishWindowColorSchemeProvider(false);
+            return;
+        }
+
+        auto startMessage = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting"), QStringLiteral("org.kde.kwin.Scripting"), QStringLiteral("start"));
+        auto *startWatcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(startMessage, 1000), this);
+        connect(startWatcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *startCall) {
+            startCall->deleteLater();
+            const QDBusPendingReply<> startReply = *startCall;
+            if (startReply.isError()) {
+                finishWindowColorSchemeProvider(false);
+                return;
+            }
+
+            m_windowColorSchemeProviderCheckInFlight = false;
+            checkWindowColorSchemeProvider();
+        });
+    });
+}
+
+void
+Corona::finishWindowColorSchemeProvider(bool present)
+{
+    m_windowColorSchemeProviderCheckInFlight = false;
+    if (m_inQuit) {
+        return;
+    }
+
+    if (!present) {
+        m_wm->schemesTracker()->clearColorSchemes();
+    }
+
+    m_universalSettings->setColorsScriptIsPresent(present);
 }
 
 //! update badge for specific view item

@@ -265,8 +265,11 @@ private:
     QTimer m_viewsScreenSyncTimer;
     QTimer m_windowColorSchemeProviderTimer;
     bool m_windowColorSchemeProviderCheckInFlight{false};
+    bool m_windowColorSchemeProviderSynchronize{true};
 
     void checkWindowColorSchemeProvider();
+    void loadWindowColorSchemeProvider();
+    void finishWindowColorSchemeProvider(bool present);
 
     //! Cache for availableScreenRectWithCriteria to avoid recomputing
     //! expensive QRegion subtractions when inputs are unchanged.

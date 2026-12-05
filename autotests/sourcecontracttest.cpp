@@ -698,7 +698,10 @@ SourceContractTest::windowColorProviderUsesStableIdentityAndFallback()
     QVERIFY(coronaSource.contains(QStringLiteral("m_wm->schemesTracker()->setColorSchemeForWindow(update->windowId, update->scheme);")));
     QVERIFY(!coronaSource.contains(QStringLiteral("setColorSchemeForWindow(activeWid")));
     QVERIFY(coronaSource.contains(QStringLiteral("isScriptLoaded")));
+    QVERIFY(coronaSource.contains(QStringLiteral("loadScript")));
+    QVERIFY(coronaSource.contains(QStringLiteral("unloadProviderMessage")));
     QVERIFY(coronaSource.contains(QStringLiteral("lattewindowcolors")));
+    QVERIFY(coronaSource.contains(QStringLiteral("/contents/code/main.js")));
 
     QFile schemes(QStringLiteral(LATTE_SOURCE_DIR "/app/wm/tracker/schemes.cpp"));
     QVERIFY(schemes.open(QFile::ReadOnly));
@@ -711,7 +714,30 @@ SourceContractTest::windowColorProviderUsesStableIdentityAndFallback()
     QFile appearance(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/pages/AppearanceConfig.qml"));
     QVERIFY(appearance.open(QFile::ReadOnly));
     const QString appearanceSource = QString::fromUtf8(appearance.readAll());
-    QVERIFY(!appearanceSource.contains(QStringLiteral("text: i18n(\"From Window\")")));
+    QVERIFY(appearanceSource.contains(QStringLiteral("text: i18n(\"From Window\")")));
+    QVERIFY(appearanceSource.contains(QStringLiteral("name: i18n(\"Current Active Window\")")));
+    QVERIFY(appearanceSource.contains(QStringLiteral("name: i18n(\"Any Touching Window\")")));
+    QVERIFY(appearanceSource.contains(QStringLiteral("plasmoid.configuration.windowColors = currentIndex")));
+
+    QFile provider(QStringLiteral(LATTE_SOURCE_DIR "/app/kwin/lattewindowcolors/contents/code/main.js"));
+    QVERIFY(provider.open(QFile::ReadOnly));
+    const QString providerSource = QString::fromUtf8(provider.readAll());
+    QVERIFY(providerSource.contains(QStringLiteral("workspace.windowAdded.connect(track)")));
+    QVERIFY(providerSource.contains(QStringLiteral("workspace.windowRemoved.connect(forget)")));
+    QVERIFY(providerSource.contains(QStringLiteral("window.colorSchemeChanged.connect")));
+    QVERIFY(providerSource.contains(QStringLiteral("String(window.internalId)")));
+    QVERIFY(providerSource.contains(QStringLiteral("id + \"-kdeglobals\"")));
+    QVERIFY(!providerSource.contains(QStringLiteral("window.active")));
+
+    QFile colorizer(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/colorizer/Manager.qml"));
+    QVERIFY(colorizer.open(QFile::ReadOnly));
+    const QString colorizerSource = QString::fromUtf8(colorizer.readAll());
+    QVERIFY(colorizerSource.contains(QStringLiteral("root.windowColors === LatteContainment.types.TouchingWindowColors && latteView.windowsTracker.currentScreen.touchingWindowScheme")));
+    QVERIFY(!colorizerSource.contains(QStringLiteral("activeWindow scheme is used for convenience")));
+
+    QFile appCMake(QStringLiteral(LATTE_SOURCE_DIR "/app/CMakeLists.txt"));
+    QVERIFY(appCMake.open(QFile::ReadOnly));
+    QVERIFY(QString::fromUtf8(appCMake.readAll()).contains(QStringLiteral("install(DIRECTORY kwin/lattewindowcolors DESTINATION ${KDE_INSTALL_DATADIR}/kwin/scripts)")));
 }
 
 void

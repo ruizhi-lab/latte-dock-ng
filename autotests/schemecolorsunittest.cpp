@@ -157,6 +157,8 @@ SchemeColorsUnitTest::windowColorSchemePayloadKeepsWindowIdentityAndFullPath()
     QVERIFY(!parseWindowColorSchemeUpdate(QStringLiteral("{12345678-1234-1234-1234-123456789abc}extra-Breeze")));
     QVERIFY(!parseWindowColorSchemeUpdate(QStringLiteral("{00000000-0000-0000-0000-000000000000}-Breeze")));
     QVERIFY(!parseWindowColorSchemeUpdate(QStringLiteral("123-Breeze")));
+    const QString oversizedPayload = QString::fromLatin1(windowId) + QLatin1Char('-') + QString(4096, QLatin1Char('x'));
+    QVERIFY(!parseWindowColorSchemeUpdate(oversizedPayload));
 }
 
 void SchemeColorsUnitTest::schemeNameReadsConfigNameOrFallsBackToFileName()
