@@ -1,9 +1,10 @@
 # Latte Dock NG
 
 - **Git** — On `main`, commit and push each need explicit authorization.
+  A repository administrator may authorize a direct push to `main` without a PR.
   On other branches, requested implementations may be committed and pushed
   after verification. Preserve published history, announce branch switches,
-  and follow PR and check rules unless explicitly authorized to bypass them.
+  and follow applicable remote checks unless explicitly authorized to bypass them.
   Tags and other remote mutations require separate authorization. Retry
   GitHub network failures through `http://127.0.0.1:10808`.
 - **Scope and writing** — Reuse existing logic, trace consumers before removal,
