@@ -5,9 +5,14 @@
 
 #include <QCoreApplication>
 #include <QDBusConnection>
+#include <QDBusContext>
+#include <QDBusMessage>
 #include <QFile>
+#include <QTimer>
 
-class BorderlessPolicyReceiver : public QObject
+class BorderlessPolicyReceiver
+  : public QObject
+  , protected QDBusContext
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "org.kde.LatteDock")
@@ -15,7 +20,19 @@ class BorderlessPolicyReceiver : public QObject
 public Q_SLOTS:
     bool borderlessMaximizedEnabled()
     {
-        return QFile::exists(QCoreApplication::arguments().at(1));
+        const QString policy = QCoreApplication::arguments().at(1);
+        const bool enabled = QFile::exists(policy);
+        if (calledFromDBus() && QFile::exists(policy + QStringLiteral(".delay"))) {
+            setDelayedReply(true);
+            const auto reply = message().createReply(enabled);
+            const auto bus = connection();
+            QTimer::singleShot(2200, this, [bus, reply]() { bus.send(reply); });
+            QFile marker(policy + QStringLiteral(".pending"));
+            if (!marker.open(QIODevice::WriteOnly)) {
+                qFatal("Could not write delayed-reply marker");
+            }
+        }
+        return enabled;
     }
 };
 

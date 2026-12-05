@@ -574,6 +574,7 @@ Loader {
                     }
 
                     Pages.AppearanceConfig {
+                        universalSettings: dialog.universalSettings
                         dialog: hiddenPages.dialogReference
                         latteView: dialog.latteView
                         viewConfig: dialog.viewConfig

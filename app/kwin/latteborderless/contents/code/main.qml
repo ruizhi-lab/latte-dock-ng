@@ -73,6 +73,9 @@ Item {
         method: "borderlessMaximizedEnabled"
         onFinished: function(returnValue) {
             root.callPending = false;
+            if (root.missedCalls >= 3) {
+                return;
+            }
             root.missedCalls = 0;
             root.policyEnabled = returnValue[0];
             root.updateAll();
@@ -94,6 +97,7 @@ Item {
                 root.disableAndRestore();
             }
             if (!root.callPending) {
+                root.missedCalls = 0;
                 root.callPending = true;
                 policyCall.call();
             }

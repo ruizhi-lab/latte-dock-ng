@@ -1512,7 +1512,6 @@ Corona::checkWindowColorSchemeProvider()
             return;
         }
 
-        m_windowColorSchemeProviderSynchronize = false;
         if (!loaded) {
             loadWindowColorSchemeProvider();
             return;
@@ -1551,7 +1550,7 @@ Corona::loadWindowColorSchemeProvider()
     connect(loadWatcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *loadCall) {
         loadCall->deleteLater();
         const QDBusPendingReply<int> loadReply = *loadCall;
-        if (loadReply.isError()) {
+        if (m_inQuit || loadReply.isError() || loadReply.value() < 0) {
             finishWindowColorSchemeProvider(false);
             return;
         }
@@ -1566,6 +1565,7 @@ Corona::loadWindowColorSchemeProvider()
                 return;
             }
 
+            m_windowColorSchemeProviderSynchronize = false;
             m_windowColorSchemeProviderCheckInFlight = false;
             checkWindowColorSchemeProvider();
         });

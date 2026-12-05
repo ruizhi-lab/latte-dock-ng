@@ -23,6 +23,7 @@ PlasmaComponents.Page {
     required property var dialog
     required property var latteView
     required property var viewConfig
+    required property var universalSettings
     required property var themeExtended
     readonly property var units: page.dialog.units
     width: content.width + content.Layout.leftMargin * 2
@@ -925,7 +926,7 @@ PlasmaComponents.Page {
                 rowSpacing: units.smallSpacing
                 columns: 2
 
-                readonly property bool colorsScriptIsPresent: universalSettings.colorsScriptIsPresent
+                readonly property bool colorsScriptIsPresent: !!page.universalSettings && page.universalSettings.colorsScriptIsPresent
 
                 PlasmaComponents.Label {
                     text: i18n("Palette")

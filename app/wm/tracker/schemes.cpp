@@ -128,10 +128,11 @@ SchemeColors *Schemes::schemeForFile(const QString &scheme)
     return m_schemes.contains(schemeFile) ? m_schemes[schemeFile] : nullptr;
 }
 
-SchemeColors *Schemes::schemeForWindow(WindowId wid)
+SchemeColors *
+Schemes::schemeForWindow(WindowId wid, bool fallbackToDefault)
 {
     if (!m_windowScheme.contains(wid)) {
-        return m_schemes[QStringLiteral("kdeglobals")];
+        return fallbackToDefault ? m_schemes.value(QStringLiteral("kdeglobals")) : nullptr;
     } else {
         return m_schemes[m_windowScheme[wid]];
     }

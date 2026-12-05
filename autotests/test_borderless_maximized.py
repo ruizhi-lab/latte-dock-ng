@@ -207,6 +207,18 @@ for (var index = 0; index < windows.length; ++index) {
         expect("Second", False, 1)
         window_operation("Second", "windows[index].setMaximize(true, true);")
         expect("Second", True, 3)
+        delay = policy_file.with_suffix(".delay")
+        pending = policy_file.with_suffix(".pending")
+        delay.touch()
+        deadline = time.monotonic() + 3
+        while not pending.exists():
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Policy receiver did not delay its reply")
+            time.sleep(0.02)
+        policy_file.unlink()
+        time.sleep(2.4)
+        expect("Second", False, 3)
+        delay.unlink()
         print("borderlessmaximizedtest: OK")
     except Exception:
         print(kwin_log_path.read_text())
