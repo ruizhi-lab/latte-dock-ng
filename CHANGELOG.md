@@ -1,3 +1,27 @@
+## [v1.5.0]
+
+### Added
+
+- Restore the blueprint editor for docks and panels, with a pencil mode for
+  reordering widgets and a ruler for adjusting length. Add Latte Spacer with
+  fixed, percentage, expanding, and icon-size modes.
+- Restore Plasma, Unity, and Extended layout templates, along with On Demand
+  Sidebar and Auto Hide Sidebar visibility modes.
+- Filter tasks by the current Activity and optionally assign a global shortcut
+  to open the Latte application launcher.
+- Color docks and panels from the active or touching window and optionally
+  hide borders on fully maximized windows per layout.
+
+### Fixed
+
+- Keep Wayland docks aligned with the screen edge when output geometry
+  changes without resizing the dock (#68).
+- Preserve launcher shortcut and badge state and give clearer feedback when
+  importing layouts.
+- Restore default panel colors when a window color scheme is unavailable and
+  keep border handling tied to the active layout.
+- Keep task and audio indicators compatible with newer Plasma and KConfig.
+
 ## [v1.4.0] - 2026-12-04
 
 ### Added
