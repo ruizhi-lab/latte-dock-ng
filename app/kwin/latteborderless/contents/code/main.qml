@@ -52,7 +52,7 @@ Item {
 
     function updateAll() {
         var windows = Workspace.stackingOrder;
-        for (var index = 0; index < windows.length; ++index) {
+        for (let index = 0; index < windows.length; ++index) {
             update(windows[index]);
         }
     }
@@ -172,7 +172,7 @@ Item {
 
     Component.onCompleted: {
         var windows = Workspace.stackingOrder;
-        for (var index = 0; index < windows.length; ++index) {
+        for (let index = 0; index < windows.length; ++index) {
             track(windows[index]);
         }
         root.requestPolicy();

@@ -26,10 +26,16 @@ with tempfile.TemporaryDirectory(prefix="latte-script-test-") as temporary_direc
         "lib64/plugins/plasma/containmentactions/org.kde.latte.contextmenu.so",
         "share/icons/hicolor/16x16/apps/latte-dock-ng.svg",
         "share/locale/zh_CN/LC_MESSAGES/latte-dock.mo",
+        "share/locale/zh_CN/LC_MESSAGES/plasma_applet_org.kde.latte.separator.mo",
+        "share/locale/zh_CN/LC_MESSAGES/plasma_applet_org.kde.latte.spacer.mo",
         "share/icons/hicolor/16x16/apps/unrelated.svg",
         "lib64/qt6/qml/org/kde/plasma/private/taskmanager/qmldir",
     ]
-    for relative_path in files:
+    packages = [
+        "share/plasma/plasmoids/org.kde.latte.separator",
+        "share/plasma/plasmoids/org.kde.latte.spacer",
+    ]
+    for relative_path in files + [f"{package}/metadata.desktop" for package in packages]:
         path = prefix / relative_path
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("fixture")
@@ -63,10 +69,12 @@ with tempfile.TemporaryDirectory(prefix="latte-script-test-") as temporary_direc
         check=True,
         stdout=subprocess.DEVNULL,
     )
-    for relative_path in files[:4]:
+    for relative_path in files[:6]:
         assert not (prefix / relative_path).exists(), relative_path
-    for relative_path in files[4:]:
+    for relative_path in files[6:]:
         assert (prefix / relative_path).exists(), relative_path
+    for package in packages:
+        assert not (prefix / package).exists(), package
     assert config.exists()
     assert not guide.exists()
     assert all(not cache_file.parent.exists() for cache_file in cache_files)

@@ -318,7 +318,8 @@ Plasma::Applet *ContextMenuLayerQuickItem::editedWidget(int appletId) const
     if (appletId < 0 || !m_latteView || !m_latteView->blueprintEditing() || !m_latteView->containment()) {
         return nullptr;
     }
-    for (auto *applet : m_latteView->containment()->applets()) {
+    const auto applets = m_latteView->containment()->applets();
+    for (auto *applet : applets) {
         if (applet->id() == static_cast<uint>(appletId) && !applet->destroyed()) {
             return applet;
         }
