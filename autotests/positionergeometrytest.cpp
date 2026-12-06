@@ -140,9 +140,11 @@ void PositionerGeometryTest::overlappingPanelsUseMostRestrictiveBoundary()
 
 void PositionerGeometryTest::nonIntersectingPanelLeavesGeometryUnchanged()
 {
-    const QRect screen(0, 0, 1920, 1080);
-    const QList<QRect> panels{QRect(2000, 0, 500, 40)};
-    QCOMPARE(verticalDockExternalPanelGeometry(screen, panels), screen);
+    const QRect primaryScreen(1920, 0, 2560, 1440);
+    const QRect secondaryScreen(0, 0, 1920, 1080);
+    const QList<QRect> panels{ screenEdgePanelGeometry(primaryScreen, Plasma::Types::TopEdge, 40) };
+    QCOMPARE(verticalDockExternalPanelGeometry(primaryScreen, panels), QRect(1920, 40, 2560, 1400));
+    QCOMPARE(verticalDockExternalPanelGeometry(secondaryScreen, panels), secondaryScreen);
 }
 
 void PositionerGeometryTest::invalidScreenGeometryReturnsItUnchanged()

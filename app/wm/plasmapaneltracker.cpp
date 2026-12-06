@@ -144,8 +144,8 @@ PlasmaPanelTracker::start()
 }
 
 QList<QRect>
-PlasmaPanelTracker::geometries() const
-{ return m_geometries; }
+PlasmaPanelTracker::geometries(const QString &output) const
+{ return m_geometries.value(output); }
 
 void
 PlasmaPanelTracker::updatePanels(const QString &payload)
@@ -166,16 +166,17 @@ PlasmaPanelTracker::updatePanels(const QString &payload)
 void
 PlasmaPanelTracker::refreshGeometries()
 {
-    QList<QRect> next;
+    QHash<QString, QList<QRect>> next;
     for (const auto value : std::as_const(m_panels)) {
         const auto panel = value.toObject();
+        const QString output = panel.value(QStringLiteral("output")).toString();
         const QRect rect(
           panel.value(QStringLiteral("x")).toInt(), panel.value(QStringLiteral("y")).toInt(), panel.value(QStringLiteral("width")).toInt(), panel.value(QStringLiteral("height")).toInt());
         for (const auto screens = qGuiApp->screens(); const QScreen *screen : screens) {
             // Output names, not Qt screen order or the desktop's lastScreen id,
             // identify the owner on staggered/negative-coordinate multi-monitor setups.
-            if (screen->name() == panel.value(QStringLiteral("output")).toString() && rect.isValid() && screen->geometry().contains(rect.center())) {
-                next.append(rect.intersected(screen->geometry()));
+            if (screen->name() == output && rect.isValid() && screen->geometry().contains(rect.center())) {
+                next[output].append(rect.intersected(screen->geometry()));
                 break;
             }
         }

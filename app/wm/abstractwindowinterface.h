@@ -108,8 +108,7 @@ public:
     bool isShowingDesktop() const;
 
     bool hasBlockedTracking(const WindowId &wid) const;
-    virtual QList<QRect> plasmaPanelGeometries();
-    virtual QList<QRect> livePlasmaPanelGeometries() { return {}; }
+    virtual QList<QRect> livePlasmaPanelGeometries(const QScreen &) { return {}; }
 
     QString currentDesktop();
     QString currentActivity();

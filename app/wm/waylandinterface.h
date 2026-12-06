@@ -62,8 +62,7 @@ public:
     WindowId activeWindow() override;
     WindowInfoWrap requestInfo(WindowId wid) override;
     WindowInfoWrap requestInfoActive() override;
-    QList<QRect> plasmaPanelGeometries() override;
-    QList<QRect> livePlasmaPanelGeometries() override;
+    QList<QRect> livePlasmaPanelGeometries(const QScreen &screen) override;
 
     void skipTaskBar(const QDialog &dialog) override;
     void slideWindow(QWindow &view, Slide location) override;

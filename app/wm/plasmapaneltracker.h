@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QDBusContext>
+#include <QHash>
 #include <QList>
 #include <QJsonArray>
 #include <QObject>
@@ -22,7 +23,7 @@ class PlasmaPanelTracker
   public:
     explicit PlasmaPanelTracker(QObject *parent = nullptr);
     ~PlasmaPanelTracker() override;
-    QList<QRect> geometries() const;
+    QList<QRect> geometries(const QString &output) const;
 
   public Q_SLOTS:
     void updatePanels(const QString &payload);
@@ -37,7 +38,7 @@ class PlasmaPanelTracker
     QJsonArray m_panels;
     QTemporaryFile m_script;
     QTimer m_timeout;
-    QList<QRect> m_geometries;
+    QHash<QString, QList<QRect>> m_geometries;
     QString m_owner;
     QString m_pluginName;
     int m_generation{ 0 };

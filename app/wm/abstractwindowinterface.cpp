@@ -218,11 +218,6 @@ bool AbstractWindowInterface::isSidepanel(const QRect &wGeometry) const
 bool AbstractWindowInterface::hasBlockedTracking(const WindowId &wid) const
 { return !isWhitelistedWindow(wid) && isIgnored(wid); }
 
-QList<QRect> AbstractWindowInterface::plasmaPanelGeometries()
-{
-    return {};
-}
-
 bool AbstractWindowInterface::isWhitelistedWindow(const WindowId &wid) const
 {
     return m_whitelistedWindows.contains(wid);

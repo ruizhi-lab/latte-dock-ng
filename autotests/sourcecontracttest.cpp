@@ -325,7 +325,7 @@ private Q_SLOTS:
     void positionerStartupPaintOffScreenAtNegative9999();
     void positionerSyncGeometrySuppressedDuringSlideAnimation();
     void positionerResizeWindowEnforcesWaylandMinimumSize();
-    void positionerPlasmaPanelGeometryIntersectionGuardsEmptyList();
+    void positionerUsesLivePlasmaPanelsOnItsOwnScreen();
     // Storage boundary constants
     void storageAvailableIdUpperBoundExcludesId32000();
     void storageNewUniqueIdsFileCircularAssignmentDetection();
@@ -4097,15 +4097,13 @@ void SourceContractTest::positionerResizeWindowEnforcesWaylandMinimumSize()
     QVERIFY(src.contains(QStringLiteral("qMax(1, size.height())")));
 }
 
-void SourceContractTest::positionerPlasmaPanelGeometryIntersectionGuardsEmptyList()
+void SourceContractTest::positionerUsesLivePlasmaPanelsOnItsOwnScreen()
 {
     QFile f(QStringLiteral(LATTE_SOURCE_DIR "/app/view/positioner.cpp"));
     QVERIFY(f.open(QFile::ReadOnly));
     const QString src = QString::fromUtf8(f.readAll());
 
-    // When plasma panel geometries are empty, the intersection step is skipped.
-    QVERIFY(src.contains(QStringLiteral("panelGeometries.isEmpty()")));
-    QVERIFY(src.contains(QStringLiteral("plasmaPanelGeometries")));
+    QVERIFY(src.contains(QStringLiteral("livePlasmaPanelGeometries(*m_view->screen())")));
 }
 
 // ------------------------------------------------------------------------

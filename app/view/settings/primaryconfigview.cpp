@@ -378,7 +378,7 @@ void PrimaryConfigView::initParentView(Latte::View *view)
 
 void PrimaryConfigView::instantUpdateAvailableScreenGeometry()
 {
-    if (!m_latteView || !m_latteView->positioner() || !m_latteView->layout() || !m_latteView->containment()) {
+    if (!m_latteView || !m_latteView->screen() || !m_latteView->positioner() || !m_latteView->layout() || !m_latteView->containment()) {
         return;
     }
 
@@ -395,7 +395,7 @@ void PrimaryConfigView::instantUpdateAvailableScreenGeometry()
 
     const QRect available = m_corona->availableScreenRectWithCriteria(currentScrId, activityid, ignoreModes, {}, false, true);
     const QRect geometry = configViewAvailableGeometry(m_latteView->screenGeometry(), available,
-                           m_corona->wm()->livePlasmaPanelGeometries(), m_latteView->positioner()->canvasGeometry(), m_latteView->location());
+                           m_corona->wm()->livePlasmaPanelGeometries(*m_latteView->screen()), m_latteView->positioner()->canvasGeometry(), m_latteView->location());
     if (m_availableScreenGeometry != geometry) {
         m_availableScreenGeometry = geometry;
         Q_EMIT availableScreenGeometryChanged();

@@ -571,26 +571,22 @@ void Positioner::immediateSyncGeometry()
             }
 
             QString activityid = m_view->layout() ? m_view->layout()->lastUsedActivity() : QString();
-            QList<QRect> panelGeometries;
 
             if (m_inStartup) {
                 //! paint out-of-screen
                 freeRegion = availableScreenRect;
             } else {
-                panelGeometries = m_corona->wm()->plasmaPanelGeometries();
-                // External struts must not shorten the full-length background.
-                // Keep Latte neighbours in this region; only item content uses
-                // KWin's live Plasma panel geometry below.
+                // Use the output's full geometry and reserve native panels
+                // from KWin's live rectangles on that output.
                 freeRegion = latteCorona->availableScreenRegionWithCriteria(fixedScreen,
                                                                             activityid,
                                                                             ignoreModes,
                                                                             ignoreEdges,
-                                                                            fullLengthJustify);
+                                                                            true);
 
-                // Keep legacy window avoidance for non-full-length modes.
-                if (!fullLengthJustify && !panelGeometries.isEmpty()) {
-                    freeRegion = freeRegion.intersected(
-                                     verticalDockExternalPanelGeometry(m_view->screen()->geometry(), panelGeometries));
+                if (!fullLengthJustify) {
+                    const QRect panelSafeGeometry = verticalDockExternalPanelGeometry(m_view->screen()->geometry(), m_corona->wm()->livePlasmaPanelGeometries(*m_view->screen()));
+                    freeRegion = freeRegion.intersected(panelSafeGeometry);
                 }
             }
 
@@ -627,7 +623,7 @@ void Positioner::immediateSyncGeometry()
                 // KWin stacks the native panel strut and Latte's exclusive
                 // zone. Align the visible Panel with that stack on its edge,
                 // or an overlapping native panel leaves empty reserved space.
-                const QRect available = verticalDockExternalPanelGeometry(availableScreenRect, m_corona->wm()->livePlasmaPanelGeometries());
+                const QRect available = verticalDockExternalPanelGeometry(availableScreenRect, m_corona->wm()->livePlasmaPanelGeometries(*m_view->screen()));
                 const auto edge = effectiveLocationForView(m_view);
                 if (available.isValid() && edge == Plasma::Types::TopEdge) {
                     availableScreenRect.setTop(available.top());
@@ -650,7 +646,7 @@ void Positioner::immediateSyncGeometry()
                                                     effectiveLocationForView(m_view), m_view->normalThickness());
         setExternalPanelMargins(fullLengthJustify && !m_inStartup
                                 ? externalPanelContentMargins(m_view->screen()->geometry(), strip,
-                                                              m_corona->wm()->livePlasmaPanelGeometries(), vertical)
+                                                              m_corona->wm()->livePlasmaPanelGeometries(*m_view->screen()), vertical)
                                 : QMargins());
 
         qCDebug(latteView) << "syncGeometry() calculations for screen: " << m_view->screen()->name() << " _ " << m_view->screen()->geometry();

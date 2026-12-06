@@ -14,7 +14,6 @@
 #include <coretypes.h>
 #include "../view/positioner.h"
 #include "../view/view.h"
-#include "../view/viewgeometryhelpers.h"
 #include "../view/settings/subconfigview.h"
 #include "../view/helpers/screenedgeghostwindow.h"
 #include "../lattecorona.h"
@@ -26,7 +25,6 @@
 #include <QApplication>
 #include <QQuickView>
 // KDE
-#include <KConfigGroup>
 #include <KWindowSystem>
 #include <KWayland/Client/plasmawindowmanagement.h>
 #include <KWayland/Client/plasmashell.h>
@@ -48,102 +46,6 @@ inline bool appIdMatches(const QString &windowAppId, const QString &requestedApp
     }
 
     return windowAppId == requestedAppId;
-}
-
-QList<QRect> plasmaPanelGeometriesFromConfig()
-{
-    QList<QRect> geometries;
-
-    const KSharedConfig::Ptr desktopConfig = KSharedConfig::openConfig(QStringLiteral("plasma-org.kde.plasma.desktop-appletsrc"));
-    const KSharedConfig::Ptr shellConfig = KSharedConfig::openConfig(QStringLiteral("plasmashellrc"));
-
-    const KConfigGroup containmentsGroup(desktopConfig, QStringLiteral("Containments"));
-    const KConfigGroup plasmaViewsGroup(shellConfig, QStringLiteral("PlasmaViews"));
-    const QList<QScreen *> screens = qGuiApp->screens();
-
-    struct PanelInfo
-    {
-        int lastScreen;
-        Plasma::Types::Location location;
-        int thickness;
-    };
-
-    QList<PanelInfo> panels;
-
-    for (const auto containmentIds = containmentsGroup.groupList(); const QString &containmentId : containmentIds) {
-        const KConfigGroup containment = containmentsGroup.group(containmentId);
-
-        if (containment.readEntry(QStringLiteral("plugin")) != QLatin1String("org.kde.panel")) continue;
-
-        const int screenIndex = containment.readEntry(QStringLiteral("lastScreen"), -1);
-
-        if (screenIndex < 0 || screenIndex >= screens.count()) continue;
-
-        const KConfigGroup panelGroup = plasmaViewsGroup.group(QStringLiteral("Panel %1").arg(containmentId));
-
-        if (!panelGroup.exists() || !panelGroup.hasGroup(QStringLiteral("Defaults"))) continue;
-
-        if (!containment.hasGroup(QStringLiteral("Applets"))) continue;
-
-        const KConfigGroup defaultsGroup = panelGroup.group(QStringLiteral("Defaults"));
-        const int thickness = defaultsGroup.readEntry(QStringLiteral("thickness"), 0);
-
-        if (thickness <= 0) continue;
-
-        const auto location = static_cast<Plasma::Types::Location>(
-                                  containment.readEntry(QStringLiteral("location"), int(Plasma::Types::Floating)));
-
-        panels.append({screenIndex, location, thickness});
-    }
-
-    if (panels.isEmpty()) return geometries;
-
-    // With a single panel, use the location heuristic (TopEdge→topmost
-    // screen etc.) because lastScreen is unreliable on multi-screen
-    // Wayland where Qt's screen ordering may not match reality.
-    // With multiple panels, lastScreen correctly distributes them
-    // across different screens.
-    const bool useLastScreen = (panels.size() > 1);
-
-    for (const auto &p : panels) {
-        const QScreen *scr = nullptr;
-
-        if (useLastScreen) {
-            scr = screens.at(p.lastScreen);
-        } else {
-            switch (p.location) {
-                case Plasma::Types::TopEdge:
-                    scr = *std::min_element(screens.constBegin(), screens.constEnd(),
-                    [](const QScreen * a, const QScreen * b) { return a->geometry().top() < b->geometry().top(); });
-                    break;
-
-                case Plasma::Types::BottomEdge:
-                    scr = *std::max_element(screens.constBegin(), screens.constEnd(),
-                    [](auto * a, auto * b) { return a->geometry().bottom() < b->geometry().bottom(); });
-                    break;
-
-                case Plasma::Types::LeftEdge:
-                    scr = *std::min_element(screens.constBegin(), screens.constEnd(),
-                    [](auto * a, auto * b) { return a->geometry().left() < b->geometry().left(); });
-                    break;
-
-                case Plasma::Types::RightEdge:
-                    scr = *std::max_element(screens.constBegin(), screens.constEnd(),
-                    [](auto * a, auto * b) { return a->geometry().right() < b->geometry().right(); });
-                    break;
-
-                default: break;
-            }
-        }
-
-        if (scr) {
-            const QRect g = Latte::ViewPart::screenEdgePanelGeometry(scr->geometry(), p.location, p.thickness);
-
-            if (g.isValid()) geometries << g;
-        }
-    }
-
-    return geometries;
 }
 
 }
@@ -884,14 +786,9 @@ QList<KWayland::Client::PlasmaWindow *> WaylandInterface::managedWindows() const
     return m_windowManagement->windows();
 }
 
-QList<QRect> WaylandInterface::plasmaPanelGeometries()
+QList<QRect> WaylandInterface::livePlasmaPanelGeometries(const QScreen &screen)
 {
-    return plasmaPanelGeometriesFromConfig();
-}
-
-QList<QRect> WaylandInterface::livePlasmaPanelGeometries()
-{
-    return m_panelTracker->geometries();
+    return m_panelTracker->geometries(screen.name());
 }
 
 QIcon WaylandInterface::iconFor(WindowId wid)
