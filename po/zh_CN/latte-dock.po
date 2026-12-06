@@ -3966,3 +3966,15 @@ msgstr "无法恢复 Dock 预设，请查看调试日志了解详情。"
 #, kde-format
 msgid "Restore all Dock options to the current Classic or Modern preset. Keep the screen, edge, launchers and widgets"
 msgstr "按照当前经典或现代样式恢复 Dock 的所有选项，保留屏幕、停靠边缘、启动器和小部件"
+
+msgctxt "view template name"
+msgid "Extended Panel"
+msgstr "扩展面板"
+
+msgctxt "view template name"
+msgid "Plasma Panel"
+msgstr "Plasma 面板"
+
+msgctxt "view template name"
+msgid "Unity Panel"
+msgstr "Unity 面板"

@@ -391,6 +391,9 @@ void Manager::exposeTranslatedTemplateNames()
     i18nc("view template name", "Default Dock");
     i18nc("view template name", "Default Panel");
     i18nc("view template name", "Empty Panel");
+    i18nc("view template name", "Extended Panel");
+    i18nc("view template name", "Plasma Panel");
+    i18nc("view template name", "Unity Panel");
 }
 
 }
