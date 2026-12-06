@@ -216,18 +216,11 @@ bool AbstractWindowInterface::isSidepanel(const QRect &wGeometry) const
 }
 
 bool AbstractWindowInterface::hasBlockedTracking(const WindowId &wid) const
-{
-    return (!isWhitelistedWindow(wid) && (isRegisteredPlasmaIgnoredWindow(wid) || isIgnored(wid)));
-}
+{ return !isWhitelistedWindow(wid) && isIgnored(wid); }
 
 QList<QRect> AbstractWindowInterface::plasmaPanelGeometries()
 {
     return {};
-}
-
-bool AbstractWindowInterface::isRegisteredPlasmaIgnoredWindow(const WindowId &wid) const
-{
-    return m_plasmaIgnoredWindows.contains(wid);
 }
 
 bool AbstractWindowInterface::isWhitelistedWindow(const WindowId &wid) const
@@ -327,21 +320,6 @@ void AbstractWindowInterface::unregisterIgnoredWindow(WindowId wid)
     }
 }
 
-void AbstractWindowInterface::registerPlasmaIgnoredWindow(WindowId wid)
-{
-    if (!wid.isNull() && !m_plasmaIgnoredWindows.contains(wid)) {
-        m_plasmaIgnoredWindows.append(wid);
-        Q_EMIT windowChanged(wid);
-    }
-}
-
-void AbstractWindowInterface::unregisterPlasmaIgnoredWindow(WindowId wid)
-{
-    if (m_plasmaIgnoredWindows.contains(wid)) {
-        m_plasmaIgnoredWindows.removeAll(wid);
-    }
-}
-
 void AbstractWindowInterface::registerWhitelistedWindow(WindowId wid)
 {
     if (!wid.isNull() && !m_whitelistedWindows.contains(wid)) {
@@ -359,10 +337,6 @@ void AbstractWindowInterface::unregisterWhitelistedWindow(WindowId wid)
 
 void AbstractWindowInterface::windowRemovedSlot(WindowId wid)
 {
-    if (m_plasmaIgnoredWindows.contains(wid)) {
-        unregisterPlasmaIgnoredWindow(wid);
-    }
-
     if (m_ignoredWindows.contains(wid)) {
         unregisterIgnoredWindow(wid);
     }

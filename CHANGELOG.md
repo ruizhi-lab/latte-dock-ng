@@ -1,3 +1,21 @@
+## [v1.5.1]
+
+### Fixed
+
+- Prevent a Wayland crash when a Plasma window becomes ineligible for dock
+  tracking. Resume tracking when it becomes eligible again, and restore
+  Dodge Active docks when the adjoining Activities sidebar closes.
+- Keep the borderless maximization integration test active on systems with the
+  Latte KWin script already installed.
+
+### Verification
+
+- On Debian 13 with Qt 6.8.2, the settings accessibility test could not
+  activate the offscreen accessibility backend. The borderless maximization
+  test and both Wayland window tracking scenarios passed.
+- Local deep QML lint could not compare diagnostics with the reviewed
+  baseline because the Qt tool versions differed.
+
 ## [v1.5.0]
 
 ### Added

@@ -117,9 +117,6 @@ public:
     virtual void registerIgnoredWindow(WindowId wid);
     virtual void unregisterIgnoredWindow(WindowId wid);
 
-    void registerPlasmaIgnoredWindow(WindowId wid);
-    void unregisterPlasmaIgnoredWindow(WindowId wid);
-
     void registerWhitelistedWindow(WindowId wid);
     void unregisterWhitelistedWindow(WindowId wid);
 
@@ -160,10 +157,8 @@ protected:
     //! windows that must be ignored from tracking, a good example are Latte::Views and
     //! their Configuration windows
     QList<WindowId> m_ignoredWindows;
-    //! identified plasma panels
-    QList<WindowId> m_plasmaIgnoredWindows;
 
-    //! identified whitelisted windows that can be tracked e.g. plasma widgets explorer and activities
+    //! Windows allowed to be tracked despite their skip flags.
     QList<WindowId> m_whitelistedWindows;
 
     QPointer<KActivities::Consumer> m_activities;
@@ -180,7 +175,6 @@ protected:
     void considerWindowChanged(WindowId wid);
 
     bool isIgnored(const WindowId &wid) const;
-    bool isRegisteredPlasmaIgnoredWindow(const WindowId &wid) const;
     bool isWhitelistedWindow(const WindowId &wid) const;
 
     bool isFullScreenWindow(const QRect &wGeometry) const;

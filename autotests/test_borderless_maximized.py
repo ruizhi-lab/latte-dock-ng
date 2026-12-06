@@ -19,6 +19,7 @@ run_started = datetime.now().isoformat()
 
 processes = []
 script_counter = 0
+provider_name = "latte-borderless-autotest-provider"
 
 
 def start_process(command, env, stdout=subprocess.DEVNULL):
@@ -98,8 +99,9 @@ with tempfile.TemporaryDirectory(prefix="latte-borderless-autotest-") as tempora
             return nonlocal_receiver
 
         def load_provider():
-            qdbus("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting.unloadScript", "latteborderless")
-            qdbus("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting.loadDeclarativeScript", args.provider, "latteborderless")
+            # KWin reconciles installed script IDs against its config on start().
+            qdbus("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting.unloadScript", provider_name)
+            qdbus("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting.loadDeclarativeScript", args.provider, provider_name)
             qdbus("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting.start")
             time.sleep(0.8)
 
@@ -174,7 +176,7 @@ for (var index = 0; index < windows.length; ++index) {
         window_operation("Third", "windows[index].setMaximize(false, false);")
         window_operation("Second", "windows[index].setMaximize(true, true);")
         expect("Second", True, 3)
-        qdbus("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting.unloadScript", "latteborderless")
+        qdbus("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting.unloadScript", provider_name)
         expect("First", False, 3)
         expect("Second", False, 3)
         expect("Third", True, 0)

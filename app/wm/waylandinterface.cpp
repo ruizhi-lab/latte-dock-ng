@@ -795,11 +795,10 @@ WindowInfoWrap WaylandInterface::requestInfo(WindowId wid)
 
     auto w = windowFor(wid);
 
-    //!used to track Plasma DesktopView windows because during startup can not be identified properly
-    bool plasmaBlockedWindow = w && (w->appId() == QLatin1String("org.kde.plasmashell")) && !isAcceptableWindow(w);
+    const bool plasmaWindow = w && w->appId() == QLatin1String("org.kde.plasmashell");
 
     if (w) {
-        winfoWrap.setIsValid(isValidWindow(w) && !plasmaBlockedWindow);
+        winfoWrap.setIsValid(isValidWindow(w));
         winfoWrap.setWid(wid);
         winfoWrap.setParentId(w->parentWindow() ? w->parentWindow()->uuid() : QByteArray());
         winfoWrap.setIsActive(w->isActive());
@@ -835,18 +834,10 @@ WindowInfoWrap WaylandInterface::requestInfo(WindowId wid)
         winfoWrap.setIsValid(false);
     }
 
-    if (plasmaBlockedWindow) {
-        Q_EMIT windowRemoved(w->uuid());
-    }
-
-    //! The tracker stores every window it requests info for, but
-    //! windowCreatedProxy() only tracks windows that are acceptable when they
-    //! are created. Plasma side panels such as the Activities sidebar are
-    //! created with an empty geometry, fail isSidepanel() and become acceptable
-    //! only once mapped. Track every valid window here so that its unmapped
-    //! signal is observed; otherwise the tracker keeps the closed panel as the
-    //! active window forever and a Dodge Active dock beside it stays hidden.
-    if (w && winfoWrap.isValid() && isAcceptableWindow(w)) {
+    //! Observe unmap even for windows first accepted after creation. Plasma
+    //! windows also need state and geometry updates while ineligible, since
+    //! panels such as the Activities sidebar can become eligible once mapped.
+    if (plasmaWindow || (w && winfoWrap.isValid() && isAcceptableWindow(w))) {
         trackWindow(w);
     }
 
@@ -1130,7 +1121,7 @@ bool WaylandInterface::isValidWindow(const KWayland::Client::PlasmaWindow *w)
         return false;
     }
 
-    if (windowsTracker()->isValidFor(w->uuid())) {
+    if (w->appId() != QLatin1String("org.kde.plasmashell") && windowsTracker()->isValidFor(w->uuid())) {
         return true;
     }
 
@@ -1154,10 +1145,7 @@ bool WaylandInterface::isAcceptableWindow(const KWayland::Client::PlasmaWindow *
     }
 
     //! Window Checks
-    bool hasSkipTaskbar = w->skipTaskbar();
-    bool isSkipped = hasSkipTaskbar;
-    bool hasSkipSwitcher = w->skipSwitcher();
-    isSkipped = hasSkipTaskbar && hasSkipSwitcher;
+    const bool isSkipped = w->skipTaskbar() && w->skipSwitcher();
 
     if (isSkipped
         && ((w->appId() == QLatin1String("yakuake")
@@ -1165,10 +1153,8 @@ bool WaylandInterface::isAcceptableWindow(const KWayland::Client::PlasmaWindow *
         registerWhitelistedWindow(w->uuid());
     } else if (w->appId() == QLatin1String("org.kde.plasmashell")) {
         if (isSkipped && isSidepanel(w)) {
-            registerWhitelistedWindow(w->uuid());
             return true;
         } else if (isPlasmaPanel(w) || isFullScreenWindow(w)) {
-            registerPlasmaIgnoredWindow(w->uuid());
             return false;
         }
     } else if ((App::matchesSelfAppId(w->appId()))
@@ -1186,7 +1172,7 @@ void WaylandInterface::updateWindow()
 {
     PlasmaWindow *pW = qobject_cast<PlasmaWindow *>(QObject::sender());
 
-    if (isValidWindow(pW)) {
+    if (pW && (pW->appId() == QLatin1String("org.kde.plasmashell") || isValidWindow(pW))) {
         considerWindowChanged(pW->uuid());
     }
 }
@@ -1217,7 +1203,7 @@ void WaylandInterface::updateWindowCache()
     //! path; unlike title-only changes, they can alter task and view membership.
     PlasmaWindow *pW = qobject_cast<PlasmaWindow *>(QObject::sender());
 
-    if (pW && isValidWindow(pW)) {
+    if (pW && (pW->appId() == QLatin1String("org.kde.plasmashell") || isValidWindow(pW))) {
         //! Only update internal cached info — no need to trigger updateAllHints
         Q_EMIT windowChanged(pW->uuid());
     }
@@ -1259,6 +1245,7 @@ void WaylandInterface::trackWindow(KWayland::Client::PlasmaWindow *w)
     //! tracker notification because they can alter task and view membership.
     connect(w, &PlasmaWindow::titleChanged, this, &WaylandInterface::updateWindowTitle);
     connect(w, &PlasmaWindow::skipTaskbarChanged, this, &WaylandInterface::updateWindowCache);
+    connect(w, &PlasmaWindow::skipSwitcherChanged, this, &WaylandInterface::updateWindowCache);
     connect(w, &PlasmaWindow::onAllDesktopsChanged, this, &WaylandInterface::updateWindowCache);
     connect(w, &PlasmaWindow::parentWindowChanged, this, &WaylandInterface::updateWindowCache);
 
@@ -1286,6 +1273,7 @@ void WaylandInterface::untrackWindow(KWayland::Client::PlasmaWindow *w)
 
     disconnect(w, &PlasmaWindow::titleChanged, this, &WaylandInterface::updateWindowTitle);
     disconnect(w, &PlasmaWindow::skipTaskbarChanged, this, &WaylandInterface::updateWindowCache);
+    disconnect(w, &PlasmaWindow::skipSwitcherChanged, this, &WaylandInterface::updateWindowCache);
     disconnect(w, &PlasmaWindow::onAllDesktopsChanged, this, &WaylandInterface::updateWindowCache);
     disconnect(w, &PlasmaWindow::parentWindowChanged, this, &WaylandInterface::updateWindowCache);
 
@@ -1295,7 +1283,10 @@ void WaylandInterface::untrackWindow(KWayland::Client::PlasmaWindow *w)
 
 void WaylandInterface::windowCreatedProxy(KWayland::Client::PlasmaWindow *w)
 {
-    if (!isAcceptableWindow(w))  {
+    if (!isAcceptableWindow(w)) {
+        if (w && w->appId() == QLatin1String("org.kde.plasmashell")) {
+            trackWindow(w);
+        }
         return;
     }
 

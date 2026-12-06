@@ -6252,6 +6252,20 @@ void SourceContractTest::waylandWindowsAcceptedAfterCreationAreTracked()
     QVERIFY(track > 0);
     QVERIFY(requestInfo.lastIndexOf(QStringLiteral("winfoWrap.isValid() && isAcceptableWindow(w)"), track) > 0);
 
+    // A mapped Plasma window can be ineligible and active. Reporting removal
+    // during requestInfo() lets the scheme tracker synchronously query it again.
+    QVERIFY(!requestInfo.contains(QStringLiteral("windowRemoved(")));
+    QVERIFY(requestInfo.contains(QStringLiteral("if (plasmaWindow ||")));
+
+    // Recheck Plasma eligibility even when the tracker already has a valid
+    // snapshot. A panel/fullscreen state must not survive a geometry change.
+    const QString validWindow = functionBody(QStringLiteral("bool WaylandInterface::isValidWindow("));
+    QVERIFY(validWindow.contains(QStringLiteral("w->appId() != QLatin1String(\"org.kde.plasmashell\") && windowsTracker()->isValidFor(")));
+    QVERIFY(validWindow.contains(QStringLiteral("return isAcceptableWindow(w);")));
+    const QString updateWindow = functionBody(QStringLiteral("void WaylandInterface::updateWindow()"));
+    QVERIFY(updateWindow.contains(QStringLiteral("pW->appId() == QLatin1String(\"org.kde.plasmashell\") || isValidWindow(pW)")));
+    QVERIFY(updateWindow.contains(QStringLiteral("considerWindowChanged(pW->uuid());")));
+
     const QString trackWindow = functionBody(QStringLiteral("void WaylandInterface::trackWindow(KWayland::Client::PlasmaWindow *w)"));
     const QString untrackWindow = functionBody(QStringLiteral("void WaylandInterface::untrackWindow(KWayland::Client::PlasmaWindow *w)"));
     QVERIFY(trackWindow.contains(QStringLiteral("m_trackedWindows.contains(w->uuid())")));
