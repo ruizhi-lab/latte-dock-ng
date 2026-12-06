@@ -1,3 +1,20 @@
+## [v1.5.2]
+
+### Added
+
+- Add Plasma Panel, Unity Panel, and Extended Panel as standalone templates
+  for Plasma 6. Preserve their original widget order and alignment groups.
+
+### Fixed
+
+- Calculate vertical Dock length using panels on the Dock’s own screen.
+  A Plasma panel on another monitor no longer shortens the Dock.
+
+### Verification
+
+- The local deep QML lint baseline could not be compared because the Qt tool
+  version differs from the reviewed baseline.
+
 ## [v1.5.1]
 
 ### Fixed
