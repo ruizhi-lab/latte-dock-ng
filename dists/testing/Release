@@ -1,24 +1,24 @@
 Architectures: amd64
 Codename: testing
 Components: main
-Date: Sun, 06 Dec 2026 02:36:52 +0000
+Date: Sun, 06 Dec 2026 02:38:46 +0000
 Description: Latte Dock NG packages
 Label: Latte Dock NG
 Origin: ruizhi-lab
 Suite: testing
 MD5Sum:
- 8fe0b33773838fdad965e3c2a9dfb30a              185 Release
+ c533fd562b2e2ab3eb59cc3f37ef9a20              185 Release
  5d449e78e9216a56e8c70b8cd25bca0b            40427 main/binary-amd64/Packages
  57fd72390aa1564cc6a8f774a78576a2             3225 main/binary-amd64/Packages.gz
 SHA1:
- cabf626ea76e889e957ad60e23dd089a3f646161              185 Release
+ 4dd3ecac0437472a742a12929eda0de506813021              185 Release
  38a5fcceacb393b70ec7ab93d2e7eb3def06640a            40427 main/binary-amd64/Packages
  3e62b62c42563dfa0fa1d8c932d061f224a023b6             3225 main/binary-amd64/Packages.gz
 SHA256:
- 60532b0b7bcb19eca68db2a9ed17c137364568174c7207035908e1b54e07ccf3              185 Release
+ 44a2bef822d48968272161b9286a4abdb346ac7b434f24155ec130248d1fdf94              185 Release
  876e59138f6785a0c4a0bce1e15e2170ca930c6f633e4f07d8ec7fa5c0b420fd            40427 main/binary-amd64/Packages
  640e8edd8f2941ecd624a586f962ceeaada227f32c25e0a777cbc589515a7df2             3225 main/binary-amd64/Packages.gz
 SHA512:
- 2df518abf5160966233a6073007ef18907affd658e29b6a999422d5a7e2f356e3057d88ff68658057a03b29314427070be96145813614cacf43d2028985a4da8              185 Release
+ 069cd9ea5717fba230421accb3f6441e45165a2c5d680128a42de707eb32542f1bf41e3d723c41b886a498c535f8c5ad632de754db155206ec22c435ade8bc6d              185 Release
  89e451faf158e323c906be124abfb0e49f85f4c3d30036755cb287b216db1b5d127c238c363d962ab4f562b383f1c26543f0d12381542ad3eafa66774ccc14b9            40427 main/binary-amd64/Packages
  6628a6a1c70b41bd5a0cd45314411d4e1202537aa90a8d38119320cdec47f8352100bd227a34240c7576595cfb8639e61abb22def344e71b2c075a1ef4419aad             3225 main/binary-amd64/Packages.gz
