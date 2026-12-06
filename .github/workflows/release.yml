@@ -34,13 +34,13 @@ jobs:
     outputs:
       build_run_id: ${{ steps.validation.outputs.build_run_id }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.source_sha || github.sha }}
 
       - name: Find the successful Build run for this commit
         id: validation
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           SOURCE_SHA: ${{ inputs.source_sha || github.sha }}
           BUILD_RUN_ID: ${{ inputs.build_run_id }}
@@ -73,7 +73,7 @@ jobs:
             core.info(`Validated by Build run ${passed.id}: ${passed.html_url}`);
 
       - name: Download candidate identity
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: release-candidate-metadata
           run-id: ${{ steps.validation.outputs.build_run_id }}
@@ -81,7 +81,7 @@ jobs:
           path: release-metadata
 
       - name: Download candidate packages for integrity verification
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: release-package-*
           merge-multiple: true
@@ -102,7 +102,7 @@ jobs:
           python3 scripts/release-version.py notes --version "${RELEASE_TAG#v}" > /dev/null
 
       - name: Require release tag to point at the validated source
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
           SOURCE_SHA: ${{ inputs.source_sha || github.sha }}
@@ -134,7 +134,7 @@ jobs:
       pages: write
       id-token: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           # Publication scripts come from current main when retrying an older
           # candidate; artifacts and identity remain pinned to source_sha.
@@ -151,7 +151,7 @@ jobs:
           fi
 
       - name: Download preflight-validated packages
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           run-id: ${{ needs.main-validation.outputs.build_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -169,7 +169,9 @@ jobs:
           APT_SIGNING_PRIVATE_KEY: ${{ secrets.APT_SIGNING_PRIVATE_KEY }}
           APT_SIGNING_PASSPHRASE: ${{ secrets.APT_SIGNING_PASSPHRASE }}
           APT_DEB_DIR: ${{ runner.temp }}/apt-debs
-        run: bash scripts/publish-apt-repository.sh
+        run: |
+          cp scripts/deploy-apt-pages.cjs "$RUNNER_TEMP/deploy-apt-pages.cjs"
+          bash scripts/publish-apt-repository.sh
 
       - name: Collect GitHub Pages content
         run: |
@@ -178,13 +180,21 @@ jobs:
           cp -a dists pool latte-dock-ng-archive-keyring.gpg "$RUNNER_TEMP/pages/"
 
       - name: Upload GitHub Pages artifact
+        id: pages-artifact
         uses: actions/upload-pages-artifact@v5
         with:
           path: ${{ runner.temp }}/pages
 
       - name: Deploy GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/github-script@v9
+        timeout-minutes: 12
+        env:
+          PAGES_ARTIFACT_ID: ${{ steps.pages-artifact.outputs.artifact_id }}
+        with:
+          script: |
+            const deploy = require(`${process.env.RUNNER_TEMP}/deploy-apt-pages.cjs`);
+            await deploy({github, context, core, artifactId: Number(process.env.PAGES_ARTIFACT_ID)});
 
   gentoo-overlay-prepare:
     name: Prepare Gentoo overlay ebuild and Manifest
@@ -202,14 +212,14 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           # Use current release tooling even when retrying a failed release
           # for an older, already validated Build candidate.
           ref: main
 
       - name: Check out Gentoo overlay
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: ruizhi-lab/gentoo-overlay
           ref: main
@@ -229,7 +239,7 @@ jobs:
             bash scripts/prepare-gentoo-overlay.sh "$version" gentoo-overlay
 
       - name: Retain validated ebuild and Manifest
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: gentoo-overlay-package
           path: gentoo-overlay/kde-misc/latte-dock-ng/
@@ -251,7 +261,7 @@ jobs:
           fi
 
       - name: Check out Gentoo overlay
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: ruizhi-lab/gentoo-overlay
           ref: main
@@ -277,7 +287,7 @@ jobs:
             ! -name 'latte-dock-ng-9999.ebuild' -delete
 
       - name: Download validated ebuild and Manifest
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: gentoo-overlay-package
           path: gentoo-overlay/kde-misc/latte-dock-ng
@@ -311,12 +321,12 @@ jobs:
       contents: write
     steps:
       # The asset verifier is a repository script, so the source must be present.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.source_sha || github.sha }}
 
       - name: Download packages from the successful pre-release gate
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           run-id: ${{ needs.main-validation.outputs.build_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -327,7 +337,7 @@ jobs:
       # The asset verifier compares the published set against the recorded
       # candidate, so the record is needed in this job as well.
       - name: Download candidate identity
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: release-candidate-metadata
           run-id: ${{ needs.main-validation.outputs.build_run_id }}

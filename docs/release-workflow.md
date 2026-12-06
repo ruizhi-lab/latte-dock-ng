@@ -127,23 +127,22 @@ validation target.
 
 ## GitHub Actions versions
 
-JavaScript actions in `.github/workflows/` use Node.js 24. The current
-workflow pins and their compatibility constraints are listed below.
+JavaScript actions in `.github/workflows/` use Node.js 24. The Build workflow
+also tests the Pages deployment script with Node.js 24.
 
-| Action | Version | Newer majors not taken, and why |
+| Action | Major | Compatibility |
 | --- | --- | --- |
-| `actions/checkout` | `v5` | `v6` persists credentials to a separate file; the `gentoo-overlay-publish` job of `release.yml` pushes with the token its checkout persisted, so that needs its own check. `v7` blocks checking out fork pull-request code for `pull_request_target` and `workflow_run`; `auto-release.yml` checks out a `workflow_run` head commit |
-| `actions/upload-artifact` | `v6` | First major that runs on Node 24 by default. `v7` adds direct (unzipped) uploads and is an ESM rewrite, neither needed |
-| `actions/download-artifact` | `v7` | First major that runs on Node 24 by default. `v5` changed the path of single downloads by artifact ID (the workflows download by name and pattern). `v8` fails on a digest mismatch by default and no longer unzips non-zip downloads |
-| `actions/github-script` | `v8` | `v9` removes `require('@actions/github')` and injects `getOctokit`; the scripts use only `github.rest`, `context`, `core` and `fs` |
-| `actions/upload-pages-artifact` | `v5` | Wraps `actions/upload-artifact@v7`, which runs on Node 24; `v4` wraps `v4.6.2` |
-| `actions/deploy-pages` | `v5` | Node 24 |
-| `softprops/action-gh-release` | `v3` | Node 24; `v2.6.2` is the last Node 20 line |
+| `actions/checkout` | `v7` | Automatic Release filters for successful builds from this repository's `main`. Gentoo publication uses the overlay token persisted by checkout. |
+| `actions/setup-node` | `v7` | Selects Node.js 24 for the release tool tests. |
+| `actions/upload-artifact` | `v7` | Package and metadata artifacts retain the default ZIP format and existing artifact names. |
+| `actions/download-artifact` | `v8` | Enforces the artifact digest and supports ZIP artifacts from previously validated Build runs. |
+| `actions/github-script` | `v9` | Uses its injected GitHub client with the ESM toolkit. APT publication submits the uploaded artifact ID directly to the Pages API and waits for deployment. |
+| `actions/upload-pages-artifact` | `v5` | Creates the Pages tar archive and returns its artifact ID. |
+| `softprops/action-gh-release` | `v3` | Publishes the verified packages and release notes. |
 
-Before bumping an action again, read the release notes between the versions,
-compare its `action.yml` inputs and outputs with the `with:` keys in use, and
-check anything that depends on credential persistence, cross-run artifact
-downloads or `workflow_run` checkouts.
+Before upgrading an action, check its inputs, outputs, runner requirements, and
+compatibility with artifacts retained by older Build runs. Verify authentication
+for git pushes and workflow checkout restrictions when changing checkout.
 
 ## User-visible version verification
 

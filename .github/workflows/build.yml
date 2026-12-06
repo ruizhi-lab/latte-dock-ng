@@ -24,7 +24,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Resolve version
         id: version
         env:
@@ -41,6 +41,17 @@ jobs:
             python3 scripts/release-version.py notes --version "$version" > /dev/null
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  release-tool-tests:
+    name: Release tool tests (Node.js 24)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: node --test autotests/test_deploy_apt_pages.cjs
 
   build:
     needs: [release-input]
@@ -154,7 +165,7 @@ jobs:
             plasma-workspace-dev plasma-pa plasma-wayland-protocols breeze-icon-theme libqt6svg6 \
             libwayland-dev liblayershellqtinterface-dev
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Record toolchain versions
         run: |
@@ -232,7 +243,7 @@ jobs:
 
       - name: Retain QML baseline evidence
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: qmllint-baseline-${{ matrix.preset }}
           path: |
@@ -243,7 +254,7 @@ jobs:
 
       - name: Upload build diagnostics on failure
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: build-failure-${{ matrix.preset }}
           path: |
@@ -268,7 +279,7 @@ jobs:
           # Checkout needs Git and trusted CA roots for its HTTPS fetch.
           apt-get install -y --no-install-recommends ca-certificates git qt6-declarative-dev-tools
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # The checkout is owned by the host runner but lint runs inside the job
       # container; trust only this workspace before using git ls-files.
@@ -333,7 +344,7 @@ jobs:
             debian_release: 1ubuntu1
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Build ${{ matrix.distro }} packaging image
         run: |
@@ -449,7 +460,7 @@ jobs:
             '
 
       - name: Retain validated release package
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: release-package-${{ matrix.distro }}
           path: dist/${{ matrix.distro }}/*
@@ -463,7 +474,7 @@ jobs:
     name: NixOS release check
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Install Nix
         uses: cachix/install-nix-action@v32.1.0
@@ -504,10 +515,10 @@ jobs:
     needs: [release-input, package-install-verify, nixos-release-check]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Download validated Debian and Ubuntu packages
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: release-package-*
           merge-multiple: true
@@ -528,11 +539,11 @@ jobs:
   release-candidate-metadata:
     name: Bind validated packages to version and source
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
-    needs: [release-input, build, qml-lint, package-install-verify, nixos-release-check, apt-repository-preflight]
+    needs: [release-input, release-tool-tests, build, qml-lint, package-install-verify, nixos-release-check, apt-repository-preflight]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v7
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: release-package-*
           merge-multiple: true
@@ -545,7 +556,7 @@ jobs:
         run: |
           python3 scripts/release-version.py metadata --sha "$SOURCE_SHA" \
             --run-id "$BUILD_RUN_ID" --packages dist --file release-candidate.json
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: release-candidate-metadata
           path: release-candidate.json
