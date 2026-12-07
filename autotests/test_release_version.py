@@ -4,9 +4,11 @@
 import importlib.util
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 
@@ -23,6 +25,48 @@ MANIFEST_SPEC.loader.exec_module(MANIFEST_MODULE)
 
 
 class ReleaseVersionTest(unittest.TestCase):
+    def test_gentoo_release_inherits_packaging_and_preserves_existing_revision(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            overlay = root / "overlay"
+            package = overlay / "kde-misc/latte-dock-ng"
+            package.mkdir(parents=True)
+            subprocess.run(["git", "init", "-q", str(overlay)], check=True)
+            previous = package / "latte-dock-ng-1.5.2-r1.ebuild"
+            template = (
+                'SRC_URI="https://github.com/ruizhi-lab/latte-dock-ng/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"\n'
+                'DEPEND=">=kde-plasma/libplasma-6.5:6="\n'
+                'src_configure() {\n\tlocal mycmakeargs=(\n\t\t-DVERSION="${PV}"\n\t)\n\tecm_src_configure\n}\n'
+            )
+            previous.write_text(template)
+            live = package / "latte-dock-ng-9999.ebuild"
+            live.write_text("live ebuild\n")
+            (package / "metadata.xml").write_text("<pkgmetadata/>\n")
+            (package / "Manifest").write_text("EBUILD stale.ebuild 1\n")
+            archive = root / "fixture.tar.gz"
+            with tarfile.open(archive, "w:gz") as output:
+                output.add(package / "metadata.xml", arcname="latte-dock-ng/metadata.xml")
+            curl = root / "curl"
+            curl.write_text('#!/bin/bash\nwhile [[ "$1" != --output ]]; do shift; done\ncp -- "$ARCHIVE" "$2"\n')
+            curl.chmod(0o755)
+            command = ["bash", str(SCRIPT.with_name("prepare-gentoo-overlay.sh"))]
+            env = dict(os.environ, PATH=f"{root}:{os.environ['PATH']}", ARCHIVE=str(archive),
+                       DISTDIR=str(root / "distfiles"))
+
+            subprocess.run([*command, "1.5.2", str(overlay)], env=env, check=True, capture_output=True)
+            self.assertEqual(previous.read_text(), template)
+            self.assertFalse((package / "latte-dock-ng-1.5.2.ebuild").exists())
+            subprocess.run([*command, "1.5.3", str(overlay)], env=env, check=True, capture_output=True)
+            self.assertEqual((package / "latte-dock-ng-1.5.3.ebuild").read_text(), template)
+            self.assertFalse(previous.exists())
+            self.assertEqual(live.read_text(), "live ebuild\n")
+            manifest = (package / "Manifest").read_text().splitlines()
+            self.assertEqual(len(manifest), 1)
+            self.assertTrue(manifest[0].startswith("DIST latte-dock-ng-1.5.3.tar.gz "))
+            downgrade = subprocess.run([*command, "1.5.2", str(overlay)], env=env, capture_output=True)
+            self.assertNotEqual(downgrade.returncode, 0)
+            self.assertEqual((package / "Manifest").read_text().splitlines(), manifest)
+
     def test_version_rejects_invalid_input(self):
         for version in ("v1.2.56", "01.2.56", "1.2", "1.2.56-rc1", "1.2.56\n", "1.2.56;echo bad"):
             with self.subTest(version=version), self.assertRaises(ValueError):
@@ -159,12 +203,12 @@ class ReleaseVersionTest(unittest.TestCase):
                 self.assertIn(distro, result.stderr.decode())
                 (packages / name).write_bytes(name.encode())
 
-    def test_gentoo_manifest_tracks_final_archive_and_current_package_files(self):
+    def test_gentoo_thin_manifest_tracks_only_the_final_archive(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             package = root / "kde-misc" / "latte-dock-ng"
             package.mkdir(parents=True)
-            (package / "Manifest").write_text("DIST stale-latte-dock-ng-1.2.55.tar.gz 1\n")
+            (package / "Manifest").write_text("DIST stale-latte-dock-ng-1.2.55.tar.gz 1\nEBUILD old.ebuild 1\nMISC metadata.xml 1\nAUX patch.diff 1\n")
             (package / "latte-dock-ng-1.2.56.ebuild").write_bytes(b"new ebuild")
             (package / "latte-dock-ng-9999.ebuild").write_bytes(b"live ebuild")
             (package / "metadata.xml").write_bytes(b"<pkgmetadata/>\n")
@@ -175,11 +219,7 @@ class ReleaseVersionTest(unittest.TestCase):
 
             record = MANIFEST_MODULE.update_manifest(package, archive)
             lines = (package / "Manifest").read_text().splitlines()
-            self.assertIn(record, lines)
-            self.assertNotIn("DIST stale-latte-dock-ng-1.2.55.tar.gz 1", lines)
-            self.assertEqual(sum(line.startswith("EBUILD ") for line in lines), 2)
-            self.assertEqual(sum(line.startswith("MISC metadata.xml ") for line in lines), 1)
-            self.assertEqual(sum(line.startswith("AUX patch.diff ") for line in lines), 1)
+            self.assertEqual(lines, [record])
             self.assertIn("BLAKE2B " + hashlib.blake2b(archive.read_bytes(), digest_size=64).hexdigest(), record)
 
             first_manifest = (package / "Manifest").read_bytes()

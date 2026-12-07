@@ -23,8 +23,19 @@ mapfile -t release_ebuilds < <(find "$package_dir" -maxdepth 1 -type f -name 'la
 test "${#release_ebuilds[@]}" -gt 0
 
 new_ebuild="$package_dir/latte-dock-ng-${version}.ebuild"
-if [[ ! -f "$new_ebuild" ]]; then
-    cp "${release_ebuilds[-1]}" "$new_ebuild"
+# Keep the Gentoo revision on a rerun of the same upstream release. For a
+# new tag, inherit the latest packaging changes from the existing release.
+latest_ebuild="${release_ebuilds[-1]}"
+latest_version="${latest_ebuild##*/latte-dock-ng-}"
+latest_version="${latest_version%.ebuild}"
+latest_version="${latest_version%-r[0-9]*}"
+if [[ "$latest_version" == "$version" ]]; then
+    new_ebuild="$latest_ebuild"
+elif [[ "$(printf '%s\n' "$latest_version" "$version" | sort -V | tail -n 1)" != "$version" ]]; then
+    echo "Refusing to replace newer Gentoo release $latest_version with $version." >&2
+    exit 1
+else
+    cp -- "$latest_ebuild" "$new_ebuild"
 fi
 grep -Fq 'SRC_URI="https://github.com/ruizhi-lab/latte-dock-ng/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"' "$new_ebuild"
 python3 "$script_dir/release-version.py" ebuild --file "$new_ebuild"

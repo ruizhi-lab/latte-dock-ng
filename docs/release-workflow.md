@@ -66,11 +66,13 @@ and include the completed handbook in the candidate commit.
 5. `Release` independently verifies the successful Build run, candidate
    identity, package checksums and tag commit. It publishes APT and GitHub
    Release from those same packages. The Gentoo job downloads the final tag
-   archive, validates that it is readable, and calculates the Gentoo Manifest
-   checksums for that archive and the current overlay files. It does not install
+   archive, validates that it is readable, and writes its checksums to the thin
+   Gentoo Manifest as a single `DIST` record. It does not install
    Gentoo or compile the ebuild: after the other distro gates pass, it publishes
    the versioned ebuild directly. The overlay update removes older versioned
    ebuilds and keeps `latte-dock-ng-9999.ebuild` byte-for-byte unchanged.
+   A new upstream release inherits the latest release ebuild's packaging.
+   A rerun of the same release preserves its Gentoo revision.
    Release operations are serialized; an overlay revision change during
    preparation blocks publication. Debian 13 uses `+deb13u1`, Debian testing
    uses `-1`, and Ubuntu uses `-1ubuntu1`.
