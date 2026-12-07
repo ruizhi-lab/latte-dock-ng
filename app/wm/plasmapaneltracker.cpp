@@ -82,6 +82,10 @@ PlasmaPanelTracker::clear()
     ++m_generation;
     m_owner.clear();
     m_panels = {};
+    if (m_hasPanels.has_value()) {
+        m_hasPanels.reset();
+        Q_EMIT panelPresenceChanged();
+    }
     m_timeout.stop();
     if (!m_geometries.isEmpty()) {
         m_geometries.clear();
@@ -147,6 +151,22 @@ QList<QRect>
 PlasmaPanelTracker::geometries(const QString &output) const
 { return m_geometries.value(output); }
 
+std::optional<bool>
+PlasmaPanelTracker::hasPanels() const
+{ return m_hasPanels; }
+
+void
+PlasmaPanelTracker::setMirroringNotifications(bool enabled)
+{
+    m_mirroringNotifications = enabled;
+}
+
+bool
+PlasmaPanelTracker::suppressPlasmaNotification() const
+{
+    return calledFromDBus() && message().service() == m_owner && m_mirroringNotifications && !m_hasPanels.value_or(true);
+}
+
 void
 PlasmaPanelTracker::updatePanels(const QString &payload)
 {
@@ -155,11 +175,18 @@ PlasmaPanelTracker::updatePanels(const QString &payload)
         return;
     }
     const QJsonDocument document = QJsonDocument::fromJson(payload.toUtf8());
-    if (!document.isArray() || document.array().size() > 128) {
+    const auto report = document.object();
+    const auto geometries = report.value(QStringLiteral("geometries"));
+    const auto hasPanels = report.value(QStringLiteral("hasPanels"));
+    if (!hasPanels.isBool() || !geometries.isArray() || geometries.toArray().size() > 128) {
         return;
     }
-    m_panels = document.array();
+    m_panels = geometries.toArray();
     m_timeout.stop();
+    if (m_hasPanels != hasPanels.toBool()) {
+        m_hasPanels = hasPanels.toBool();
+        Q_EMIT panelPresenceChanged();
+    }
     refreshGeometries();
 }
 

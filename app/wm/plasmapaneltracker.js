@@ -5,19 +5,44 @@
     var busy = false;
     var constraints = [];
     var lastPayload = "";
+    var hasPlasmaPanels;
     var canConstrain = typeof workspace.constrain === "function"
                        && typeof workspace.unconstrain === "function";
 
+    function isPlasmaWindow(w) {
+        return String(w.resourceClass) === "plasmashell" || String(w.resourceClass) === "org.kde.plasmashell";
+    }
+
     function isPlasmaPanel(w) {
-        return w.dock && (String(w.resourceClass) === "plasmashell"
-                         || String(w.resourceClass) === "org.kde.plasmashell");
+        return w.dock && isPlasmaWindow(w);
+    }
+
+    function routeNotificationWindow(w) {
+        if (!(w.notification || w.criticalNotification) || !w.closeable || w.deleted) return;
+        if (hasPlasmaPanels && isLatteWindow(w)) {
+            w.closeWindow();
+            return;
+        }
+        if (hasPlasmaPanels || !isPlasmaWindow(w)) return;
+        // Plasma 6.3 can keep creating popup windows after the last applet is
+        // removed. Close just the window so the shell retains its D-Bus
+        // notification and can still dispatch actions to the application.
+        callDBus("@LATTE_BUS@", "/Latte/PanelTracker", "org.kde.Latte.PanelTracker", "suppressPlasmaNotification",
+                 function (suppress) {
+            if (suppress && w && !w.deleted && !hasPlasmaPanels) {
+                w.closeWindow();
+            }
+        });
+    }
+
+    function isLatteWindow(w) {
+        return String(w.resourceClass) === "org.kde.latte-dock"
+                || String(w.resourceClass) === "latte-dock-ng"
+                || String(w.resourceClass) === "org.kde.latte-dock-ng";
     }
 
     function isLatteView(w) {
-        return w.dock && String(w.caption).indexOf("#view#") === 0
-                && (String(w.resourceClass) === "org.kde.latte-dock"
-                    || String(w.resourceClass) === "latte-dock-ng"
-                    || String(w.resourceClass) === "org.kde.latte-dock-ng");
+        return w.dock && String(w.caption).indexOf("#view#") === 0 && isLatteWindow(w);
     }
 
     function overlaps(a, b) {
@@ -64,10 +89,16 @@
             constraints = next;
             // Stable order avoids geometry notifications on pure restacking.
             payload.sort((a, b) => a.output.localeCompare(b.output) || a.x - b.x || a.y - b.y);
-            var serialized = JSON.stringify(payload);
+            // An auto-hidden panel still owns notification presentation.
+            var oldPresence = hasPlasmaPanels;
+            hasPlasmaPanels = panels.some(panel => !!panel.output);
+            var serialized = JSON.stringify({hasPanels: hasPlasmaPanels, geometries: payload});
             if (serialized !== lastPayload) {
                 lastPayload = serialized;
                 callDBus("@LATTE_BUS@", "/Latte/PanelTracker", "org.kde.Latte.PanelTracker", "updatePanels", serialized);
+            }
+            if (oldPresence !== hasPlasmaPanels) {
+                windows.forEach(routeNotificationWindow);
             }
         } finally {
             busy = false;
@@ -84,6 +115,7 @@
         w.minimizedChanged.connect(update);
         w.stackingOrderChanged.connect(update);
         update();
+        routeNotificationWindow(w);
     }
     workspace.windowAdded.connect(watch);
     workspace.windowRemoved.connect(update);

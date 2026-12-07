@@ -9,6 +9,7 @@
 #include <QRect>
 #include <QTemporaryFile>
 #include <QTimer>
+#include <optional>
 
 namespace Latte::WindowSystem {
 
@@ -24,23 +25,29 @@ class PlasmaPanelTracker
     explicit PlasmaPanelTracker(QObject *parent = nullptr);
     ~PlasmaPanelTracker() override;
     QList<QRect> geometries(const QString &output) const;
+    std::optional<bool> hasPanels() const;
+    void setMirroringNotifications(bool enabled);
 
   public Q_SLOTS:
     void updatePanels(const QString &payload);
+    bool suppressPlasmaNotification() const;
 
   Q_SIGNALS:
     void changed();
+    void panelPresenceChanged();
 
   private:
     void start();
     void clear();
     void refreshGeometries();
     QJsonArray m_panels;
+    std::optional<bool> m_hasPanels;
     QTemporaryFile m_script;
     QTimer m_timeout;
     QHash<QString, QList<QRect>> m_geometries;
     QString m_owner;
     QString m_pluginName;
     int m_generation{ 0 };
+    bool m_mirroringNotifications{false};
 };
 }

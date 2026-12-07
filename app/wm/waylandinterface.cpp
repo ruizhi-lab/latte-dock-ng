@@ -17,6 +17,7 @@
 #include "../view/settings/subconfigview.h"
 #include "../view/helpers/screenedgeghostwindow.h"
 #include "../lattecorona.h"
+#include "../notifications/notificationbridge.h"
 
 // Qt
 #include <QDebug>
@@ -203,6 +204,9 @@ WaylandInterface::WaylandInterface(QObject *parent)
     m_corona = qobject_cast<Latte::Corona *>(parent);
     m_panelTracker = new PlasmaPanelTracker(this);
     connect(m_panelTracker, &PlasmaPanelTracker::changed, this, &AbstractWindowInterface::plasmaPanelGeometriesChanged);
+    if (m_corona) {
+        new NotificationBridge(*m_corona, *m_panelTracker);
+    }
 }
 
 WaylandInterface::~WaylandInterface()

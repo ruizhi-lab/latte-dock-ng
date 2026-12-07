@@ -141,6 +141,7 @@ endif()
 find_package(KF6Declarative ${KF6_MIN_VERSION} REQUIRED CONFIG)
 
 find_package(LibTaskManager ${PLASMA_MIN_VERSION} REQUIRED)
+find_package(LibNotificationManager ${PLASMA_MIN_VERSION} REQUIRED)
 
 
 find_package(QtWaylandScanner REQUIRED)

@@ -9,6 +9,8 @@ class PlasmaPanelTrackerTest : public QObject
   private Q_SLOTS:
     void stackingAndOutputChanges();
     void legacyStackingRepair();
+    void panelPresenceAcrossOutputs();
+    void onlyClosesPlasmaPopupWithoutPanels();
 };
 
 static void
@@ -27,8 +29,11 @@ prepare(QJSEngine &engine, bool constraints)
         var panel = windowFor('plasmashell', '', 'DP-2', {x:0,y:0,width:1920,height:56});
         var view = windowFor('org.kde.latte-dock', '#view#1', 'DP-2', {x:0,y:0,width:384,height:1200});
         var other = windowFor('org.kde.latte-dock', '#view#12', 'HDMI-A-1', {x:1920,y:120,width:384,height:1080});
-        var added = [], removed = [], raised = [], payloads = [];
-        function callDBus(bus, path, iface, method, payload) { payloads.push(JSON.parse(payload)); }
+        var added = [], removed = [], raised = [], payloads = [], suppressQueries = [];
+        function callDBus(bus, path, iface, method, payload) {
+            if (method === 'suppressPlasmaNotification') suppressQueries.push(payload);
+            else payloads.push(JSON.parse(payload));
+        }
         var workspace = { stackingOrder: [panel, view, other], windowAdded: signal(),
             windowRemoved: signal(), screensChanged: signal(), raiseWindow: function(w) { raised.push(w); } };
     )JS"));
@@ -54,7 +59,7 @@ PlasmaPanelTrackerTest::stackingAndOutputChanges()
     const auto result = runTracker(engine);
     QVERIFY2(!result.isError(), qPrintable(result.toString()));
     QVERIFY(engine.evaluate(QStringLiteral("added.length === 1 && added[0][0] === view && added[0][1] === panel")).toBool());
-    QCOMPARE(engine.evaluate(QStringLiteral("payloads[0][0].height")).toInt(), 56);
+    QCOMPARE(engine.evaluate(QStringLiteral("payloads[0].geometries[0].height")).toInt(), 56);
     engine.evaluate(QStringLiteral("view.stackingOrderChanged.emit()"));
     QCOMPARE(engine.evaluate(QStringLiteral("added.length")).toInt(), 1);
     QCOMPARE(engine.evaluate(QStringLiteral("payloads.length")).toInt(), 1);
@@ -65,7 +70,61 @@ PlasmaPanelTrackerTest::stackingAndOutputChanges()
     engine.evaluate(QStringLiteral("panel.frameGeometry.x = 2400; panel.frameGeometry.width = 800; panel.frameGeometryChanged.emit()"));
     QCOMPARE(engine.evaluate(QStringLiteral("removed.length")).toInt(), 2);
     engine.evaluate(QStringLiteral("workspace.stackingOrder = [view,other]; workspace.windowRemoved.emit()"));
-    QCOMPARE(engine.evaluate(QStringLiteral("payloads[payloads.length-1].length")).toInt(), 0);
+    QCOMPARE(engine.evaluate(QStringLiteral("payloads[payloads.length-1].geometries.length")).toInt(), 0);
+}
+
+void
+PlasmaPanelTrackerTest::panelPresenceAcrossOutputs()
+{
+    QJSEngine engine;
+    prepare(engine, true);
+    const auto result = runTracker(engine);
+    QVERIFY2(!result.isError(), qPrintable(result.toString()));
+    const auto hasPanels = [&engine] { return engine.evaluate(QStringLiteral("payloads[payloads.length-1].hasPanels")).toBool(); };
+    QVERIFY(hasPanels());
+    engine.evaluate(QStringLiteral(R"JS(
+        var secondPanel = windowFor('org.kde.plasmashell', '', 'HDMI-A-1', {x:1920,y:120,width:1920,height:40});
+        workspace.stackingOrder = [secondPanel, view, other];
+        workspace.windowRemoved.emit();
+    )JS"));
+    QVERIFY(hasPanels());
+    engine.evaluate(QStringLiteral("secondPanel.minimized = true; workspace.screensChanged.emit()"));
+    QVERIFY(hasPanels());
+    QCOMPARE(engine.evaluate(QStringLiteral("payloads[payloads.length-1].geometries.length")).toInt(), 0);
+    engine.evaluate(QStringLiteral("workspace.stackingOrder = [view, other]; workspace.windowRemoved.emit()"));
+    QVERIFY(!hasPanels());
+}
+
+void
+PlasmaPanelTrackerTest::onlyClosesPlasmaPopupWithoutPanels()
+{
+    QJSEngine engine;
+    prepare(engine, true);
+    const auto result = runTracker(engine);
+    QVERIFY2(!result.isError(), qPrintable(result.toString()));
+    const auto addPopups = engine.evaluate(QStringLiteral(R"JS(
+        var closed = [];
+        function addPopup(appId) {
+            var popup = windowFor(appId, '', 'DP-2', {x:0,y:0,width:200,height:120});
+            popup.dock = false;
+            popup.notification = true;
+            popup.closeable = true;
+            popup.closeWindow = () => closed.push(appId);
+            workspace.stackingOrder.push(popup);
+            workspace.windowAdded.callbacks.forEach(f => f(popup));
+        }
+        addPopup('org.kde.latte-dock');
+        addPopup('org.kde.plasmashell');
+    )JS"));
+    QVERIFY2(!addPopups.isError(), qPrintable(addPopups.toString()));
+    QCOMPARE(engine.evaluate(QStringLiteral("suppressQueries.length")).toInt(), 0);
+    QCOMPARE(engine.evaluate(QStringLiteral("closed.join()")).toString(), QStringLiteral("org.kde.latte-dock"));
+    engine.evaluate(QStringLiteral("workspace.stackingOrder.splice(0, 1); workspace.windowRemoved.emit()"));
+    QCOMPARE(engine.evaluate(QStringLiteral("suppressQueries.length")).toInt(), 1);
+    engine.evaluate(QStringLiteral("workspace.stackingOrder.unshift(panel); workspace.screensChanged.emit(); suppressQueries[0](true)"));
+    QVERIFY(!engine.evaluate(QStringLiteral("closed.includes('org.kde.plasmashell')")).toBool());
+    engine.evaluate(QStringLiteral("workspace.stackingOrder.shift(); workspace.windowRemoved.emit(); suppressQueries[1](true)"));
+    QVERIFY(engine.evaluate(QStringLiteral("closed.includes('org.kde.plasmashell')")).toBool());
 }
 
 void

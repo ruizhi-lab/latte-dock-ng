@@ -13,6 +13,7 @@ add_executable(latte-dock-ng
     screenpool.cpp
     primaryoutputwatcher.cpp
     main.cpp
+    notifications/notificationbridge.cpp
     session/shutdownmonitor.cpp
     coretypes.h
 )
@@ -113,6 +114,7 @@ target_link_libraries(latte-dock-ng
     Qt6::Widgets
     Qt6::Quick
     Qt6::Qml
+    PW::LibNotificationManager
     Plasma::Activities
     KF6::Archive
     KF6::CoreAddons
