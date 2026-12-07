@@ -8,39 +8,15 @@
 
 set -euo pipefail
 
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "${script_dir}/scripts/install-common.sh"
+
 dry_run="false"
 manifest_file=""
 purge_user_data="false"
 legacy_user="false"
 keep_install="false"
 install_mode="auto"   # auto | user | system
-
-declare -a user_homes=()
-
-add_user_home() {
-    local candidate="${1:-}"
-    [[ -n "$candidate" ]] || return 0
-    [[ -d "$candidate" ]] || return 0
-
-    local existing
-    for existing in "${user_homes[@]:-}"; do
-        [[ "$existing" == "$candidate" ]] && return
-    done
-    user_homes+=("$candidate")
-}
-
-detect_user_homes() {
-    add_user_home "${HOME:-}"
-
-    if [[ -n "${SUDO_USER:-}" && "${SUDO_USER}" != "root" ]]; then
-        local sudo_home=""
-        if command -v getent >/dev/null 2>&1; then
-            sudo_home="$(getent passwd "${SUDO_USER}" | cut -d: -f6 2>/dev/null || true)"
-        fi
-        [[ -z "$sudo_home" ]] && sudo_home="/home/${SUDO_USER}"
-        add_user_home "$sudo_home"
-    fi
-}
 
 usage() {
     cat <<'EOF'
@@ -85,13 +61,7 @@ while (($# > 0)); do
 done
 
 # ── Resolve install mode ──────────────────────────────────────────────────────
-if [[ "$install_mode" == "auto" ]]; then
-    if [[ "${EUID}" -eq 0 ]]; then
-        install_mode="system"
-    else
-        install_mode="user"
-    fi
-fi
+resolve_install_mode
 
 echo "Info: uninstall mode = ${install_mode}, purge user data = ${purge_user_data}"
 
@@ -253,7 +223,6 @@ if [[ "$dry_run" != "true" && -d "$install_prefix" ]]; then
     flock --exclusive "$install_lock"
 fi
 if [[ "$install_mode" == "system" ]]; then
-    script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
     source "${script_dir}/scripts/check-system-package.sh"
     require_unmanaged_latte_install
     plan_system_removals="true"
@@ -263,15 +232,13 @@ debug_prefix="${HOME}/.local/opt/latte-dock-ng-dev"
 if [[ "$install_mode" == "user" && "$legacy_user" != "true" && -z "$manifest_file" ]] \
         && [[ -d "$debug_prefix" || -f "${HOME}/.local/bin/latte-dock-ng-dev" ]]; then
     remove_user_tree "$debug_prefix"
-    remove_file "${HOME}/.local/bin/latte-dock-ng-dev"
-    remove_file "${HOME}/.config/latte-dock-ng/dev-env.sh"
-    remove_file "${HOME}/.local/share/applications/org.kde.latte-dock.dev.desktop"
-    remove_file "${HOME}/.local/share/applications/org.kde.latte-dock.preview.dev.desktop"
+    for path in "${debug_registration_paths[@]}"; do
+        remove_file "${HOME}/$path"
+    done
     remove_latte_caches "$HOME"
     purge_latte_user_data "$HOME"
-    if [[ "$dry_run" != "true" ]] && command -v kbuildsycoca6 >/dev/null 2>&1; then
-        kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
-    fi
+    refresh_desktop_database "${HOME}/.local/share/applications" "$HOME"
+    refresh_kde_service_cache "$HOME"
     exit 0
 fi
 
@@ -590,8 +557,8 @@ for user_home in "${user_homes[@]:-}"; do
     fi
 
     # Compiled QML and graphics caches can survive an upgrade with stale
-    # runtime artifacts, so clear application-owned caches on every uninstall
-    # and install pre-clean. These caches are reproducible, unlike user data.
+    # runtime artifacts, so clear application-owned caches on uninstall and
+    # after successful clean installs.
     remove_latte_caches "$user_home"
 
     if [[ "$install_mode" == "system" && "$purge_user_data" != "true" ]]; then
@@ -610,74 +577,13 @@ for user_home in "${user_homes[@]:-}"; do
     purge_latte_user_data "$user_home"
 done
 
-# ── Refresh application menu caches ──────────────────────────────────────────
-# Run kbuildsycoca6 (KDE menu cache) and update-desktop-database (XDG) so
-# latte-dock entries disappear from launchers immediately after uninstall.
-
-run_as_user() {
-    # run_as_user <username> <cmd...>
-    local target_user="$1"; shift
-
-    if [[ "${EUID}" -eq 0 && "$target_user" != "root" ]]; then
-        if command -v runuser >/dev/null 2>&1; then
-            runuser -l "$target_user" -c "$*" 2>/dev/null || true
-        else
-            su -l "$target_user" -c "$*" 2>/dev/null || true
-        fi
-    else
-        "$@" 2>/dev/null || true
-    fi
-}
-
-resolve_username() {
-    local user_home="$1"
-    # Prefer SUDO_USER when the home matches, otherwise stat the directory
-    if [[ -n "${SUDO_USER:-}" && "${SUDO_USER}" != "root" ]]; then
-        local sudo_home=""
-        if command -v getent >/dev/null 2>&1; then
-            sudo_home="$(getent passwd "${SUDO_USER}" | cut -d: -f6 2>/dev/null || true)"
-        fi
-        [[ "$sudo_home" == "$user_home" ]] && echo "$SUDO_USER" && return
-    fi
-    stat -c '%U' "$user_home" 2>/dev/null || basename "$user_home"
-}
-
-for user_home in "${user_homes[@]:-}"; do
-    [[ -d "$user_home" ]] || continue
-    target_user="$(resolve_username "$user_home")"
-
-    # Refresh user-level KDE service cache
-    if command -v kbuildsycoca6 >/dev/null 2>&1; then
-        if [[ "$dry_run" == "true" ]]; then
-            echo "su $target_user -c 'kbuildsycoca6 --noincremental'"
-        else
-            echo "Info: refreshing KDE menu cache for user '${target_user}'..."
-            run_as_user "$target_user" kbuildsycoca6 --noincremental
-        fi
-    fi
-
-    # Refresh user-level XDG desktop database
-    if command -v update-desktop-database >/dev/null 2>&1; then
-        user_apps_dir="${user_home}/.local/share/applications"
-        if [[ -d "$user_apps_dir" ]]; then
-            if [[ "$dry_run" == "true" ]]; then
-                echo "update-desktop-database $user_apps_dir"
-            else
-                run_as_user "$target_user" update-desktop-database "$user_apps_dir"
-            fi
-        fi
-    fi
+# Refresh the desktop entries in each affected scope.
+for user_home in "${user_homes[@]}"; do
+    refresh_kde_service_cache "$user_home"
+    refresh_desktop_database "${user_home}/.local/share/applications" "$user_home"
 done
-
-# Refresh system-level XDG desktop database (system install only)
 if [[ "$install_mode" == "system" ]]; then
-    if command -v update-desktop-database >/dev/null 2>&1; then
-        if [[ "$dry_run" == "true" ]]; then
-            echo "update-desktop-database /usr/share/applications"
-        else
-            run_as_root update-desktop-database /usr/share/applications 2>/dev/null || true
-        fi
-    fi
+    refresh_desktop_database "${install_prefix}/share/applications"
 fi
 
 [[ "$dry_run" == "true" ]] && echo "Dry run complete." || echo "Uninstall complete."

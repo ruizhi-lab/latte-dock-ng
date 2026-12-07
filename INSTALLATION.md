@@ -304,7 +304,7 @@ bash install.sh
 The install script automatically:
 - Picks an optimal number of parallel compile jobs based on available RAM
 - Handles user-level (`~/.local`) vs system-level (`/usr`) installation
-- Runs pre-install cleanup to avoid stale file conflicts
+- Removes obsolete files on clean upgrades and clears caches after publication
 
 ### Memory limits and OOM
 
@@ -338,12 +338,15 @@ under the user prefix can coexist with a system package.
 ```bash
 bash install.sh --help
 bash install.sh Debug                  # debug build
-bash install.sh --no-clean             # skip pre-install cleanup
+bash install.sh --no-clean             # skip cleanup on shared-prefix upgrades
 bash install.sh --clean-build          # rebuild from scratch instead of incrementally
 bash install.sh --clean --purge-user-data
 bash install.sh --user Debug           # install to ~/.local/opt/latte-dock-ng-dev
 bash install.sh --jobs 2               # cap at 2 parallel compile jobs
 ```
+
+With `--clean --purge-user-data`, the script removes user configuration only
+after it has published the new installation.
 
 ### User Debug installation
 

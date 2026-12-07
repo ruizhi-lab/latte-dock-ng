@@ -7,6 +7,12 @@ import tempfile
 
 repo = Path(__file__).resolve().parents[1]
 
+def copy_install_helpers(destination):
+    helpers = destination / "scripts"
+    helpers.mkdir(exist_ok=True)
+    shutil.copy(repo / "scripts/install-common.sh", helpers)
+
+
 with tempfile.TemporaryDirectory(prefix="latte-script-test-") as temporary_directory:
     test_root = Path(temporary_directory)
     home = test_root / "home"
@@ -63,6 +69,7 @@ with tempfile.TemporaryDirectory(prefix="latte-script-test-") as temporary_direc
     source_copy = test_root / "src"
     source_copy.mkdir()
     shutil.copy(repo / "uninstall.sh", source_copy)
+    copy_install_helpers(source_copy)
     subprocess.run(
         ["bash", str(source_copy / "uninstall.sh"), "--user", "--no-purge-user-data"],
         env=environment,
@@ -158,6 +165,7 @@ with tempfile.TemporaryDirectory(prefix="latte-script-test-") as temporary_direc
     install_source.mkdir()
     shutil.copy(repo / "install.sh", install_source)
     shutil.copy(repo / "uninstall.sh", install_source)
+    copy_install_helpers(install_source)
     shutil.copytree(repo / "indicators", install_source / "indicators")
     for package in ["containment", "plasmoid", "separator", "shell"]:
         (install_source / package / "package").mkdir(parents=True)
@@ -172,12 +180,14 @@ case "$1" in
         [[ "${LATTE_TEST_STAGE_FAIL:-0}" == 0 ]] || exit 75
         [[ "${LATTE_TEST_STAGE_INCOMPLETE:-0}" == 0 ]] || exit 0
         install_prefix=$(cat .test-prefix)
-        qml_dir=$(cat .test-qml-dir)
+        qml_dir="$install_prefix/lib/qt6/qml"
+        if [[ -f .test-qml-dir ]]; then qml_dir=$(cat .test-qml-dir); fi
         staged="${DESTDIR:?}$install_prefix"
         install -d "$staged/bin" "$staged/share/applications" "$DESTDIR$qml_dir/org/kde/latte/core"
         printf '#!/bin/bash\nprintf "%%s\\n" "$XDG_DATA_DIRS"\n' > "$staged/bin/latte-dock-ng"
         chmod +x "$staged/bin/latte-dock-ng"
         printf '[Desktop Entry]\nExec=%s/bin/latte-dock-ng\n' "$install_prefix" > "$staged/share/applications/org.kde.latte-dock.desktop"
+        printf '[Desktop Entry]\nExec=%s/bin/latte-dock-ng-preview\n' "$install_prefix" > "$staged/share/applications/org.kde.latte-dock.preview.desktop"
         printf 'module org.kde.latte.core\n' > "$DESTDIR$qml_dir/org/kde/latte/core/qmldir"
         for package in plasmoids/org.kde.latte.plasmoid plasmoids/org.kde.latte.containment shells/org.kde.latte.shell; do
             mkdir -p "$staged/share/plasma/$package"
@@ -195,6 +205,10 @@ case "$1" in
                 -DCMAKE_BUILD_TYPE=*) printf '%s' "${arg#*=}" > .test-build-type ;;
                 -DCMAKE_INSTALL_PREFIX=*) printf '%s' "${arg#*=}" > .test-prefix ;;
                 -DKDE_INSTALL_QMLDIR=*) printf '%s' "${arg#*=}" > .test-qml-dir ;;
+                -DKDE_INSTALL_QTPLUGINDIR=*) printf '%s' "${arg#*=}" > .test-plugin-dir ;;
+                -UKDE_INSTALL_QMLDIR) rm -f .test-qml-dir ;;
+                -UKDE_INSTALL_QTPLUGINDIR) rm -f .test-plugin-dir ;;
+                -UKDE_INSTALL_USE_QT_SYS_PATHS) rm -f .test-qt-system-paths ;;
             esac
         done
         ;;
@@ -215,7 +229,6 @@ esac
 
     # Run the public system entry points with fake package databases. The
     # guard must stop both scripts before a build, sudo, or any removal.
-    (install_source / "scripts").mkdir()
     guard = repo / "scripts/check-system-package.sh"
     fake_package_db = test_root / "portage"
     (install_source / "scripts" / guard.name).write_text(
@@ -261,7 +274,8 @@ esac
     system_prefix.mkdir()
     system_build = test_root / "system-build"
     system_build.mkdir()
-    (system_build / ".test-qml-dir").write_text(str(system_prefix / "lib/qt6/qml"))
+    for override in (".test-qml-dir", ".test-plugin-dir", ".test-qt-system-paths"):
+        (system_build / override).write_text(str(prefix / "opt/latte-dock-ng-dev"))
     for script in ("install.sh", "uninstall.sh"):
         script_path = install_source / script
         script_path.write_text(
@@ -297,6 +311,10 @@ esac
     # Once the package releases the file, migration to a source install works.
     subprocess.run(system_install, env=install_environment, check=True, stdout=subprocess.DEVNULL)
     assert system_binary.exists() and system_manifest.exists()
+    assert not (system_build / ".test-qml-dir").exists()
+    assert not (system_build / ".test-plugin-dir").exists()
+    assert not (system_build / ".test-qt-system-paths").exists()
+    assert (system_prefix / "lib/qt6/qml/org/kde/latte/core/qmldir").is_file()
     assert desktop.read_text().startswith("[Desktop Entry]")
     owned_environment = dict(
         install_environment, LATTE_TEST_PATH_MANAGER="dpkg-query", LATTE_TEST_OWNED_PATH=str(desktop)
@@ -377,6 +395,10 @@ esac
         '#!/bin/bash\n'
         'if [[ "${LATTE_TEST_PUBLISH_FAIL:-}" == 1 && "${@: -1}" == share/applications/org.kde.latte-dock.desktop '
         '&& "$*" == *--no-preserve=ownership* ]]; then exit 76; fi\n'
+        'if [[ "${LATTE_TEST_DEBUG_PUBLISH_FAIL:-}" == 1 && "${@: -1}" == .local/bin/latte-dock-ng-dev '
+        '&& "${@: -2:1}" == */debug-registration/* ]]; then\n'
+        '    printf "partial launcher" > "${@: -1}"; exit 77\n'
+        'fi\n'
         f'exec "{shutil.which("cp")}" "$@"\n'
     )
     bad_copy.chmod(0o755)
@@ -384,14 +406,19 @@ esac
         "bash", str(install_source / "install.sh"), "--user", "--clean",
         "--build-dir", str(test_root / "install-build"), "--jobs", "1",
     ]
+    purge_config = home / ".config/lattedockrc"
+    purge_config.parent.mkdir(parents=True, exist_ok=True)
+    purge_config.write_text("preserve this configuration")
     failed = subprocess.run(
-        release_install, env=dict(install_environment, LATTE_TEST_PUBLISH_FAIL="1"),
+        [*release_install, "--purge-user-data"], env=dict(install_environment, LATTE_TEST_PUBLISH_FAIL="1"),
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     assert failed.returncode == 76
     assert previous_binary.read_text() == "previous binary"
     assert obsolete.exists()
-    subprocess.run(release_install, env=install_environment, check=True, stdout=subprocess.DEVNULL)
+    assert purge_config.read_text() == "preserve this configuration"
+    subprocess.run([*release_install, "--purge-user-data"], env=install_environment, check=True, stdout=subprocess.DEVNULL)
+    assert not purge_config.exists()
     assert not obsolete.exists()
 
     install_build = test_root / "install-build"
@@ -433,6 +460,8 @@ esac
     debug_prefix = prefix / "opt/latte-dock-ng-dev"
     debug_wrapper = prefix / "bin/latte-dock-ng-dev"
     debug_desktop = prefix / "share/applications/org.kde.latte-dock.dev.desktop"
+    debug_preview = prefix / "share/applications/org.kde.latte-dock.preview.dev.desktop"
+    debug_environment = home / ".config/latte-dock-ng/dev-env.sh"
     autostart = home / ".config/autostart/org.kde.latte-dock.desktop"
     autostart.parent.mkdir()
     autostart.write_text("Exec=/usr/bin/latte-dock-ng")
@@ -440,6 +469,13 @@ esac
         "bash", str(install_source / "install.sh"), "--user", "Debug",
         "--build-dir", str(test_root / "debug-build"), "--jobs", "1",
     ]
+    failed = subprocess.run(
+        debug_command,
+        env=dict(install_environment, LATTE_TEST_DEBUG_PUBLISH_FAIL="1"),
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    assert failed.returncode == 77, failed
+    assert not any(path.exists() for path in (debug_prefix, debug_wrapper, debug_desktop, debug_preview, debug_environment))
     subprocess.run(debug_command, env=install_environment, check=True, stdout=subprocess.DEVNULL)
     assert debug_wrapper.is_file()
     assert "NoDisplay=true" in debug_desktop.read_text()
@@ -464,6 +500,22 @@ esac
         assert (debug_prefix / "bin/latte-dock-ng").exists()
         assert debug_wrapper.exists()
 
+    previous_files = (
+        debug_prefix / "bin/latte-dock-ng", debug_wrapper, debug_desktop, debug_preview, debug_environment,
+    )
+    for path in previous_files:
+        path.write_text(f"previous {path.name}")
+    purge_config.write_text("preserve this configuration")
+    failed = subprocess.run(
+        [*debug_command, "--purge-user-data"],
+        env=dict(install_environment, LATTE_TEST_DEBUG_PUBLISH_FAIL="1"),
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    assert failed.returncode == 77, failed
+    for path in previous_files:
+        assert path.read_text() == f"previous {path.name}", path
+    assert purge_config.read_text() == "preserve this configuration"
+
     subprocess.run(
         ["bash", str(install_source / "uninstall.sh"), "--user"],
         env=install_environment, check=True, stdout=subprocess.DEVNULL,
@@ -471,6 +523,8 @@ esac
     assert not debug_prefix.exists()
     assert not debug_wrapper.exists()
     assert not debug_desktop.exists()
+    assert not debug_preview.exists()
+    assert not debug_environment.exists()
     assert autostart.exists()
 
     # The generated dev-env.sh must not turn an unset XDG_CONFIG_DIRS into the
@@ -554,6 +608,7 @@ esac
     real_source.mkdir()
     for script in ("install.sh", "uninstall.sh"):
         shutil.copy(repo / script, real_source)
+    copy_install_helpers(real_source)
     (real_source / "main.cpp").write_text(
         '#include <cstdio>\nint main() { std::puts(BUILD_TYPE " " BUILD_VERSION); }\n'
     )
@@ -576,6 +631,11 @@ install(FILES asset DESTINATION share/plasma/plasmoids/org.kde.latte.containment
 install(FILES asset DESTINATION share/plasma/shells/org.kde.latte.shell RENAME metadata.json)
 install(FILES asset DESTINATION share/latte/indicators/default RENAME metadata.json)
 install(FILES asset DESTINATION "${KDE_INSTALL_QMLDIR}/org/kde/latte/core" RENAME qmldir)
+if(DEFINED KDE_INSTALL_QTPLUGINDIR)
+    install(FILES asset DESTINATION "${KDE_INSTALL_QTPLUGINDIR}" RENAME fixture-plugin)
+else()
+    install(FILES asset DESTINATION lib/plugins RENAME fixture-plugin)
+endif()
 """)
     real_home = test_root / "real-cmake-home"
     real_home.mkdir()
@@ -591,16 +651,28 @@ install(FILES asset DESTINATION "${KDE_INSTALL_QMLDIR}/org/kde/latte/core" RENAM
         "--build-dir", str(test_root / "real-cmake-build"),
     ]
     installed = real_home / ".local/bin/latte-dock-ng"
+    subprocess.run([*real_install, "Debug"], env=real_environment, check=True, stdout=subprocess.DEVNULL)
+    cache = test_root / "real-cmake-build/CMakeCache.txt"
+    assert any(line.startswith("KDE_INSTALL_QTPLUGINDIR:") for line in cache.read_text().splitlines())
     subprocess.run(
         [*real_install, "Release"], env=dict(real_environment, LATTE_RELEASE_VERSION="9.8.7"),
         check=True, stdout=subprocess.DEVNULL,
     )
     assert subprocess.check_output([installed], text=True).strip() == "Release 9.8.7"
+    assert (real_home / ".local/lib/plugins/fixture-plugin").is_file()
+    assert not any(line.startswith("KDE_INSTALL_QTPLUGINDIR:") for line in cache.read_text().splitlines())
     subprocess.run([*real_install, "RelWithDebInfo"], env=real_environment, check=True, stdout=subprocess.DEVNULL)
     assert subprocess.check_output([installed], text=True).strip() == "RelWithDebInfo 1.2.3"
+    real_uninstall = ["bash", str(real_source / "uninstall.sh")]
+    subprocess.run([*real_uninstall, "--user"], env=real_environment, check=True, stdout=subprocess.DEVNULL)
+    assert not (real_home / ".local/opt/latte-dock-ng-dev").exists()
+    assert installed.is_file()
+    subprocess.run([*real_uninstall, "--legacy-user"], env=real_environment, check=True, stdout=subprocess.DEVNULL)
+    assert not installed.exists()
 
 print(
     "PASS: manifestless cleanup, config/shared-module preservation, "
-    "persisted manifest, escaping-path rejection, staged failure preservation, "
-    "downloaded-indicator preservation, Debug isolation, build-type/version switches, and dev-env XDG_CONFIG_DIRS handling"
+    "persisted manifest, escaping-path rejection, failed publication and purge protection, "
+    "downloaded-indicator preservation, Debug registration rollback, reused CMake paths, "
+    "build-type/version switches, and dev-env XDG_CONFIG_DIRS handling"
 )

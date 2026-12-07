@@ -9,12 +9,13 @@
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "${script_dir}/scripts/install-common.sh"
 
 build_type="Release"
 enable_make_unique="OFF"
 l10n_auto_translations="OFF"
 l10n_branch=""
-preclean_install="true"
+clean_install="true"
 purge_user_data="false"
 install_mode="auto"   # auto | user | system
 clean_build="false"
@@ -38,39 +39,12 @@ detect_build_jobs() {
     echo "Info: auto-detected ${build_jobs} parallel job(s) (${mem_gb}GB mem, ${cpus} CPUs)"
 }
 
-# Validate a release override before pre-clean can remove an existing install.
+# Reject malformed release overrides before configuring the build.
 if [[ -n "${LATTE_RELEASE_VERSION:-}" ]] &&
    [[ ! "$LATTE_RELEASE_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
     echo "Error: LATTE_RELEASE_VERSION must be X.Y.Z." >&2
     exit 2
 fi
-
-declare -a user_homes=()
-
-add_user_home() {
-    local candidate="${1:-}"
-    [[ -n "$candidate" ]] || return 0
-    [[ -d "$candidate" ]] || return 0
-
-    local existing
-    for existing in "${user_homes[@]:-}"; do
-        [[ "$existing" == "$candidate" ]] && return
-    done
-    user_homes+=("$candidate")
-}
-
-detect_user_homes() {
-    add_user_home "${HOME:-}"
-
-    if [[ -n "${SUDO_USER:-}" && "${SUDO_USER}" != "root" ]]; then
-        local sudo_home=""
-        if command -v getent >/dev/null 2>&1; then
-            sudo_home="$(getent passwd "${SUDO_USER}" | cut -d: -f6 2>/dev/null || true)"
-        fi
-        [[ -z "$sudo_home" ]] && sudo_home="/home/${SUDO_USER}"
-        add_user_home "$sudo_home"
-    fi
-}
 
 usage() {
     cat <<'EOF'
@@ -85,9 +59,9 @@ Build options:
   Debug | Release | RelWithDebInfo | MinSizeRel
   --enable-make-unique
   --translations | --translations-stable
-  --clean | --no-clean      Control pre-install cleanup (default: --clean)
+  --clean | --no-clean      Control upgrade cleanup (default: --clean)
   --clean-build             Recompile from scratch (default: incremental)
-  --purge-user-data         Wipe user config/cache on clean
+  --purge-user-data         Wipe user config after a successful clean install
   --build-dir <path>        Build outside the source tree (or set LATTE_BUILD_DIR)
   --jobs N | -jN | --jobs=N Cap parallel compile jobs (default: auto-detect from memory).
                             Use a small value on memory-constrained hosts to
@@ -117,8 +91,8 @@ while (($# > 0)); do
         --user)               install_mode="user" ;;
         --system)             install_mode="system" ;;
         --enable-make-unique) enable_make_unique="ON" ;;
-        --clean)              preclean_install="true" ;;
-        --no-clean)           preclean_install="false" ;;
+        --clean)              clean_install="true" ;;
+        --no-clean)           clean_install="false" ;;
         --clean-build)        clean_build="true" ;;
         --purge-user-data)    purge_user_data="true" ;;
         --translations)       l10n_auto_translations="ON"; l10n_branch="trunk" ;;
@@ -154,13 +128,7 @@ while (($# > 0)); do
 done
 
 # ── Resolve install mode ─────────────────────────────────────────────────────
-if [[ "$install_mode" == "auto" ]]; then
-    if [[ "${EUID}" -eq 0 ]]; then
-        install_mode="system"
-    else
-        install_mode="user"
-    fi
-fi
+resolve_install_mode
 
 echo "Info: install mode = ${install_mode}"
 
@@ -237,6 +205,8 @@ cmake_args=(
     -DBUILD_TESTING=OFF
     -DENABLE_MAKE_UNIQUE="${enable_make_unique}"
     -DCMAKE_BUILD_TYPE="${build_type}"
+    # Re-evaluate ECM's Qt install paths for the current prefix.
+    -UKDE_INSTALL_USE_QT_SYS_PATHS
 )
 
 # CI supplies the candidate version independently of the checkout's default.
@@ -257,9 +227,13 @@ fi
 
 if [[ -n "$kde_install_qmldir" ]]; then
     cmake_args+=(-DKDE_INSTALL_QMLDIR="${kde_install_qmldir}")
-    if [[ "$build_type" == "Debug" ]]; then
-        cmake_args+=(-DKDE_INSTALL_QTPLUGINDIR="${kde_install_qmldir%/qml}/plugins")
-    fi
+else
+    cmake_args+=(-UKDE_INSTALL_QMLDIR)
+fi
+if [[ "$install_mode" == "user" && "$build_type" == "Debug" ]]; then
+    cmake_args+=(-DKDE_INSTALL_QTPLUGINDIR="${kde_install_qmldir%/qml}/plugins")
+else
+    cmake_args+=(-UKDE_INSTALL_QTPLUGINDIR)
 fi
 
 if [[ "$l10n_auto_translations" == "ON" ]]; then
@@ -288,63 +262,16 @@ run_as_root() {
     "${sudo_cmd[@]}" "$@"
 }
 
-run_as_user() {
-    local target_user="$1"
-    shift
-
-    if [[ "${EUID}" -eq 0 && "$target_user" != "root" ]]; then
-        if command -v runuser >/dev/null 2>&1; then
-            runuser -l "$target_user" -c "$*" 2>/dev/null || true
-        else
-            su -l "$target_user" -c "$*" 2>/dev/null || true
-        fi
-    else
-        "$@" 2>/dev/null || true
-    fi
-}
-
-resolve_username() {
-    local user_home="$1"
-
-    if [[ -n "${SUDO_USER:-}" && "${SUDO_USER}" != "root" ]]; then
-        local sudo_home=""
-
-        if command -v getent >/dev/null 2>&1; then
-            sudo_home="$(getent passwd "${SUDO_USER}" | cut -d: -f6 2>/dev/null || true)"
-        fi
-
-        [[ "$sudo_home" == "$user_home" ]] && echo "$SUDO_USER" && return
-    fi
-
-    stat -c '%U' "$user_home" 2>/dev/null || basename "$user_home"
-}
-
 refresh_service_caches() {
-    if command -v update-desktop-database >/dev/null 2>&1; then
-        run_as_root update-desktop-database "${install_prefix}/share/applications" >/dev/null 2>&1 || true
-    fi
-
-    local sycoca_tool=""
-
-    if command -v kbuildsycoca6 >/dev/null 2>&1; then
-        sycoca_tool="kbuildsycoca6"
-    elif command -v kbuildsycoca5 >/dev/null 2>&1; then
-        sycoca_tool="kbuildsycoca5"
-    elif command -v kbuildsycoca >/dev/null 2>&1; then
-        sycoca_tool="kbuildsycoca"
-    fi
-
-    [[ -n "$sycoca_tool" ]] || return 0
-
-    if [[ "$install_mode" == "system" ]]; then
-        local user_home
-
-        for user_home in "${user_homes[@]:-}"; do
-            [[ -d "$user_home" ]] || continue
-            run_as_user "$(resolve_username "$user_home")" "$sycoca_tool" --noincremental
-        done
+    if [[ "$install_mode" == "user" ]]; then
+        refresh_desktop_database "${HOME}/.local/share/applications" "$HOME"
+        refresh_kde_service_cache "$HOME"
     else
-        "$sycoca_tool" --noincremental >/dev/null 2>&1 || true
+        refresh_desktop_database "${install_prefix}/share/applications"
+        local user_home
+        for user_home in "${user_homes[@]}"; do
+            refresh_kde_service_cache "$user_home"
+        done
     fi
 }
 
@@ -356,7 +283,7 @@ publish_shared_install() {
     if [[ "$install_mode" == "system" ]]; then
         package_guard="${script_dir}/scripts/check-system-package.sh"
     fi
-    run_as_root bash -s -- "$staged_prefix" "$install_prefix" "$stage_dir" "$preclean_install" "$package_guard" <<'PUBLISH'
+    run_as_root bash -s -- "$staged_prefix" "$install_prefix" "$stage_dir" "$clean_install" "$package_guard" <<'PUBLISH'
 set -euo pipefail
 staged_prefix="$1"
 prefix="$2"
@@ -458,107 +385,10 @@ done < "$work_dir/obsolete-list"
 PUBLISH
 }
 
-# Complete the install into a staging tree before touching the active prefix.
-# Keep it on the same filesystem for the isolated Debug directory swap.
-stage_parent="${TMPDIR:-/tmp}"
-if [[ "$install_mode" == "user" && "$build_type" == "Debug" ]]; then
-    stage_parent="${install_prefix%/*}"
-    mkdir -p "$stage_parent"
-fi
-stage_dir="$(mktemp -d "${stage_parent}/latte-install.XXXXXXXX")"
-trap '[[ -f "$stage_dir/retain-backup" ]] || rm -rf -- "$stage_dir" 2>/dev/null || run_as_root rm -rf -- "$stage_dir"' EXIT
-DESTDIR="$stage_dir" cmake --install .
-staged_prefix="${stage_dir}${install_prefix}"
-for artifact in \
-        bin/latte-dock-ng \
-        share/applications/org.kde.latte-dock.desktop \
-        share/plasma/plasmoids/org.kde.latte.plasmoid/metadata.json \
-        share/plasma/plasmoids/org.kde.latte.containment/metadata.json \
-        share/plasma/shells/org.kde.latte.shell/metadata.json \
-        share/latte/indicators/default/metadata.json; do
-    if [[ ! -s "${staged_prefix}/${artifact}" ]]; then
-        echo "Error: staged install is missing ${artifact}." >&2
-        exit 1
-    fi
-done
-if [[ -n "$kde_install_qmldir" && ! -s "${stage_dir}${kde_install_qmldir}/org/kde/latte/core/qmldir" ]]; then
-    echo "Error: staged install is missing the Latte core QML module." >&2
-    exit 1
-fi
-mkdir -p "${staged_prefix}/share/latte-dock-ng"
-
-# The installed manifest includes only this staged payload. Use CMake's
-# installation rules for package resources so ebuild and script installs agree.
-staged_manifest="${staged_prefix}/share/latte-dock-ng/install-manifest.txt"
-(
-    cd "$staged_prefix"
-    find . \( -type f -o -type l \) -print | while IFS= read -r entry; do
-        printf '%s/%s\n' "$install_prefix" "${entry#./}"
-    done
-) | LC_ALL=C sort -u > "$staged_manifest"
-
-# Serialize publication with other installs and uninstalls of this prefix.
-lock_dir="$install_prefix"
-if [[ "$install_mode" == "user" ]]; then
-    lock_dir="${HOME}/.local"
-    mkdir -p "$lock_dir"
-fi
-exec {install_lock}< "$lock_dir"
-flock --exclusive "$install_lock"
-if [[ "$install_mode" == "system" ]]; then
-    require_unmanaged_latte_install
-fi
-
-if [[ "$preclean_install" == "true" ]]; then
-    cleanup_cmd=(bash "${script_dir}/uninstall.sh" "--${install_mode}" --keep-install)
-    if [[ "$purge_user_data" == "true" ]]; then
-        cleanup_cmd+=(--purge-user-data)
-    fi
-    if [[ "$install_mode" == "user" ]]; then
-        "${cleanup_cmd[@]}"
-    fi
-elif [[ "$purge_user_data" == "true" ]]; then
-    echo "Warning: --purge-user-data is ignored when --no-clean is set."
-fi
-
-if [[ "$install_mode" == "user" && "$build_type" == "Debug" ]]; then
-    # Replacing a dedicated prefix keeps every binary and package on one build.
-    # Keep the previous tree outside the staging trap until promotion succeeds.
-    backup="$(mktemp -d "${stage_parent}/latte-previous.XXXXXXXX")"
-    if [[ -e "$install_prefix" || -L "$install_prefix" ]]; then
-        mv -T -- "$install_prefix" "$backup/install"
-    fi
-    if ! mv -T -- "$staged_prefix" "$install_prefix"; then
-        if [[ -e "$backup/install" || -L "$backup/install" ]]; then
-            mv -T -- "$backup/install" "$install_prefix"
-        fi
-        rmdir -- "$backup"
-        exit 1
-    fi
-    rm -rf -- "$backup"
-else
-    previous_manifest="${install_prefix}/share/latte-dock-ng/install-manifest.txt"
-    if [[ "$preclean_install" != "true" && -f "$previous_manifest" ]]; then
-        LC_ALL=C sort -u "$staged_manifest" "$previous_manifest" > "$stage_dir/overlay-manifest"
-        mv -- "$stage_dir/overlay-manifest" "$staged_manifest"
-    fi
-    publish_shared_install
-    # A refused system publication must leave caches and user data intact.
-    if [[ "$install_mode" == "system" && "$preclean_install" == "true" ]]; then
-        "${cleanup_cmd[@]}"
-    fi
-    refresh_service_caches
-fi
-
-# ── Save install metadata ─────────────────────────────────────────────────────
-printf '%s\n' "$install_mode"   > "${build_dir}/.install-mode"
-printf '%s\n' "$install_prefix" > "${build_dir}/.install-prefix"
-[[ -n "$kde_install_qmldir" ]] && printf '%s\n' "$kde_install_qmldir" > "${build_dir}/.install-qmldir"
-
-# ── Post-install instructions ─────────────────────────────────────────────────
-if [[ "$install_mode" == "user" && "$build_type" == "Debug" ]]; then
-    env_file="${HOME}/.config/latte-dock-ng/dev-env.sh"
-    mkdir -p "${HOME}/.config/latte-dock-ng"
+stage_debug_registration() {
+    local registration_dir="$1"
+    local env_file="${registration_dir}/.config/latte-dock-ng/dev-env.sh"
+    mkdir -p -- "${env_file%/*}"
     cat > "$env_file" <<ENVEOF
 # latte-dock-ng user-local install environment
 # Generated by install.sh — source this before running latte-dock-ng
@@ -608,25 +438,179 @@ ENVEOF
 
     # KWin uses the real executable in Exec to authorize Wayland protocols.
     # Register only desktop metadata, without exporting the Debug data tree.
-    applications_dir="${HOME}/.local/share/applications"
-    mkdir -p "$applications_dir" "${HOME}/.local/bin"
+    local applications_dir="${registration_dir}/.local/share/applications"
+    local launcher="${registration_dir}/.local/bin/latte-dock-ng-dev"
+    mkdir -p -- "$applications_dir" "${launcher%/*}"
     awk '
         /^\[Desktop Entry\]$/ { print; print "NoDisplay=true"; next }
         !/^NoDisplay=/
-    ' "${install_prefix}/share/applications/org.kde.latte-dock.desktop" \
+    ' "${staged_prefix}/share/applications/org.kde.latte-dock.desktop" \
         > "${applications_dir}/org.kde.latte-dock.dev.desktop"
-    if [[ -f "${install_prefix}/share/applications/org.kde.latte-dock.preview.desktop" ]]; then
-        cp -- "${install_prefix}/share/applications/org.kde.latte-dock.preview.desktop" \
+    if [[ -f "${staged_prefix}/share/applications/org.kde.latte-dock.preview.desktop" ]]; then
+        cp -- "${staged_prefix}/share/applications/org.kde.latte-dock.preview.desktop" \
             "${applications_dir}/org.kde.latte-dock.preview.dev.desktop"
     fi
-    cat > "${HOME}/.local/bin/latte-dock-ng-dev" <<'LAUNCHER'
+    cat > "$launcher" <<'LAUNCHER'
 #!/usr/bin/env bash
 set -e
 source "${HOME}/.config/latte-dock-ng/dev-env.sh"
 exec "${HOME}/.local/opt/latte-dock-ng-dev/bin/latte-dock-ng" "$@"
 LAUNCHER
-    chmod +x "${HOME}/.local/bin/latte-dock-ng-dev"
-    refresh_service_caches
+    chmod +x "$launcher"
+}
+
+publish_debug_install() (
+    registration_dir="$stage_dir/debug-registration"
+    previous_entries="$stage_dir/previous-registration"
+    previous_prefix="$stage_dir/previous-install"
+    stage_debug_registration "$registration_dir"
+    mkdir -p -- "$previous_entries"
+
+    cd "$HOME"
+    registrations=()
+    for path in "${debug_registration_paths[@]}"; do
+        [[ -f "$registration_dir/$path" ]] || continue
+        if [[ -e "$path" || -L "$path" ]]; then
+            if [[ ! -f "$path" && ! -L "$path" ]]; then
+                echo "Error: Debug registration target is not a file: $HOME/$path" >&2
+                exit 1
+            fi
+            cp -a --parents -- "$path" "$previous_entries"
+        fi
+        registrations+=("$path")
+    done
+
+    prefix_publish_started=false
+    touched_entries=()
+    rollback_debug_install() {
+        local status=$?
+        local restore_failed=false path
+        trap - EXIT
+        if ((status != 0)); then
+            echo "Info: restoring the previous Debug installation." >&2
+            for path in "${touched_entries[@]}"; do
+                if [[ -e "$previous_entries/$path" || -L "$previous_entries/$path" ]]; then
+                    cp -a --remove-destination -- "$previous_entries/$path" "$path" || restore_failed=true
+                else
+                    rm -f -- "$path" || restore_failed=true
+                fi
+            done
+            if [[ "$prefix_publish_started" == true ]]; then
+                rm -rf -- "$install_prefix" || restore_failed=true
+            fi
+            if [[ -e "$previous_prefix" || -L "$previous_prefix" ]]; then
+                mv -T -- "$previous_prefix" "$install_prefix" || restore_failed=true
+            fi
+            if [[ "$restore_failed" == true ]]; then
+                touch "$stage_dir/retain-backup"
+                echo "Error: Debug restore failed. Backup files remain in $stage_dir." >&2
+            fi
+        fi
+        exit "$status"
+    }
+    trap rollback_debug_install EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+
+    if [[ -e "$install_prefix" || -L "$install_prefix" ]]; then
+        mv -T -- "$install_prefix" "$previous_prefix"
+    fi
+    prefix_publish_started=true
+    mv -T -- "$staged_prefix" "$install_prefix"
+    for path in "${registrations[@]}"; do
+        mkdir -p -- "${path%/*}"
+        touched_entries+=("$path")
+        cp -a --remove-destination -- "$registration_dir/$path" "$path"
+    done
+)
+
+# Complete the install into a staging tree before touching the active prefix.
+# Keep it on the same filesystem for the isolated Debug directory swap.
+stage_parent="${TMPDIR:-/tmp}"
+if [[ "$install_mode" == "user" && "$build_type" == "Debug" ]]; then
+    stage_parent="${install_prefix%/*}"
+    mkdir -p "$stage_parent"
+fi
+stage_dir="$(mktemp -d "${stage_parent}/latte-install.XXXXXXXX")"
+trap '[[ -f "$stage_dir/retain-backup" ]] || rm -rf -- "$stage_dir" 2>/dev/null || run_as_root rm -rf -- "$stage_dir"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+DESTDIR="$stage_dir" cmake --install .
+staged_prefix="${stage_dir}${install_prefix}"
+for artifact in \
+        bin/latte-dock-ng \
+        share/applications/org.kde.latte-dock.desktop \
+        share/plasma/plasmoids/org.kde.latte.plasmoid/metadata.json \
+        share/plasma/plasmoids/org.kde.latte.containment/metadata.json \
+        share/plasma/shells/org.kde.latte.shell/metadata.json \
+        share/latte/indicators/default/metadata.json; do
+    if [[ ! -s "${staged_prefix}/${artifact}" ]]; then
+        echo "Error: staged install is missing ${artifact}." >&2
+        exit 1
+    fi
+done
+if [[ -n "$kde_install_qmldir" && ! -s "${stage_dir}${kde_install_qmldir}/org/kde/latte/core/qmldir" ]]; then
+    echo "Error: staged install is missing the Latte core QML module." >&2
+    exit 1
+fi
+mkdir -p "${staged_prefix}/share/latte-dock-ng"
+
+# The installed manifest includes only this staged payload. Use CMake's
+# installation rules for package resources so ebuild and script installs agree.
+staged_manifest="${staged_prefix}/share/latte-dock-ng/install-manifest.txt"
+(
+    cd "$staged_prefix"
+    find . \( -type f -o -type l \) -print | while IFS= read -r entry; do
+        printf '%s/%s\n' "$install_prefix" "${entry#./}"
+    done
+) | LC_ALL=C sort -u > "$staged_manifest"
+
+# Serialize publication with other installs and uninstalls of this prefix.
+lock_dir="$install_prefix"
+if [[ "$install_mode" == "user" ]]; then
+    lock_dir="${HOME}/.local"
+    mkdir -p "$lock_dir"
+fi
+exec {install_lock}< "$lock_dir"
+flock --exclusive "$install_lock"
+if [[ "$install_mode" == "system" ]]; then
+    require_unmanaged_latte_install
+fi
+
+if [[ "$install_mode" == "user" && "$build_type" == "Debug" ]]; then
+    publish_debug_install
+else
+    previous_manifest="${install_prefix}/share/latte-dock-ng/install-manifest.txt"
+    if [[ "$clean_install" != "true" && -f "$previous_manifest" ]]; then
+        LC_ALL=C sort -u "$staged_manifest" "$previous_manifest" > "$stage_dir/overlay-manifest"
+        mv -- "$stage_dir/overlay-manifest" "$staged_manifest"
+    fi
+    publish_shared_install
+fi
+
+# Remove caches and explicitly requested user data only after publication.
+if [[ "$clean_install" == "true" ]]; then
+    cleanup_cmd=(bash "${script_dir}/uninstall.sh" "--${install_mode}" --keep-install)
+    if [[ "$purge_user_data" == "true" ]]; then
+        cleanup_cmd+=(--purge-user-data)
+    fi
+    "${cleanup_cmd[@]}"
+elif [[ "$purge_user_data" == "true" ]]; then
+    echo "Warning: --purge-user-data is ignored when --no-clean is set."
+fi
+refresh_service_caches
+
+# ── Save install metadata ─────────────────────────────────────────────────────
+printf '%s\n' "$install_mode"   > "${build_dir}/.install-mode"
+printf '%s\n' "$install_prefix" > "${build_dir}/.install-prefix"
+if [[ -n "$kde_install_qmldir" ]]; then
+    printf '%s\n' "$kde_install_qmldir" > "${build_dir}/.install-qmldir"
+else
+    rm -f -- "${build_dir}/.install-qmldir"
+fi
+
+# ── Post-install instructions ─────────────────────────────────────────────────
+if [[ "$install_mode" == "user" && "$build_type" == "Debug" ]]; then
     printf 'Info: Run the isolated build with %s/.local/bin/latte-dock-ng-dev --replace\n' "$HOME"
 elif [[ "$install_mode" == "user" ]]; then
     printf 'Info: Run the user build with %s/bin/latte-dock-ng --replace\n' "$install_prefix"

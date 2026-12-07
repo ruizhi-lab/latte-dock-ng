@@ -33,10 +33,15 @@ void PackagingContractTest::distroInstallPackagingContractsStayInSync()
     QVERIFY(installSource.contains(QStringLiteral("--build-dir <path>")));
     QVERIFY(installSource.contains(QStringLiteral("LATTE_BUILD_DIR")));
     QVERIFY(installSource.contains(QStringLiteral("lib/x86_64-linux-gnu/qt6/qml")));
-    QVERIFY(installSource.contains(QStringLiteral("refresh_service_caches()")));
-    QVERIFY(installSource.contains(QStringLiteral("update-desktop-database \"${install_prefix}/share/applications\"")));
-    QVERIFY(installSource.contains(QStringLiteral("kbuildsycoca6")));
-    QVERIFY(installSource.contains(QStringLiteral("--noincremental")));
+    QVERIFY(installSource.contains(QStringLiteral("scripts/install-common.sh")));
+    QVERIFY(uninstallSource.contains(QStringLiteral("scripts/install-common.sh")));
+    QVERIFY(installSource.contains(QStringLiteral("refresh_desktop_database \"${install_prefix}/share/applications\"")));
+    QFile commonInstallScript(QStringLiteral(LATTE_SOURCE_DIR "/scripts/install-common.sh"));
+    QVERIFY(commonInstallScript.open(QFile::ReadOnly));
+    const QString commonInstallSource = QString::fromUtf8(commonInstallScript.readAll());
+    QVERIFY(commonInstallSource.contains(QStringLiteral("update-desktop-database")));
+    QVERIFY(commonInstallSource.contains(QStringLiteral("kbuildsycoca6")));
+    QVERIFY(commonInstallSource.contains(QStringLiteral("--noincremental")));
 
     QFile mainSourceFile(QStringLiteral(LATTE_SOURCE_DIR "/app/main.cpp"));
     QVERIFY(mainSourceFile.open(QFile::ReadOnly));
