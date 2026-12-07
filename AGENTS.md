@@ -22,4 +22,5 @@
 - [Code changes](.agents/skills/latte-code-changes/SKILL.md) for implementation.
 - [Runtime retest](.agents/skills/latte-runtime-retest/SKILL.md) for Plasma tests.
 - [Release](.agents/skills/latte-release/SKILL.md) for an explicit release request.
-- [Modernization queue](docs/modernization-execution-queue.md) for deferred work.
+- [Performance guide](docs/performance-validation-guide.md) for profiling and
+  regression checks.

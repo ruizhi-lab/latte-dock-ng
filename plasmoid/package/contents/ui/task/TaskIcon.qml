@@ -117,11 +117,7 @@ Item {
             height: isZoomed ? maxLength : taskIconItem.height
             scale: isZoomed ? currentLength / maxLength : 1
         }
-        // Always visible — badges render as overlays on top (z:30).
-        // Previously hidden when badges were active, which forced the icon
-        // through a MultiEffect pipeline that produced subtly different
-        // sizing (issue #27).
-
+        // Overlay badges without changing the icon raster or its sizing.
         readonly property real size: Math.min(width,height)
 
         ///states for launcher animation
@@ -436,13 +432,6 @@ Item {
         id: brightnessTaskEffect
         z: 12
         anchors.fill: parent
-
-        //! HACK TO AVOID PIXELIZATION
-        //! WORKAROUND: When Effects are enabled e.g. BrightnessContrast, Colorize etc.
-        //! the icon appears pixelated. It is even most notable when parabolic.factor.zoom === 1
-        //! I don't know enabling cached=true helps, but it does.
-        //! In Question?
-        //cached: true
 
         source: badgesLoader.active ? badgesLoader : taskIconItem
 

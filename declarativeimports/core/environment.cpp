@@ -35,11 +35,8 @@ Environment::Environment(QObject *parent)
         QIcon::setThemeName(initialTheme);
     }
 
-    // KF6: iconLoaderSettingsChanged is emitted whenever any icon setting
-    // changes (theme, size, effects).  Previously iconChanged(int) was also
-    // connected, but that signal fires once per icon group (Desktop, Toolbar,
-    // MainToolbar …) and during theme switches caused a flood of QML binding
-    // re-evaluations that could crash when Svg objects were being recreated.
+    // Observe icon settings once per change. Per-group iconChanged signals
+    // can flood bindings while SVG objects are being recreated.
     // KIconLoader initializes desktop integration synchronously; that is not
     // available in the offscreen/minimal platforms used by QML smoke tests.
     const bool desktopIntegrationAvailable = QGuiApplication::platformName() != QLatin1String("offscreen")

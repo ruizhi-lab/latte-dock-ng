@@ -177,9 +177,7 @@ void ViewsHandler::initViewTemplatesSubMenu()
         openTemplatesDirectory->setIcon(QIcon::fromTheme(QStringLiteral("edit")));
 
         connect(openTemplatesDirectory, &QAction::triggered, this, [this]() {
-            //! Custom *.view.latte templates live in this folder, which Templates::Manager watches. It is opened as a
-            //! folder: the file that this item used to name is not in the folder, so the file manager showed a listing
-            //! with nothing highlighted. The folder is created when missing, so the window opens on every system.
+            // Templates::Manager watches this directory. Create it before opening it.
             const QString folder = Latte::configPath() + QLatin1String("/latte/templates");
             QDir().mkpath(folder);
 
@@ -310,8 +308,6 @@ void ViewsHandler::newView(const Data::Generic &templateData)
     Data::ViewsTable views = Latte::Layouts::Storage::self()->views(templateData.id);
 
     if (views.rowCount() <= 0) {
-        //! The file holds no dock: a file of another kind, or an empty one. Refuse it visibly and name the file. This
-        //! used to return without a word, so the New menu and Import looked like they did nothing.
         qCWarning(latteSettings) << "No dock is added: the dock file" << templateData.id << "has no dock.";
         showInlineMessage(i18nc("settings:dock file without dock", "<b>%1</b> has no dock, so no dock was added.", templateData.name), KMessageWidget::Warning);
         return;

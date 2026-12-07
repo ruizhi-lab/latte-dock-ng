@@ -1096,15 +1096,6 @@ inline void autoClearQmlCacheOnVersionChange()
     }
 }
 
-//! POSIX signal handler for SIGTERM/SIGINT/SIGHUP.
-//! Qt6 catches these signals and translates them to application events,
-//! but the default translation may not set session-ending flags early
-//! enough. This handler ensures the session-ending property is set
-//! immediately so the Corona fast-shutdown path activates.
-//!
-//! During system shutdown the Wayland compositor may disconnect before
-//! the Qt event loop processes the signal → quit translation.  Setting
-//! the session-ending marker on the signal handler side guarantees that
 inline void filterDebugMessageOutput(QtMsgType type, const QMessageLogContext &context, const QString &msg)
 {
     // `context` (function/line) is only printed in debug builds.
@@ -1138,8 +1129,7 @@ inline void filterDebugMessageOutput(QtMsgType type, const QMessageLogContext &c
         // Qt 6 internal: Drag.imageSource from grabToImage triggers this
         // even when targetSize is passed — harmless.
         || msg.contains(QLatin1String("sourceSize request for image url that came from grabToImage"))
-        // Plasma notifications applet in Latte's system tray may race plasmashell
-        // for system-level DBus names. plasmashell owning them is expected.
+        // Plasma can retain the session notification service while Latte observes it.
         || msg == QLatin1String("Failed to register Notification service on DBus")
         || msg == QLatin1String("Failed to register JobViewServer service on DBus, is kuiserver running?")
         || msg == QLatin1String("Failed to register JobViewServer DBus object")

@@ -1502,9 +1502,7 @@ bool GenericLayout::newView(const QString &templateName)
         return false;
     }
 
-    //! templateName is the shown name or the untranslated base name (viewtemplatenames.h). The template files are
-    //! the authoritative source. An unknown name must not fail silently: --available-dock-templates lists base
-    //! names, and under a translated UI a listed name used to add nothing and log nothing.
+    // Accept both the displayed name and the base name listed by --available-dock-templates.
     Templates::Manager *templatesManager = m_corona->templatesManager();
     const QString templatefilepath = templatesManager->viewTemplateFilePath(templateName);
 

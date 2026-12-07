@@ -208,8 +208,6 @@ void drawBackground(QPainter *painter, const QStyle *style, const QStyleOptionMe
 {
     QStyleOptionMenuItem backOption = option;
     backOption.text.clear();
-    //! Remove the focus dotted lines
-    //   iconOption.state = (option.state & ~QStyle::State_HasFocus);
 
     style->drawControl(QStyle::CE_MenuItem, &backOption, painter);
 }

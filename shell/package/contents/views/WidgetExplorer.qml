@@ -582,11 +582,6 @@ PC3.Page {
                 widgetExplorer.uninstall(applets[i])
             }
             applets = []
-
-            /*if (sidePanelStack.state !== "widgetExplorer" && widgetExplorer) {
-                widgetExplorer.destroy()
-                widgetExplorer = null
-            }*/
         }
     }
 }

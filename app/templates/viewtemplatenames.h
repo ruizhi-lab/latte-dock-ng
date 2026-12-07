@@ -25,16 +25,9 @@ struct ViewTemplateEntry
 //! so "My.Dock.view.latte" gives "My.Dock"; QFileInfo::baseName() would cut it at the first dot.
 QString viewTemplateBaseName(const QString &filePath);
 
-//! Returns the id of the template that a requested name selects, or an empty string.
-//!
-//! Trigger: --add-dock and the D-Bus addView() accept a name. In a translated session the
-//! listed name ("Default Dock") differs from the shown name ("默认停靠栏"), and the lookup
-//! used to match only the shown name, so the listed name added nothing and logged nothing.
-//! Authoritative source: the template files. Both names come from the same entry, and the
-//! shown name is derived from the file. Shown names are tried first, in table order, which
-//! keeps every name that selected a template before selecting the same one. Base names are
-//! the fallback. The caller must use the same table for the start-up check and the running
-//! dock, or one of them would accept a name the other rejects.
+//! Select a template by its displayed name first, then by its untranslated
+//! file name. Use the same table for startup and running-dock D-Bus requests.
+//! Returns an empty string when no template matches.
 QString selectViewTemplateId(const QList<ViewTemplateEntry> &templates, const QString &name);
 
 }

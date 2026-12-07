@@ -1,9 +1,9 @@
 # Architecture Overview
 
 This map describes the boundaries of the current implementation.
-[AGENTS.md](../AGENTS.md) defines the architecture charter and coding rules;
-local comments and tests define detailed behavior. Update this map when a
-component boundary changes and keep workaround rationale beside the relevant code.
+See the [architecture contracts](architecture-contracts.md) for invariants and
+[AGENTS.md](../AGENTS.md) for repository rules. Document workarounds beside the
+code that needs them.
 
 ## Components and entry points
 
@@ -115,8 +115,8 @@ Behavioral regressions may still need narrowly justified version checks.
 Keep existing host/plugin boundaries, persistence formats, D-Bus interfaces and
 QML names stable while extracting policy. Treat Qt/Plasma private integration as
 a maintenance constraint with focused tests, not a general-purpose public API.
-For popup geometry, follow the hard rule in AGENTS.md and the implementation in
-[dialog.cpp](../declarativeimports/core/dialog.cpp).
+For popup geometry, see the [architecture contracts](architecture-contracts.md)
+and the [dialog adapter](../declarativeimports/core/dialog.cpp).
 
 Preserve preview-helper process isolation and its fallback. Use the
 `latte-dock-ng` application icon name because older themes may substitute
@@ -124,8 +124,8 @@ legacy artwork for `latte-dock`. Debian Plasma 6.3 lacks a filesystem
 `org.kde.plasma.plasmoid` module. Register it lazily to preserve Qt 6.8
 attached-type lookup.
 
-The [modernization queue](modernization-execution-queue.md) records the
-evidence required to revisit deferred architecture and performance candidates.
+Extract shared policy when it resolves an ownership defect, removes duplication
+or provides a measured maintenance or build benefit.
 
 ## Qt reference semantics
 

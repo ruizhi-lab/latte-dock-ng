@@ -235,16 +235,6 @@ void ContextMenuLayerQuickItem::mousePressEvent(QMouseEvent *event)
         return;
     }
 
-    //the plugin can be a single action or a context menu
-    //Don't have an action list? execute as single action
-    //and set the event position as action data
-    /*if (plugin->contextualActions().length() == 1) {
-            QAction *action = plugin->contextualActions().at(0);
-            action->setData(event->pos());
-            action->trigger();
-            event->accept();
-            return;
-        }*/
     //FIXME: very inefficient appletAt() implementation
     Plasma::Applet *applet = nullptr;
 
@@ -691,19 +681,6 @@ void ContextMenuLayerQuickItem::addContainmentActions(QMenu *desktopMenu, const 
     }
 
     QList<QAction *> actions = plugin->contextualActions();
-
-    /*   for (const QAction *act : actions) {
-        if (act->menu()) {
-            //this is a workaround where Qt now creates the menu widget
-            //in .exec before oxygen can polish it and set the following attribute
-            act->menu()->setAttribute(Qt::WA_TranslucentBackground);
-            //end workaround
-
-            if (act->menu()->winId()) {
-                act->menu()->windowHandle()->setTransientParent(m_latteView);
-            }
-        }
-    }*/
 
     desktopMenu->addActions(actions);
 }

@@ -8,14 +8,8 @@ import QtQuick
 import org.kde.pipewire as PipeWire
 import org.kde.taskmanager as TaskManager
 
-// Mirrors plasma-desktop's applets/taskmanager/qml/PipeWireThumbnail.qml.
-// Latte previously wrapped this in an opacity-animation Item with
-// `enabled: false` and `visible: waylandItem.nodeId > 0` guards, which
-// prevented the source from ever producing frames (you'd get the
-// thumbnail frame but no contents, plus periodic "No QSGTexture provided
-// from updateSampledImage()" warnings while nodeId was 0). Sticking close
-// to upstream lets PipeWireSourceItem manage its own readiness via the
-// `ready` property; ToolTipInstance gates visibility on that.
+// PipeWireSourceItem owns capture readiness. ToolTipInstance uses its ready
+// state to show frames without blocking the capture source.
 PipeWire.PipeWireSourceItem {
     id: pipeWireSourceItem
 

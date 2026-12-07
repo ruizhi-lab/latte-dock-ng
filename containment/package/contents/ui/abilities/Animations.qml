@@ -18,11 +18,7 @@ Ability.AnimationsPrivate {
     duration.small: LatteCore.Environment.shortDuration
 
     speedFactor.normal: 1.0
-    //! speedFactor multiplies animation durations, so x1/x2/x3 map to
-    //! 1x/2x/3x durations. This matches the plasmoid's own "xN duration"
-    //! semantics (plasmoid/main.qml) so the setting behaves identically in
-    //! standalone and Latte Dock modes, and the differences are clearly
-    //! perceptible (previously 0.75/1.0/1.15 were too subtle to notice).
+    // Use the same duration multipliers as the standalone tasks applet.
     speedFactor.current: {
         if (!active || plasmoid.configuration.durationTime === 0) {
             return 0;

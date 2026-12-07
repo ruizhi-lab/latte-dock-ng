@@ -134,11 +134,6 @@ Item {
     function addPrediction(currentLength, prediction) {
         history.unshift({current: currentLength, predicted: prediction});
 
-        /* console.log(" -- PREDICTION ARRAY -- ");
-        for(var i=0; i<history.length; ++i) {
-            console.log( i + ". " + history[i].current + " : " + history[i].predicted);
-        }*/
-
         if (history.length > historyMaxSize) {
             history.splice(historyMinSize, history.length - historyMinSize);
         }

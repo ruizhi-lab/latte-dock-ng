@@ -2,6 +2,9 @@
 
 This project uses automated tests as a regression safety net for core Latte Dock NG behavior. New fixes and feature changes should add focused tests for the behavior they touch, especially when the code handles layout data, indicator packages, QML plugins, window metadata, settings models, or import/export paths.
 
+For workload profiling and A/B comparisons, use the
+[performance validation guide](performance-validation-guide.md).
+
 ## Test Targets
 
 Autotests live under `autotests/` and are built only when `BUILD_TESTING=ON`.
@@ -428,20 +431,18 @@ to one visible control, and verify the pointer in a fresh screenshot before
 clicking. Do not print, copy into the repository, or retain Xauthority cookie
 contents; stop any temporary input daemon after the test.
 
-The Layout Editor's Docks table can apply a new edge and move the visible Dock,
-but that UI change does not prove whether the existing QML root received
-`locationChanged` or was recreated. For P3a, use the Dock's own Edit Dock panel
-for a direct transition, and instrument `refreshTaskLayoutPass()` with the
-compiled QML cache handled explicitly. A missing marker is inconclusive:
-verify that the edited QML was loaded before treating it as evidence about the
-handler.
+Use the Dock's Edit Dock panel to test a direct edge change. When measuring
+refresh behavior, instrument `refreshTaskLayoutPass()` and record whether the
+existing QML root receives `locationChanged` or is recreated. A refresh
+optimization needs a production acknowledgement that geometry for the latest
+change has been published.
 
 Temporary QML source probes can be masked by the compiled cache:
 the Dock clears `~/.cache/lattedock/qmlcache` only when its
 `VERSION-QMLCACHEREVISION` marker changes. To test an edited installed QML file,
 preserve the cache reversibly, force a fresh compile in an isolated test, then
-restore both the source and cache before the ordinary Dock launch. A missing
-probe log without this check does not prove that the QML event was not fired.
+restore both the source and cache before the ordinary Dock launch. Verify that
+the instrumented QML loaded before interpreting a missing probe log.
 
 ## Runtime Retest Workflow
 

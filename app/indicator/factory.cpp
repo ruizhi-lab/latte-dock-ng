@@ -206,12 +206,6 @@ void Factory::reload(const QString &indicatorPath)
             }
 
             qCDebug(latteIndicator) << " Indicator Package Loaded ::: " << metadata.name() << " [" << metadata.pluginId() << "]" << " - [" << indicatorPath << "]";
-
-            /*qCDebug(latteIndicator) << " Indicator value ::: " << metadata.pluginId();
-                            qCDebug(latteIndicator) << " Indicator value ::: " << metadata.fileName();
-                            qCDebug(latteIndicator) << " Indicator value ::: " << metadata.value(QStringLiteral("X-Latte-MainScript"));
-                            qCDebug(latteIndicator) << " Indicator value ::: " << metadata.value("X-Latte-ConfigUi");
-                            qCDebug(latteIndicator) << " Indicator value ::: " << metadata.value("X-Latte-ConfigXml");*/
         }
     }
 

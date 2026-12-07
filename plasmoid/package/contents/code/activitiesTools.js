@@ -96,32 +96,14 @@ function saveLaunchers(){
     for(var i=size-1; i>=0; --i){
         var activitySaving = get(launchersOnActivities[i].id);
         if(activitySaving.launchers.length>0){
-        /*    console.log("------- "+activitySaving.id+" ----------");
-            for(var j=0; j<activitySaving.launchers.length; ++j){
-                console.log(activitySaving.launchers[j]);
-            }*/
-
             returnedStringList = returnedStringList.concat(String(activitySaving.id));
             returnedStringList = returnedStringList.concat(String(activitySaving.launchers.length));
-            // this creates segmentation faults in some cases!!!!
-          //  returnedStringList = returnedStringList.concat(activitySaving.launchers);
-
-            //this fixes the segmentation fault of previous command....
+            // Convert each launcher to a string before appending it.
             for(var j=0; j<activitySaving.launchers.length; ++j){
                 returnedStringList.push(String(activitySaving.launchers[j]));
             }
-
-            ///check returnedStringList integrity
-     /*       for(var j=0; j<returnedStringList.length; ++j){
-                console.log("--- "+j+". "+returnedStringList[j]);
-            }*/
         }
     }
-
-  /*  console.log("I am out..... "+returnedStringList.length);
-    for(var i=0; i<returnedStringList.length; ++i){
-        console.log(i+". "+returnedStringList[i]);
-    }*/
 
     plasmoid.configuration.launchers = returnedStringList.join(";");
 }
@@ -139,9 +121,6 @@ function updateLaunchers(launcherList){
         tempList =[];
     }
 
-    //
-    //  if(get(currentActivity))
-
     var currentList = get(currentActivity);
 
     var resultedCurrent = [];
@@ -157,11 +136,6 @@ function updateLaunchers(launcherList){
             resultedCurrent.unshift(String(result));
         }
     }
-
- /*   console.log("---- To Be Set List ------");
-    for(var j=0; j<resultedCurrent.length; ++j){
-        console.log(resultedCurrent[j]);
-    }*/
 
     setActivityLaunchers(resultedCurrent, currentActivity);
     setDefaultLaunchers(tempList);
@@ -252,11 +226,6 @@ function setActivityLaunchers(launchersList, actId){
         var res = {id:actId, launchers:launchersList};
         launchersOnActivities.push(res);
     }
-
- /*   console.log("New Memory List: "+get(actId).launchers);
-    for(var j=0; j<get(actId).launchers.length; ++j){
-        console.log(get(actId).launchers[j]);
-    } */
 }
 
 ///from launcher to All Activities to the current only and vice versa

@@ -126,6 +126,18 @@ when deeper traces are needed.
    slope. RSS need not return byte-for-byte because allocators can retain pages.
    Investigate a growth trend with object/allocation evidence, not RSS alone.
 
+## Prior measurements
+
+- The Release title-only fast path produced no measurable CPU or PSS savings.
+  Measure latency against individual title events before revisiting it.
+- Sharing task queries produced zero CPU delta and a median PSS difference of
+  −15 KiB across five pairs. Revisit this if a representative workload shows
+  meaningful duplicate-model cost.
+- Changing background shadows produced zero texture-operation or median frame
+  time delta across five RHI pairs. Identify removable work first.
+- QML module caching produced mixed results by component. Verify a repeatable
+  cold and warm benefit with an override-safe prototype before adopting it.
+
 ## Functional acceptance
 
 Run the affected GCC/Clang tests and QML checks before desktop retest. Preserve

@@ -1052,14 +1052,6 @@ QRegion Corona::availableScreenRegionWithCriteria(int id,
         }
     }
 
-    /*qCDebug(latteApp) << "::::: FREE AREAS :::::";
-
-    for (int i = 0; i < available.rectCount(); ++i) {
-        qCDebug(latteApp) << available.rects().at(i);
-    }
-
-    qCDebug(latteApp) << "::::: END OF FREE AREAS :::::";*/
-
     if (m_availableCacheValid && activityid.isEmpty() && !desktopUse && ignoreModes.isEmpty() && ignoreEdges.isEmpty()) {
         m_availableRegionCache[id] = available;
     }

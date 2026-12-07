@@ -106,15 +106,8 @@ function insertIndexAt(above, x, y) {
         return above.itemIndex;
     } else {
         var distance = root.vertical ? y : x;
-        //var step = root.vertical ? LayoutManager.taskWidth() : LayoutManager.taskHeight();
         var step = appletAbilities.metrics.totals.length;
         var stripe = Math.ceil(distance / step);
-
-        /* if (stripe === LayoutManager.calculateStripes()) {
-            return tasksModel.count - 1;
-        } else {
-            return stripe * LayoutManager.tasksPerStripe();
-        }*/
 
         if (stripe <= 0) {
             return 0;

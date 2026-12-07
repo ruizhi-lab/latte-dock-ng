@@ -3460,7 +3460,7 @@ void SourceContractTest::windowHintPerformanceTraceMarksScheduledAndExecutedWork
     const QString waylandSource = QString::fromUtf8(wayland.readAll());
 
     // Title notifications enter the metadata path; geometry and state changes
-    // retain the full hint-update path for P1a/P1b characterization.
+    // retain the full hint-update path.
     QVERIFY(waylandSource.contains(QStringLiteral("connect(w, &PlasmaWindow::titleChanged, this, &WaylandInterface::updateWindowTitle)")));
     QVERIFY(waylandSource.contains(QStringLiteral("connect(w, &PlasmaWindow::geometryChanged, this, &WaylandInterface::updateWindowGeometry)")));
     QVERIFY(waylandSource.contains(QStringLiteral("Q_EMIT windowChanged(pW->uuid())")));
