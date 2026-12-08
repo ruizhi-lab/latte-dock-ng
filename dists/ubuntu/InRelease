@@ -4,40 +4,40 @@ Hash: SHA512
 Architectures: amd64
 Codename: ubuntu
 Components: main
-Date: Sun, 06 Dec 2026 04:39:58 +0000
+Date: Tue, 08 Dec 2026 13:15:24 +0000
 Description: Latte Dock NG packages
 Label: Latte Dock NG
 Origin: ruizhi-lab
 Suite: ubuntu
 MD5Sum:
- ff0863ea9717258b435fccb5d49dada4              183 Release
- 3f25ff99b3c7d9790ec5ce3e1b7c5414            42715 main/binary-amd64/Packages
- 643a8ba9bc9057c51a0c3f3eedf4ba6f             3377 main/binary-amd64/Packages.gz
+ 21cc508bc7a6687598a83396f55539c3              183 Release
+ 8729ce9a13d100e4c7d8945bc299ed96            44809 main/binary-amd64/Packages
+ 21f85306cd882bfceae8b82d4fbc2c33             3508 main/binary-amd64/Packages.gz
 SHA1:
- 65f13dd29ccf822b582413775c7eff57d6a966bc              183 Release
- b381fd4fe149f1b149454689503e3fae45741b06            42715 main/binary-amd64/Packages
- 092d604d1b40388a7f9261a8c7cf44c4a7e00f07             3377 main/binary-amd64/Packages.gz
+ 7184ea1f2341c1abe0fcbb0f70421509bfa5b3d6              183 Release
+ 3a7422fc2485f76652a454fe3aa3756aa5391879            44809 main/binary-amd64/Packages
+ 7bc93f47b6d17202dcccc2cb584a845d28fefd1b             3508 main/binary-amd64/Packages.gz
 SHA256:
- 3838b4736e3a05492f10478cb6aa42039f4933d9d27462913d2cc04cbd1c34af              183 Release
- 0945f489be789aec37d24812c320a26cd3b996124e61353dcdb88f97ccc94deb            42715 main/binary-amd64/Packages
- 928a9f6e54cfd80c0a57f03f7ce1b42caa3ba3e9100486a9e2f7ff0666eae889             3377 main/binary-amd64/Packages.gz
+ 45b384b9e2d6033f944d1c68af98f2be2d22f0eb8fb0dfa3791e0d9cffd38a70              183 Release
+ 14f34774d63e132f6f4c99b3873a8a7828b42e6261f80b2c78db6fd23718be47            44809 main/binary-amd64/Packages
+ 891cd144052a0cde2d24f7e4c5a49a268a99148ed2f6a31669509f6a0cfc0241             3508 main/binary-amd64/Packages.gz
 SHA512:
- 912ac5a979d86876e3ed50eb4824b80fd90e01ac95c4e760d5eb111e1307480c74b01ea1bed3b159c98f17390442c7aba1155c4408a0cc1a6f3a5f9000d1797e              183 Release
- fe356596d349a6e91607ee704ebad7602a04c26b93b4c986a934a9c8fa587765e2c55b1890185f656649623c4c43d9e466a8855e3979957ccacbda86411809f7            42715 main/binary-amd64/Packages
- 40b769d4d47741e85e61fe1a90f98dda8c16153a64b4fc801edf5879da74356591764170369945a25a85cce59ec6ae2d453fee1ef3ef6a75133109e7677516ea             3377 main/binary-amd64/Packages.gz
+ 5d93263b12cb28ca7ed84a9560827c7cf30b5eefe94808a62be86bd06d86b96aca3735141b6c9b3d83cc34e446eb5dc464c5b35d6a6fe905d1b0bc12b641d46f              183 Release
+ e846bb74a661114aeef0a93ca2f3e686965c368be4902c52dd1e7796c4b773dd730521248a08f028ec70c4bb2256f29c2bab5c38aae1ed24630f2ca744c47108            44809 main/binary-amd64/Packages
+ 3f7c02a20baada78b9893374cd5b32d87c9638ba8f551fa22861eb0ad836e9c4fdb75402e05eef04237a5c0f9abb11f006beb83445d4e330b36f61953fe2ce7b             3508 main/binary-amd64/Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iQIzBAEBCgAdFiEEnfrcz1BaroS8cs9SGXWUTxnyCdQFAmsU5x4ACgkQGXWUTxny
-CdQZzBAAmfINOnl/rPR1lMgesY7NV90krBfszaq3QL+VJNzz4SlE4zy6BVAj17bR
-xLRFZD/TDXa837K/F9cLN3dJp0sMyrEsQ7azLp5dlsPJkrvcxAQjwE9miXMHuWra
-H7qABbvGppMJrylM4Ono/7vfliVRw/ztvkdnRRu7NGowmmtjvdo24SGqEqlYJhH4
-RhS/fs9uQTQmnmV58keUpzittxUDoisov01VaYj4mtQmhNRExmtSy8A59lE17Foj
-SS8N3byoUTWyqZQkETXSqM/ee8dm4/Y9MO3kYaX5nrlSM1k7+5vsf2zdZeMofnO9
-7vLZxEqFXWnXDyCxOjNcmKqq70ZBmTk5WLsgejqG3jrenFfMurYX4Gw3VAb7+I0K
-6tTVEL7KbTdcvD/g8URONGR0rQHgcpLZl4uqZmU4L0wcfj0fT3Mpe+R95lZeMgZ4
-zNer3LNnBk8WmF+aSR1X4NERtHXXyMGVOt767GL5rYM4X5eyWL+OoM67ozGg1Tfx
-y/eSvQUw0HFvq72QaCsdyRXfwDhyS/nnHMlJSVfvaTMv8kFEMtdq7IcwwtF75Yep
-0edCBu2K3+K2h1gWt+Z5rnPDqUgD0RljmAERSbr0Zf4ZW9JMBwJI0uxPl4yxz5O/
-be1RGyKquC8V3kD6yEQ7W3f/UBEPBKOMn6Jwj15P5JoQaY2qlpk=
-=BzvY
+iQIzBAEBCgAdFiEEnfrcz1BaroS8cs9SGXWUTxnyCdQFAmsYAuwACgkQGXWUTxny
+CdT0LA//ShKaAnNExhYY1sDtQ+6+ALmN+BK9dz3MXV2Pehl05ePzbzkCUH1+Iyoi
+OKTvu5nov9tMBj38wkc7ZrnRk/VWGsSYB9RGB+YzhBG76PCv90zlgj7wjFsqb1z4
+A5Ldvu+0oIGAhTReroFzqWbIu3o9//Xlax/swi1jyQlw+yAsktFFSaLwpdh7q5eN
+VbFYpbC6b76IFFYvkkK10guOpWSfhVqF6VMoe2rOiQn/qN/Oo5iK5W8Bg3fzLT/L
+2Uz93eVrsPUiQ8Wd4I/uGNZCpHUgp4Z9UGaKFi9dUqrQNKGBOhUmc0ItD34y9b31
+mEqvVsb8W6X2V14Ub4ZR5GYkin1Wg8eWLSMTBRrbugjy7OAkDtJELxGgh6otADMs
+2upw+DJSJiKVGvW+KHuIB3aqRsGfXYeAyMufs/yA/d2J1/AYqAtg4CvY1uRLMCcC
+AxmC/VbrYzD0xqXjdN4XwlcEt7FV0csmwD+9772Bz84V2wt+8S+a111nj9mTjfIQ
+tsKv12LYBB4x7U4MU7FGeuymM9TIvNzOiN7U/+mkOr3Z8DRMMC8zzIM6uqK1TKIv
+a9LcIv0wHK1zAEEjTHMKERIFXygIIoY0Q6lbvnHtR5K+eMrUJdfqU86K2meiaFGN
+TnVwbXcuy8FsJQpqDPfw2xpkygqqtNOOOl7l48TFGsDcUccN1vs=
+=QJF5
 -----END PGP SIGNATURE-----
