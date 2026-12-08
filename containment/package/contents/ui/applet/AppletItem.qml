@@ -237,7 +237,6 @@ Item {
     property var trackedWindowAppIds: []
 
     readonly property var fallbackTrackedWindowAppIdsByPlugin: ({
-        "org.kde.plasma.trash": ["org.kde.dolphin"],
         "org.kde.plasma.folder": ["org.kde.dolphin"]
     })
 

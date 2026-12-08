@@ -3785,11 +3785,9 @@ void SourceContractTest::appletItemFallbackTrackedWindowsAndConstraintHints()
     QVERIFY(appletItem.open(QFile::ReadOnly));
     const QString src = QString::fromUtf8(appletItem.readAll());
 
-    // fallbackTrackedWindowAppIdsByPlugin must map trash and folder
-    // applets to Dolphin so window tracking works correctly.
-    QVERIFY(src.contains(QStringLiteral("\"org.kde.plasma.trash\"")));
-    QVERIFY(src.contains(QStringLiteral("\"org.kde.plasma.folder\"")));
-    QVERIFY(src.contains(QStringLiteral("\"org.kde.dolphin\"")));
+    // The Trash applet must not inherit ordinary Dolphin window state.
+    QVERIFY(!src.contains(QStringLiteral("\"org.kde.plasma.trash\":")));
+    QVERIFY(src.contains(QStringLiteral("\"org.kde.plasma.folder\": [\"org.kde.dolphin\"]")));
 
     // canFillThickness must use the Plasma constraintHints bitflag.
     QVERIFY(src.contains(QStringLiteral("canFillThickness")));
