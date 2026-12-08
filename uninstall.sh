@@ -244,6 +244,25 @@ fi
 
 # ── Remove manifest-listed files ─────────────────────────────────────────────
 installed_manifest="${install_prefix}/share/latte-dock-ng/install-manifest.txt"
+if [[ -z "$manifest_file" && ! -f "$installed_manifest" ]]; then
+    # Older install.sh versions left only CMake's manifest in the build tree.
+    # Use it only when its metadata identifies this exact installation.
+    build_dirs=()
+    if [[ "$install_mode" == "user" ]]; then
+        build_dirs=("${script_dir}/build-user-${USER:-user}")
+    else
+        build_dirs=("${script_dir}/build" "${script_dir}/build-${USER:-user}")
+    fi
+    for build_dir in "${build_dirs[@]}"; do
+        build_manifest="${build_dir}/install_manifest.txt"
+        [[ -f "$build_manifest" ]] || continue
+        [[ -f "${build_dir}/.install-mode" && -f "${build_dir}/.install-prefix" ]] || continue
+        [[ "$(< "${build_dir}/.install-mode")" == "$install_mode" ]] || continue
+        [[ "$(< "${build_dir}/.install-prefix")" == "$install_prefix" ]] || continue
+        manifest_file="$build_manifest"
+        break
+    done
+fi
 manifest_file="${manifest_file:-$installed_manifest}"
 complete_manifest="false"
 if [[ "$manifest_file" == "$installed_manifest" && -f "$installed_manifest" ]] &&

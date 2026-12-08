@@ -106,6 +106,23 @@ with tempfile.TemporaryDirectory(prefix="latte-script-test-") as temporary_direc
     )
     assert not legacy_module.exists()
 
+    # Older installs have no published manifest, but their default build tree
+    # can provide one when its metadata matches the requested installation.
+    build_artifact = prefix / "share/build-manifest-artifact"
+    build_artifact.write_text("remove")
+    build_dir = source_copy / "build-user-isolated"
+    build_dir.mkdir()
+    (build_dir / ".install-mode").write_text("user\n")
+    (build_dir / ".install-prefix").write_text(f"{prefix}\n")
+    (build_dir / "install_manifest.txt").write_text(f"{build_artifact}\n")
+    result = subprocess.run(
+        ["bash", str(source_copy / "uninstall.sh"), "--user", "--no-purge-user-data"],
+        env=environment, check=True, capture_output=True, text=True,
+    )
+    assert f"Using uninstall manifest: {build_dir / 'install_manifest.txt'}" in result.stdout
+    assert "Warning: uninstall manifest not found" not in result.stdout
+    assert not build_artifact.exists()
+
     # Persisted manifests support custom build directories and reject escapes.
     outside_file = test_root / "unrelated"
     outside_file.write_text("keep")
