@@ -198,10 +198,19 @@ Item {
                     }
                 }
 
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    width: Kirigami.Units.iconSizes.huge
+                    height: width
+                    visible: !!card.modelData.minimized && !capture.captureReady
+                    source: String(card.modelData.iconName || "application-x-executable")
+                    fallback: "application-x-executable"
+                }
+
                 PlasmaComponents.Label {
                     anchors.centerIn: parent
-                    visible: !capture.captureReady
-                    text: card.modelData.minimized ? qsTr("Minimized") : qsTr("Loading preview…")
+                    visible: !card.modelData.minimized && !capture.captureReady
+                    text: qsTr("Loading preview…")
                     color: root.popupTextColor
                 }
 

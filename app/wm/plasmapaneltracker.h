@@ -27,10 +27,10 @@ class PlasmaPanelTracker
     QList<QRect> geometries(const QString &output) const;
     std::optional<bool> hasPanels() const;
     void setMirroringNotifications(bool enabled);
+    Q_SCRIPTABLE Q_INVOKABLE bool suppressPlasmaNotification() const;
 
   public Q_SLOTS:
     void updatePanels(const QString &payload);
-    bool suppressPlasmaNotification() const;
 
   Q_SIGNALS:
     void changed();

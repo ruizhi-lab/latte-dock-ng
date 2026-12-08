@@ -1,3 +1,25 @@
+## [v1.5.3]
+
+### Added
+
+- Preview minimized windows from ordinary tasks, groups, and the separate
+  minimized window section. Select a thumbnail to restore and activate its
+  window. The preview can also close the window.
+
+### Fixed
+
+- Show the application icon when a minimized window cannot be captured.
+- Keep the Trash applet indicator independent of ordinary Dolphin windows
+  on all screens.
+- Route notification popups according to whether a Plasma panel is present.
+- Make source installation and rollback more consistent, and preserve the
+  existing Gentoo revision when republishing the same upstream version.
+
+### Verification
+
+- The local Qt tool differs from the reviewed deep QML lint baseline. The
+  release workflow compares diagnostics using its KDE Neon environment.
+
 ## [v1.5.2]
 
 ### Added

@@ -1388,7 +1388,8 @@ PlasmoidItem {
                                     required property int applicationOrdinal
                                     required property int applicationCount
                                     required property bool applicationBoundary
-                                    readonly property var entryWindow: root.minimizedWindows?.windowFor(windowId) ?? null
+                                    readonly property var taskHost: root
+                                    readonly property var entryWindow: entry.taskHost.minimizedWindows?.windowFor(windowId) ?? null
                                     readonly property string displayTitle: {
                                         const title = entryWindow?.title ?? "";
                                         const application = entryWindow?.applicationName ?? "";
@@ -1404,42 +1405,42 @@ PlasmoidItem {
                                     QtControls.ToolTip.text: Accessible.name
                                     QtControls.ToolTip.delay: hovered ? 400 : 0
                                     QtControls.ToolTip.visible: enabled && (hovered || visualFocus)
-                                        && !(root.isolatedPreviewTask === entry && root.isolatedPreview.visible)
+                                        && !(entry.taskHost.isolatedPreviewTask === entry && entry.taskHost.isolatedPreview.visible)
 
                                     // Share the ordinary task preview controller and its lifetime
                                     // rules; this delegate represents exactly one window.
                                     readonly property bool visualContainsMouse: hovered
                                     readonly property bool isLauncher: false
-                                    readonly property bool inRemoveStage: !enabled || root.disableAllWindowsFunctionality
+                                    readonly property bool inRemoveStage: !enabled || entry.taskHost.disableAllWindowsFunctionality
                                     function isolatedPreviewAnchor() {
                                         const origin = mapToGlobal(0, 0);
                                         return Qt.rect(origin.x, origin.y, width, height);
                                     }
                                     function updateIsolatedPreview() {
-                                        const current = root.minimizedWindows?.windowFor(windowId);
+                                        const current = entry.taskHost.minimizedWindows?.windowFor(windowId);
                                         if (!current)
                                             return;
-                                        root.isolatedPreview.show([{
+                                        entry.taskHost.isolatedPreview.show([{
                                             uuid: windowId, appName: current.applicationName,
                                             title: current.title, launcherUrl: current.launcherUrl,
                                             appPid: current.appPid, minimized: true
-                                        }], isolatedPreviewAnchor(), root.location);
+                                        }], isolatedPreviewAnchor(), entry.taskHost.location);
                                     }
                                     function moveIsolatedPreview() {
-                                        root.isolatedPreview.move(isolatedPreviewAnchor(), root.location);
+                                        entry.taskHost.isolatedPreview.move(isolatedPreviewAnchor(), entry.taskHost.location);
                                     }
                                     function activatePreviewUuid(uuid) {
                                         if (uuid === windowId)
-                                            root.minimizedWindows?.activate(uuid);
+                                            entry.taskHost.minimizedWindows?.activate(uuid);
                                     }
                                     function closePreviewUuid(uuid) {
                                         if (uuid === windowId)
-                                            root.minimizedWindows?.close(uuid);
+                                            entry.taskHost.minimizedWindows?.close(uuid);
                                     }
                                     onHoveredChanged: {
-                                        if (hovered && !inRemoveStage && root.isolatedPreviewsEnabled && !root.contextMenu) {
-                                            if (root.isolatedPreviewTask && root.isolatedPreviewTask !== entry) {
-                                                root.isolatedPreviewTask = entry;
+                                        if (hovered && !inRemoveStage && entry.taskHost.isolatedPreviewsEnabled && !entry.taskHost.contextMenu) {
+                                            if (entry.taskHost.isolatedPreviewTask && entry.taskHost.isolatedPreviewTask !== entry) {
+                                                entry.taskHost.isolatedPreviewTask = entry;
                                                 updateIsolatedPreview();
                                             } else {
                                                 entryPreviewDelay.restart();
@@ -1450,18 +1451,18 @@ PlasmoidItem {
                                     }
                                     Timer {
                                         id: entryPreviewDelay
-                                        interval: Math.min(250, Math.max(150, plasmoid.configuration.previewsDelay))
+                                        interval: Math.min(250, Math.max(150, entry.taskHost.plasmoid.configuration.previewsDelay))
                                         onTriggered: {
-                                            if (entry.hovered && !entry.inRemoveStage && root.isolatedPreviewsEnabled
-                                                    && !root.contextMenu) {
-                                                root.isolatedPreviewTask = entry;
+                                            if (entry.hovered && !entry.inRemoveStage && entry.taskHost.isolatedPreviewsEnabled
+                                                    && !entry.taskHost.contextMenu) {
+                                                entry.taskHost.isolatedPreviewTask = entry;
                                                 entry.updateIsolatedPreview();
                                             }
                                         }
                                     }
                                     Component.onDestruction: {
-                                        if (root.isolatedPreviewTask === entry)
-                                            root.isolatedPreviewTask = null;
+                                        if (entry.taskHost.isolatedPreviewTask === entry)
+                                            entry.taskHost.isolatedPreviewTask = null;
                                     }
 
                                     background: Rectangle {

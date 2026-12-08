@@ -83,11 +83,12 @@ NotificationBridge::NotificationBridge(Plasma::Corona &corona, WindowSystem::Pla
     connect(&corona, &Plasma::Corona::containmentAdded, this, &NotificationBridge::watchContainment);
     connect(&corona, &Plasma::Corona::startupCompleted, this, refreshSoon);
     connect(&Server::self(), &Server::validChanged, this, refreshSoon);
-    for (auto *containment : corona.containments()) {
+    const auto containments = corona.containments();
+    for (auto *containment : containments) {
         watchContainment(containment);
     }
-    bus.connect(bus.baseService(), notificationPath(), service(), QStringLiteral("ActionInvoked"), this, SLOT(localAction(uint, QString)));
-    bus.connect(bus.baseService(), notificationPath(), service(), QStringLiteral("NotificationClosed"), this, SLOT(localClosed(uint, uint)));
+    bus.connect(bus.baseService(), notificationPath(), service(), QStringLiteral("ActionInvoked"), this, SLOT(localAction(uint,QString)));
+    bus.connect(bus.baseService(), notificationPath(), service(), QStringLiteral("NotificationClosed"), this, SLOT(localClosed(uint,uint)));
     refreshSoon();
 }
 
@@ -117,7 +118,8 @@ NotificationBridge::watchContainment(Plasma::Containment *containment)
         m_containments.remove(containment);
         m_refreshTimer.start();
     });
-    for (auto *applet : containment->applets()) {
+    const auto applets = containment->applets();
+    for (auto *applet : applets) {
         watchApplet(applet);
     }
     refreshSoon();
@@ -137,7 +139,8 @@ bool
 NotificationBridge::hasNotificationApplet() const
 {
     for (const auto *containment : m_containments) {
-        for (auto *applet : containment->applets()) {
+        const auto applets = containment->applets();
+        for (auto *applet : applets) {
             if (!applet->destroyed() && applet->pluginMetaData().pluginId() == QLatin1String("org.kde.plasma.notifications") && PlasmaQuick::AppletQuickItem::hasItemForApplet(applet)) {
                 return true;
             }
@@ -180,7 +183,7 @@ NotificationBridge::observe(const QString &owner)
     auto bus = QDBusConnection::sessionBus();
     if (!m_observedOwner.isEmpty()) {
         bus.asyncCall(managerCall(m_observedOwner, QStringLiteral("UnRegisterWatcher")), 1000);
-        bus.disconnect(m_observedOwner, notificationPath(), service(), QStringLiteral("NotificationClosed"), this, SLOT(remoteClosed(uint, uint)));
+        bus.disconnect(m_observedOwner, notificationPath(), service(), QStringLiteral("NotificationClosed"), this, SLOT(remoteClosed(uint,uint)));
     }
     expirePopups();
     m_entries.clear();
@@ -190,7 +193,7 @@ NotificationBridge::observe(const QString &owner)
         return;
     }
 
-    bus.connect(owner, notificationPath(), service(), QStringLiteral("NotificationClosed"), this, SLOT(remoteClosed(uint, uint)));
+    bus.connect(owner, notificationPath(), service(), QStringLiteral("NotificationClosed"), this, SLOT(remoteClosed(uint,uint)));
     auto *request = new QDBusPendingCallWatcher(bus.asyncCall(managerCall(owner, QStringLiteral("RegisterWatcher")), 2000), this);
     connect(request, &QDBusPendingCallWatcher::finished, this, [this, owner](QDBusPendingCallWatcher *pending) {
         const QDBusPendingReply<> reply = *pending;

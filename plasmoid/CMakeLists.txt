@@ -11,7 +11,7 @@ qt_add_resources(latte-dock-ng-preview preview_resources
     FILES preview/Preview.qml preview/Capture.qml)
 target_link_libraries(latte-dock-ng-preview PRIVATE
     Qt6::Widgets Qt6::Quick Qt6::Qml Qt6::Gui
-    Plasma::Plasma LayerShellQt::Interface KF6::IconThemes KF6::I18n KF6::I18nQml)
+    Plasma::Plasma LayerShellQt::Interface KF6::IconThemes KF6::I18n KF6::I18nQml KF6::Service)
 if(LATTE_LAYERSHELL_HAS_SET_SCREEN)
     target_compile_definitions(latte-dock-ng-preview PRIVATE LATTE_LAYERSHELL_HAS_SET_SCREEN)
 endif()

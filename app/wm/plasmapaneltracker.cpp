@@ -40,7 +40,7 @@ PlasmaPanelTracker::PlasmaPanelTracker(QObject *parent)
   : QObject(parent)
   , m_pluginName(QStringLiteral("latte-panel-tracker-") + QUuid::createUuid().toString(QUuid::WithoutBraces))
 {
-    if (!QDBusConnection::sessionBus().registerObject(path(), this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportAllSlots)) {
+    if (!QDBusConnection::sessionBus().registerObject(path(), this, QDBusConnection::ExportAllSlots | QDBusConnection::ExportScriptableInvokables)) {
         qCWarning(latteWm) << "Cannot register Plasma panel geometry bridge";
         return;
     }

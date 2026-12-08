@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -47,7 +48,9 @@ class ReleaseVersionTest(unittest.TestCase):
             with tarfile.open(archive, "w:gz") as output:
                 output.add(package / "metadata.xml", arcname="latte-dock-ng/metadata.xml")
             curl = root / "curl"
-            curl.write_text('#!/bin/bash\nwhile [[ "$1" != --output ]]; do shift; done\ncp -- "$ARCHIVE" "$2"\n')
+            bash = shutil.which("bash")
+            self.assertIsNotNone(bash)
+            curl.write_text(f'#!{bash}\nwhile [[ "$1" != --output ]]; do shift; done\ncp -- "$ARCHIVE" "$2"\n')
             curl.chmod(0o755)
             command = ["bash", str(SCRIPT.with_name("prepare-gentoo-overlay.sh"))]
             env = dict(os.environ, PATH=f"{root}:{os.environ['PATH']}", ARCHIVE=str(archive),

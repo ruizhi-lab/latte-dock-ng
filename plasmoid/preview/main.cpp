@@ -13,10 +13,12 @@
 #include <QScreen>
 #include <QSocketNotifier>
 #include <QTimer>
+#include <QUrl>
 #include <QUuid>
 #include <KIconTheme>
 #include <KLocalizedQmlContext>
 #include <KLocalizedString>
+#include <KService>
 #include <LayerShellQt/window.h>
 #include <Plasma/Plasma>
 #include <Plasma/Theme>
@@ -340,7 +342,22 @@ int main(int argc, char **argv)
             item->setProperty("edge", edge);
             if (windows != currentWindows) {
                 currentWindows = windows;
-                item->setProperty("windows", windows.toVariantList());
+                QVariantList cards;
+                cards.reserve(windows.size());
+                for (const auto &window : windows) {
+                    auto card = window.toObject().toVariantMap();
+                    if (card.value(QStringLiteral("minimized")).toBool()) {
+                        const QUrl launcherUrl(card.value(QStringLiteral("launcherUrl")).toString());
+                        const auto desktopId = launcherUrl.isLocalFile() ? launcherUrl.toLocalFile() : launcherUrl.path();
+                        if (launcherUrl.isLocalFile() || launcherUrl.scheme() == QLatin1String("applications")) {
+                            if (const auto service = KService::serviceByStorageId(desktopId)) {
+                                card.insert(QStringLiteral("iconName"), service->icon());
+                            }
+                        }
+                    }
+                    cards.append(card);
+                }
+                item->setProperty("windows", cards);
             }
             place();
             item->setVisible(true);
