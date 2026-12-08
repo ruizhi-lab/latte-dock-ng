@@ -4855,6 +4855,9 @@ void SourceContractTest::isolatedWindowPreviewProcessIsFailClosed()
     QVERIFY(preview.open(QFile::ReadOnly));
     const QString previewSource = QString::fromUtf8(preview.readAll());
     QVERIFY(previewSource.contains(QStringLiteral("asynchronous: true")));
+    QVERIFY(previewSource.contains(QStringLiteral("active: uuid.length > 0")));
+    QVERIFY(previewSource.contains(QStringLiteral("visible: !capture.captureReady")));
+    QVERIFY(!previewSource.contains(QStringLiteral("active: !card.modelData.minimized")));
     QVERIFY(previewSource.contains(QStringLiteral("TapHandler")));
     QVERIFY(previewSource.contains(QStringLiteral("widgets/background")));
     QVERIFY(previewSource.contains(QStringLiteral("Kirigami.Units.gridUnit * 16")));
@@ -4888,6 +4891,9 @@ void SourceContractTest::isolatedWindowPreviewProcessIsFailClosed()
     const QString mainSource = QString::fromUtf8(mainQml.readAll());
     QVERIFY(mainSource.contains(QStringLiteral("readonly property bool showPreviews: false")));
     QVERIFY(mainSource.contains(QStringLiteral("isolatedPreviewsEnabled")));
+    QVERIFY(mainSource.contains(QStringLiteral("root.isolatedPreviewTask = entry;")));
+    QVERIFY(mainSource.contains(QStringLiteral("root.minimizedWindows?.close(uuid)")));
+    QVERIFY(mainSource.contains(QStringLiteral("if (root.isolatedPreviewTask === entry)")));
     // Frame-rate tracking keeps the preview glued to the icon during the
     // parabolic zoom animation, like the thin tooltip.
     QVERIFY(mainSource.contains(QStringLiteral("FrameAnimation")));

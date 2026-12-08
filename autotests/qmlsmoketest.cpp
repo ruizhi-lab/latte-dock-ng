@@ -4830,7 +4830,10 @@ class MinimizedSectionTestModel : public QStandardItemModel
     Q_INVOKABLE void requestToggleMinimized(const QModelIndex &index) { setData(index, !index.data(Minimized).toBool(), Minimized); }
     Q_INVOKABLE void requestActivate(const QModelIndex &index) { activatedWindow = index.data(WindowIds).toList().value(0).toString(); }
 
+    Q_INVOKABLE void requestClose(const QModelIndex &index) { closedWindow = index.data(WindowIds).toList().value(0).toString(); }
+
     QString activatedWindow;
+    QString closedWindow;
 };
 
 void
@@ -4902,10 +4905,18 @@ QmlSmokeTest::minimizedSectionTracksGroupedWindows()
     QCOMPARE(secondEntry.property(QStringLiteral("applicationCount")).toInt(), 2);
     QCOMPARE(secondEntry.property(QStringLiteral("applicationBoundary")).toBool(), false);
 
+    QVERIFY(QMetaObject::invokeMethod(section.get(), "close", Q_ARG(QVariant, QStringLiteral("minimized"))));
+    QCOMPARE(model.closedWindow, QStringLiteral("minimized"));
+    QVERIFY(QMetaObject::invokeMethod(section.get(), "close", Q_ARG(QVariant, QStringLiteral("unknown"))));
+    QCOMPARE(model.closedWindow, QStringLiteral("minimized"));
+
     QVERIFY(QMetaObject::invokeMethod(section.get(), "activate", Q_ARG(QVariant, QStringLiteral("minimized"))));
     QCOMPARE(model.activatedWindow, QStringLiteral("minimized"));
     QVERIFY(ordinary->data(MinimizedSectionTestModel::Minimized).toBool());
     QTRY_COMPARE(entries->property("count").toInt(), 1);
+    model.closedWindow.clear();
+    QVERIFY(QMetaObject::invokeMethod(section.get(), "close", Q_ARG(QVariant, QStringLiteral("minimized"))));
+    QVERIFY(model.closedWindow.isEmpty());
 }
 
 QTEST_MAIN(QmlSmokeTest)

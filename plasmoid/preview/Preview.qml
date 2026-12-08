@@ -176,7 +176,9 @@ Item {
                     id: capture
                     anchors.fill: parent
                     anchors.margins: Kirigami.Units.smallSpacing * 2
-                    active: !card.modelData.minimized
+                    // KWin can provide a thumbnail even while a window is minimized.
+                    // Keep capture asynchronous and let readiness drive the fallback.
+                    active: uuid.length > 0
                     asynchronous: true
                     property string uuid: String(card.modelData.uuid)
                     readonly property bool captureReady: (item as Capture)?.ready ?? false

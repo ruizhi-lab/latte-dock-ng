@@ -54,6 +54,15 @@ Item {
         }
     }
 
+    function close(id) {
+        const window = windowFor(id);
+        if (!window)
+            return;
+        const index = window.sourceIndex();
+        if (index.valid)
+            sourceModel.requestClose(index);
+    }
+
     function refresh() {
         const current = new Map();
         for (let i = 0; i < rows.count; ++i) {
@@ -132,6 +141,8 @@ Item {
                                            ? String(model.WinIdList[0]) : ""
         readonly property string title: String(model.display || model.AppName || "")
         readonly property string applicationName: String(model.AppName || "")
+        readonly property string launcherUrl: String(model.LauncherUrlWithoutIcon || model.LauncherUrl || "")
+        readonly property int appPid: Number(model.AppPid || 0)
         readonly property string applicationKey: {
             const identity = String(model.AppId || model.LauncherUrlWithoutIcon
                                     || model.LauncherUrl || applicationName || "");
