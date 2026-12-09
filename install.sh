@@ -99,10 +99,11 @@ while (($# > 0)); do
         --translations-stable) l10n_auto_translations="ON"; l10n_branch="stable" ;;
         --build-dir)
             shift
-            (($# > 0)) || { echo "Error: --build-dir requires a path." >&2; exit 2; }
+            [[ -n "${1:-}" && "$1" != -* ]] || { echo "Error: --build-dir requires a path." >&2; exit 2; }
             build_dir_override="$1" ;;
         --build-dir=*)
-            build_dir_override="${arg#--build-dir=}" ;;
+            build_dir_override="${arg#--build-dir=}"
+            [[ -n "$build_dir_override" ]] || { echo "Error: --build-dir requires a path." >&2; exit 2; } ;;
         --jobs)
             shift
             (($# > 0)) || { echo "Error: --jobs requires a value." >&2; exit 2; }
@@ -133,7 +134,6 @@ resolve_install_mode
 echo "Info: install mode = ${install_mode}"
 
 if [[ "$install_mode" == "user" ]]; then
-    install_prefix="${HOME}/.local"
     if [[ "$build_type" == "Debug" ]]; then
         install_prefix="${HOME}/.local/opt/latte-dock-ng-dev"
     fi
@@ -164,21 +164,11 @@ if [[ "$install_mode" == "user" ]]; then
         [[ -d "/usr/lib/x86_64-linux-gnu/qt6" ]] && qml_relative_dir="lib/x86_64-linux-gnu/qt6/qml"
     fi
     kde_install_qmldir="${install_prefix}/${qml_relative_dir}"
-
-    sudo_cmd=()   # Never need sudo for user-local install
 else
-    install_prefix="/usr"
     source "${script_dir}/scripts/check-system-package.sh"
     require_unmanaged_latte_install
     build_dir="${script_dir}/build"
     kde_install_qmldir=""   # Use cmake/KDE defaults for system install
-
-    if [[ "${EUID}" -ne 0 ]]; then
-        sudo_cmd=(sudo)
-    else
-        sudo_cmd=()
-    fi
-
 fi
 
 if [[ -n "$build_dir_override" ]]; then
@@ -256,11 +246,6 @@ if [[ "$clean_build" == "true" ]]; then
 fi
 echo "Info: capping parallel compile jobs at ${build_jobs}"
 cmake --build . "${build_args[@]}"
-
-# ── Helper functions ──────────────────────────────────────────────────────────
-run_as_root() {
-    "${sudo_cmd[@]}" "$@"
-}
 
 refresh_service_caches() {
     if [[ "$install_mode" == "user" ]]; then
@@ -560,6 +545,8 @@ mkdir -p "${staged_prefix}/share/latte-dock-ng"
 staged_manifest="${staged_prefix}/share/latte-dock-ng/install-manifest.txt"
 (
     cd "$staged_prefix"
+    # The directory scan can run before the output file is created.
+    printf '%s/share/latte-dock-ng/install-manifest.txt\n' "$install_prefix"
     find . \( -type f -o -type l \) -print | while IFS= read -r entry; do
         printf '%s/%s\n' "$install_prefix" "${entry#./}"
     done

@@ -29,7 +29,7 @@ Install mode (auto-detected from EUID when not specified):
   --system    Remove the source installation from /usr (requires root/sudo)
 
 Options:
-  --manifest <path>     Use a manifest for a shared-prefix installation
+  --manifest <path>     Use a readable manifest file for a shared-prefix installation
   --keep-install        Clear caches without removing the installation
   --dry-run             Print what would be removed without deleting
   --purge-user-data     Also remove user config/layout data
@@ -45,9 +45,11 @@ while (($# > 0)); do
         --legacy-user)   install_mode="user"; legacy_user="true" ;;
         --manifest)
             shift
-            (($# > 0)) || { echo "Error: --manifest requires a path." >&2; usage; exit 2; }
-            manifest_file="$1"
-            ;;
+            [[ -n "${1:-}" && "$1" != -* ]] || { echo "Error: --manifest requires a path." >&2; exit 2; }
+            manifest_file="$1" ;;
+        --manifest=*)
+            manifest_file="${1#--manifest=}"
+            [[ -n "$manifest_file" ]] || { echo "Error: --manifest requires a path." >&2; exit 2; } ;;
         --keep-install)       keep_install="true" ;;
         --dry-run)            dry_run="true" ;;
         --purge-user-data)    purge_user_data="true" ;;
@@ -60,32 +62,19 @@ while (($# > 0)); do
     shift
 done
 
+if [[ -n "$manifest_file" && ( ! -f "$manifest_file" || ! -r "$manifest_file" ) ]]; then
+    printf 'Error: cannot read uninstall manifest: %s\n' "$manifest_file" >&2
+    exit 2
+fi
+
 # ── Resolve install mode ──────────────────────────────────────────────────────
 resolve_install_mode
 
 echo "Info: uninstall mode = ${install_mode}, purge user data = ${purge_user_data}"
 
-# ── Resolve install prefix ────────────────────────────────────────────────────
-if [[ "$install_mode" == "user" ]]; then
-    install_prefix="${HOME}/.local"
-    sudo_cmd=()
-else
-    install_prefix="/usr"
-    if [[ "${EUID}" -ne 0 ]]; then
-        sudo_cmd=(sudo)
-    else
-        sudo_cmd=()
-    fi
-fi
-
 detect_user_homes
 
 [[ "$dry_run" == "true" ]] && echo "Dry-run mode — no files will be deleted."
-
-# ── Helper functions ──────────────────────────────────────────────────────────
-run_as_root() {
-    "${sudo_cmd[@]}" "$@"
-}
 
 plan_system_removals="false"
 removal_paths=()

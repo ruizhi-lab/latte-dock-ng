@@ -1,3 +1,25 @@
+## [v1.5.4]
+
+### Fixed
+
+- Remove the obsolete preview popup setting from the Dock editor and offline
+  handbook. The Hover action still controls window previews.
+- Recover source uninstall manifests from older build directories.
+- Reject invalid build-directory arguments and stop source uninstall when an
+  explicitly selected manifest cannot be read.
+- Include the manifest itself reliably so uninstall preserves unlisted files
+  from neighboring installations and user data.
+
+### Changed
+
+- Set the release version in the candidate commit so a single main push
+  validates the release and supplies the packages for publication.
+
+### Verification
+
+- The local Qt tool differs from the reviewed deep QML lint baseline.
+  The Build workflow compares diagnostics with its KDE Neon toolchain.
+
 ## [v1.5.3]
 
 ### Added

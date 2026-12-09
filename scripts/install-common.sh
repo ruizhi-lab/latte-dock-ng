@@ -17,6 +17,20 @@ resolve_install_mode() {
             install_mode="user"
         fi
     fi
+
+    sudo_cmd=()
+    if [[ "$install_mode" == "system" ]]; then
+        install_prefix="/usr"
+        if ((EUID != 0)); then
+            sudo_cmd=(sudo)
+        fi
+    else
+        install_prefix="${HOME}/.local"
+    fi
+}
+
+run_as_root() {
+    "${sudo_cmd[@]}" "$@"
 }
 
 detect_user_homes() {

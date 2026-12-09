@@ -391,6 +391,9 @@ bash uninstall.sh --purge-user-data
 bash uninstall.sh --manifest build/install_manifest.txt --dry-run
 ```
 
+An explicit `--manifest` must point to a readable file. Leave out the option
+to use the installed manifest or the legacy installation lookup.
+
 ## NixOS
 
 ### Prerequisites

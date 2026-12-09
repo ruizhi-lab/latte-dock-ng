@@ -70,6 +70,19 @@ with tempfile.TemporaryDirectory(prefix="latte-script-test-") as temporary_direc
     source_copy.mkdir()
     shutil.copy(repo / "uninstall.sh", source_copy)
     copy_install_helpers(source_copy)
+    uninstall_command = ["bash", str(source_copy / "uninstall.sh"), "--user"]
+    for arguments, message in (
+        (["--manifest", str(test_root / "missing-manifest.txt")], "cannot read uninstall manifest"),
+        (["--manifest", "--dry-run"], "--manifest requires a path"),
+        (["--manifest="], "--manifest requires a path"),
+    ):
+        rejected = subprocess.run(
+            [*uninstall_command, *arguments],
+            env=environment, capture_output=True, text=True,
+        )
+        assert rejected.returncode == 2 and message in rejected.stderr, rejected
+        assert guide.is_file() and config.read_text() == "keep"
+        assert all(cache_file.is_file() for cache_file in cache_files)
     subprocess.run(
         ["bash", str(source_copy / "uninstall.sh"), "--user", "--no-purge-user-data"],
         env=environment,
@@ -133,7 +146,7 @@ with tempfile.TemporaryDirectory(prefix="latte-script-test-") as temporary_direc
     manifest.parent.mkdir(parents=True, exist_ok=True)
     manifest.write_text(f"{custom_file}\n{outside_file}\n")
     subprocess.run(
-        ["bash", str(source_copy / "uninstall.sh"), "--user", "--no-purge-user-data"],
+        [*uninstall_command, f"--manifest={manifest}", "--no-purge-user-data"],
         env=environment,
         check=True,
         stdout=subprocess.DEVNULL,
@@ -151,6 +164,13 @@ with tempfile.TemporaryDirectory(prefix="latte-script-test-") as temporary_direc
     cmake.write_text("#!/bin/bash\nexit 73\n")
     cmake.chmod(0o755)
     environment["PATH"] = f"{fake_tools}:{environment['PATH']}"
+
+    for arguments in (["--build-dir", "--clean-build"], ["--build-dir="]):
+        rejected = subprocess.run(
+            ["bash", str(source_copy / "install.sh"), "--user", *arguments],
+            env=environment, capture_output=True, text=True,
+        )
+        assert rejected.returncode == 2 and "--build-dir requires a path" in rejected.stderr, rejected
 
     install_command = [
         "bash", str(source_copy / "install.sh"), "--user",
@@ -234,6 +254,15 @@ esac
         "kbuildsycoca6": "#!/bin/bash\nexit 0\n",
         "update-desktop-database": "#!/bin/bash\nexit 0\n",
         "sudo": '#!/bin/bash\nexec "$@"\n',
+        # Simulate the staging scan running before the manifest exists.
+        "find": (
+            '#!/bin/bash\nset -o pipefail\n'
+            'if [[ "$PWD" == */latte-install.*/* && "$1" == . ]]; then\n'
+            f'    "{shutil.which("find")}" "$@" | sed "\\|^\\./share/latte-dock-ng/install-manifest\\.txt$|d"\n'
+            'else\n'
+            f'    exec "{shutil.which("find")}" "$@"\n'
+            'fi\n'
+        ),
     }
     for name, script in succeeding_tools.items():
         tool = install_tools / name
@@ -289,6 +318,13 @@ esac
     # package databases. A differently named package owns only a desktop file.
     system_prefix = test_root / "system-prefix"
     system_prefix.mkdir()
+    common_script = install_source / "scripts/install-common.sh"
+    system_prefix_assignment = 'install_prefix="/usr"'
+    common_source = common_script.read_text()
+    assert system_prefix_assignment in common_source
+    common_script.write_text(common_source.replace(
+        system_prefix_assignment, f'install_prefix="{system_prefix}"',
+    ))
     system_build = test_root / "system-build"
     system_build.mkdir()
     for override in (".test-qml-dir", ".test-plugin-dir", ".test-qt-system-paths"):
@@ -297,7 +333,6 @@ esac
         script_path = install_source / script
         script_path.write_text(
             script_path.read_text()
-            .replace('install_prefix="/usr"', f'install_prefix="{system_prefix}"')
             .replace('"/usr/local', f'"{test_root}/legacy')
             .replace('"/usr/lib', f'"{system_prefix}/lib')
         )
@@ -336,7 +371,9 @@ esac
     owned_environment = dict(
         install_environment, LATTE_TEST_PATH_MANAGER="dpkg-query", LATTE_TEST_OWNED_PATH=str(desktop)
     )
-    for command in (system_uninstall, [*system_uninstall, "--manifest", "/dev/null"]):
+    empty_manifest = test_root / "empty-manifest.txt"
+    empty_manifest.touch()
+    for command in (system_uninstall, [*system_uninstall, "--manifest", str(empty_manifest)]):
         blocked = subprocess.run(command, env=owned_environment, capture_output=True, text=True)
         assert blocked.returncode == 1 and str(desktop) in blocked.stderr, blocked
         assert system_binary.exists() and system_manifest.exists() and desktop.exists()
@@ -344,7 +381,7 @@ esac
     nested.write_text("Package QML")
     owned_environment["LATTE_TEST_OWNED_PATH"] = str(nested)
     blocked = subprocess.run(
-        [*system_uninstall, "--manifest", "/dev/null"],
+        [*system_uninstall, "--manifest", str(empty_manifest)],
         env=owned_environment, capture_output=True, text=True,
     )
     assert blocked.returncode == 1 and str(nested) in blocked.stderr, blocked
@@ -364,6 +401,7 @@ esac
     assert not any(path.exists() for path in (system_binary, system_manifest, desktop, nested))
     for script in ("install.sh", "uninstall.sh"):
         shutil.copy(repo / script, install_source)
+    copy_install_helpers(install_source)
 
     indicators = prefix / "share/latte/indicators"
     downloaded = indicators / "org.example.downloaded/metadata.json"
@@ -401,6 +439,7 @@ esac
     # Clean upgrades remove files owned by the old manifest, preserving
     # unknown neighboring files. Publishing failure rolls back changed files.
     installed_manifest = prefix / "share/latte-dock-ng/install-manifest.txt"
+    assert str(installed_manifest) in installed_manifest.read_text().splitlines()
     obsolete = prefix / "share/latte-dock-ng/obsolete"
     obsolete.write_text("obsolete")
     with installed_manifest.open("a") as handle:

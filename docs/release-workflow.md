@@ -16,7 +16,7 @@ target.
 ## Help documentation gate
 
 Handbook content and translation updates can be batched until release
-preparation. Before dispatching a release build, review the
+preparation. Before pushing a release candidate, review the
 [offline handbook](help/README.md) against every user-visible change since the
 previous release. Complete the English guide and all affected supported language
 pages, along with the language `<select>` entries. Check descriptions against the
@@ -27,22 +27,16 @@ and include the completed handbook in the candidate commit.
 
 ## Prepare and publish a release
 
-1. Push the intended source changes to `main`. Add a non-empty English
-   `## [vX.Y.Z]` section to `CHANGELOG.md` for the intended version, summarizing
+1. Prepare one candidate commit with the intended source changes and the
+   matching, untagged `X.Y.Z` version in `CMakeLists.txt` and `default.nix`.
+   Add a non-empty English `## [vX.Y.Z]` section to `CHANGELOG.md` summarizing
    user-visible changes, fixes, and any skipped verification. Refresh
-   `flake.lock` when advancing the pinned Nix dependencies. A release
-   does not require changing the default versions in `CMakeLists.txt` or
-   `default.nix`.
-2. In GitHub Actions, select **Build → Run workflow**, choose **main**, and
-   supply `release_version`, for example `1.2.56` (without `v`). The CLI
-   equivalent is:
-   ```bash
-   gh workflow run build.yml --ref main -f release_version=1.2.56
-   ```
-   The input must be a stable `X.Y.Z` version. CI uses it for the application,
-   native packages, Nix derivations and the versioned Gentoo recipe. The
-   source checkout's default versions remain unchanged. Ordinary push/PR
-   builds continue using the matching CMake and Nix source defaults.
+   `flake.lock` when advancing the pinned Nix dependencies.
+2. Push the candidate to `main` and follow the resulting **Build** run.
+   The push uses the version in the commit for the application, native
+   packages, Nix derivations and the versioned Gentoo recipe. An untagged
+   version on the current `main` commit is eligible for automatic publication
+   after validation.
 3. The complete `Build` run performs GCC/Clang builds and autotests, QML lint,
    native install/uninstall checks, seven native package build/install checks,
    NixOS flake checks and the versioned Nix package build. Gentoo is validated
@@ -62,7 +56,7 @@ and include the completed handbook in the candidate commit.
    still be the current `main` commit, creates its annotated `vX.Y.Z` tag and
    explicitly dispatches `Release`. Tags are never moved. An existing release
    is skipped; an existing tag at another commit cannot be reused. If main
-   advances during validation, dispatch a fresh candidate against the new head.
+   advances during validation, follow the Build run for the new head.
 5. `Release` independently verifies the successful Build run, candidate
    identity, package checksums and tag commit. It publishes APT and GitHub
    Release from those same packages. The Gentoo job downloads the final tag
@@ -82,9 +76,12 @@ and include the completed handbook in the candidate commit.
    missing or inaccurate published notes by editing the release body and
    retaining the comparison link. The tag and package assets stay in place.
 
-Main push builds also retain candidate records and can automatically publish
-an as-yet-untagged source default version. The parameterized manual trigger
-is the normal way to choose a new release version without editing those defaults.
+Use the parameterized manual trigger when a new candidate build needs an
+explicit version override. It performs the full validation again:
+
+```bash
+gh workflow run build.yml --ref main -f release_version=1.5.4
+```
 
 For retrying publication, run **Release → Run workflow** with `release_tag`,
 `source_sha`, and the successful `build_run_id`. These must match the immutable
