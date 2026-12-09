@@ -687,12 +687,6 @@ bool ContainmentInterface::hideShortcutBadges()
     return m_showShortcutsMethod.invoke(m_shortcutsHost, Q_ARG(QVariant, false), Q_ARG(QVariant, false), Q_ARG(QVariant, false), Q_ARG(QVariant, -1));
 }
 
-bool ContainmentInterface::showOnlyMeta()
-{
-    // Meta forwarding to Latte via KWin is not supported on Wayland.
-    return false;
-}
-
 bool ContainmentInterface::showShortcutBadges(const bool showLatteShortcuts, const bool showMeta)
 {
     identifyShortcutsHost();

@@ -155,19 +155,6 @@ PlasmaComponents.Page {
                 }
 
                 LatteComponents.CheckBox {
-                    id: previewPopupChk
-                    Layout.maximumWidth: _tasksPage.dialog.optionsWidth
-                    text: i18n("Preview window behaves as popup")
-                    visible: _tasksPage.dialog.advancedLevel
-                    enabled: !_tasksPage.disableAllWindowsFunctionality
-                    value: _tasksPage.cfg.previewWindowAsPopup
-
-                    onClicked: {
-                        _tasksPage.cfg.previewWindowAsPopup = !_tasksPage.cfg.previewWindowAsPopup;
-                    }
-                }
-
-                LatteComponents.CheckBox {
                     id: unifyGlobalShortcutsChk
                     Layout.maximumWidth: _tasksPage.dialog.optionsWidth
                     text: i18n("Based on position shortcuts apply only on current tasks")

@@ -86,7 +86,6 @@ public:
     bool newInstanceForPlasmaTask(const int index);
 
     bool hideShortcutBadges();
-    bool showOnlyMeta();
     bool showShortcutBadges(const bool showLatteShortcuts, const bool showMeta);
 
     //! this is updated from external apps e.g. a thunderbird plugin

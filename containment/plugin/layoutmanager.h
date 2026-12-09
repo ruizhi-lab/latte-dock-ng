@@ -176,7 +176,6 @@ private:
     //! the meta-object still lists them, as it listed them when they were private slots,
     //! and QMetaObject::invokeMethod() still finds them by name.
     Q_INVOKABLE bool isTrashWidget(QObject *applet) const;
-    Q_INVOKABLE bool usesLegacyJustifySplitters() const;
     Q_INVOKABLE QVariant readConfigValue(const QString &key, const QVariant &defaultValue = QVariant()) const;
     Q_INVOKABLE Plasma::Containment *containmentObject() const;
     Q_INVOKABLE QObject *resolveAppletQuickItemObject(QObject *applet) const;

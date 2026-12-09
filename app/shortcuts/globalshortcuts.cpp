@@ -402,7 +402,6 @@ void GlobalShortcuts::showViews()
     QList<Latte::View *> sortedViews = m_corona->layoutsManager()->synchronizer()->sortedCurrentViews();
 
     Latte::View *viewWithTasks{nullptr};
-    Latte::View *viewWithMeta{nullptr};
 
     bool hasPreferredForShortcutsView{false};
 
@@ -421,8 +420,6 @@ void GlobalShortcuts::showViews()
         }
     }
 
-    // Meta forwarding to Latte is not supported on Wayland; viewWithMeta remains null.
-
     bool viewFound{false};
 
     if (!m_hideViewsTimer.isActive()) {
@@ -433,23 +430,11 @@ void GlobalShortcuts::showViews()
     if (viewWithTasks) {
         viewFound = true;
 
-        bool showMeta = (viewWithMeta && (viewWithMeta == viewWithTasks));
-
-        viewWithTasks->extendedInterface()->showShortcutBadges(true, showMeta);
+        viewWithTasks->extendedInterface()->showShortcutBadges(true, false);
 
         if (!m_hideViewsTimer.isActive()) {
             m_hideViews.append(viewWithTasks);
             viewWithTasks->visibility()->addBlockHidingEvent(SHORTCUTBLOCKHIDINGTYPE);
-        }
-    }
-
-    //! show view that contains only meta
-    if (viewWithMeta && viewWithMeta != viewWithTasks && viewWithMeta->extendedInterface()->showOnlyMeta()) {
-        viewFound = true;
-
-        if (!m_hideViewsTimer.isActive()) {
-            m_hideViews.append(viewWithMeta);
-            viewWithMeta->visibility()->addBlockHidingEvent(SHORTCUTBLOCKHIDINGTYPE);
         }
     }
 
@@ -461,11 +446,9 @@ void GlobalShortcuts::showViews()
 
         if (!m_hideViewsTimer.isActive()) {
             for (const auto view : std::as_const(viewsWithShortcuts)) {
-                if (view != viewWithTasks && view != viewWithMeta) {
-                    if (view->extendedInterface()->showShortcutBadges(false, false)) {
-                        m_hideViews.append(view);
-                        view->visibility()->addBlockHidingEvent(SHORTCUTBLOCKHIDINGTYPE);
-                    }
+                if (view != viewWithTasks && view->extendedInterface()->showShortcutBadges(false, false)) {
+                    m_hideViews.append(view);
+                    view->visibility()->addBlockHidingEvent(SHORTCUTBLOCKHIDINGTYPE);
                 }
             }
         }

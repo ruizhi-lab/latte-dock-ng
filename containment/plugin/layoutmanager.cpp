@@ -498,14 +498,6 @@ void LayoutManager::forgetAppletRemovalIndex(const int &id)
     m_appletRemovalIndexes.remove(id);
 }
 
-bool LayoutManager::usesLegacyJustifySplitters() const
-{
-    // Panel mode has been removed in Latte Dock NG. Dock styles keep a single
-    // applet flow for every alignment; the legacy splitter layout makes Justify
-    // place applets in side layouts and visually left-align the dock.
-    return false;
-}
-
 QVariant LayoutManager::readConfigValue(const QString &key, const QVariant &defaultValue) const
 {
     if (key == QStringLiteral("alignment")) {

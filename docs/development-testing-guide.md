@@ -201,7 +201,7 @@ still activates normally, and temporarily unloading `windowview` causes group
 cycling. Restore the effect immediately; the next click should present again
 without restarting Latte. The backend test covers unavailable interfaces on a
 private bus, while the QML tests protect click routing and phantom filtering.
-Hover-thumbnail previews remain disabled and are outside this test's scope.
+Use the isolated window preview retest above to verify hover thumbnails.
 
 ## Remote VM GUI Testing
 
