@@ -53,6 +53,22 @@ jobs:
           package-manager-cache: false
       - run: node --test autotests/test_deploy_apt_pages.cjs
 
+  shell-scripts:
+    name: Shell script checks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends shellcheck
+      - name: Check install and uninstall scripts
+        run: |
+          shellcheck --shell=bash --severity=warning \
+            install.sh uninstall.sh \
+            scripts/install-common.sh scripts/check-system-package.sh \
+            docker/verify-install.sh
+
   build:
     needs: [release-input]
     name: Build (${{ matrix.name }})
@@ -187,9 +203,6 @@ jobs:
         run: |
           set -euo pipefail
           cmake --build --preset "${{ matrix.preset }}" 2>&1 | tee "build/modernization/logs/${{ matrix.preset }}-build.log"
-
-      - name: Verify install script failure and cleanup behavior
-        run: python3 autotests/installscriptbehavior.py
 
       - name: Run targeted clang-tidy checks
         if: matrix.preset == 'clang-debug'

@@ -22,16 +22,47 @@ clean_build="false"
 build_jobs=""         # empty = auto-detect from available memory
 build_dir_override="${LATTE_BUILD_DIR:-}"
 
+cgroup_memory_available_kb() {
+    local root="$1" limit current=0
+    [[ -r "$root/memory.max" ]] || return 0
+    read -r limit < "$root/memory.max" || return 0
+    [[ "$limit" =~ ^[0-9]+$ ]] || return 0
+    if [[ -r "$root/memory.current" ]]; then
+        read -r current < "$root/memory.current" || current=0
+        [[ "$current" =~ ^[0-9]+$ ]] || current=0
+    fi
+    printf '%d\n' "$(( (limit > current ? limit - current : 0) / 1024 ))"
+}
+
+cgroup_cpu_limit() {
+    local root="$1" quota period
+    [[ -r "$root/cpu.max" ]] || return 0
+    read -r quota period < "$root/cpu.max" || return 0
+    [[ "$quota" =~ ^[0-9]+$ && "$period" =~ ^[1-9][0-9]*$ ]] || return 0
+    printf '%d\n' "$(( quota < period ? 1 : quota / period ))"
+}
+
 # Auto-detect parallel jobs based on available memory (each job needs ~2GB)
 detect_build_jobs() {
-    local mem_kb=0
+    local mem_kb=0 cgroup_available_kb
     if [[ -r /proc/meminfo ]]; then
         mem_kb=$(awk '/MemAvailable/ {print $2}' /proc/meminfo 2>/dev/null)
         [[ -z "$mem_kb" ]] && mem_kb=$(awk '/MemTotal/ {print $2}' /proc/meminfo 2>/dev/null)
     fi
+    cgroup_available_kb="$(cgroup_memory_available_kb /sys/fs/cgroup)"
+    if [[ "$cgroup_available_kb" =~ ^[0-9]+$ ]] &&
+            ((mem_kb == 0 || cgroup_available_kb < mem_kb)); then
+        mem_kb="$cgroup_available_kb"
+    fi
     local mem_gb=$((mem_kb / 1048576))
     ((mem_gb < 1)) && mem_gb=1
-    local cpus=$(nproc 2>/dev/null || echo 1)
+
+    local cpus cgroup_cpus
+    cpus=$(nproc 2>/dev/null || echo 1)
+    cgroup_cpus="$(cgroup_cpu_limit /sys/fs/cgroup)"
+    if [[ "$cgroup_cpus" =~ ^[1-9][0-9]*$ ]] && ((cgroup_cpus < cpus)); then
+        cpus="$cgroup_cpus"
+    fi
     local max_jobs=$((mem_gb / 2))
     ((max_jobs < 1)) && max_jobs=1
     ((max_jobs > cpus)) && max_jobs=$cpus
@@ -123,7 +154,7 @@ while (($# > 0)); do
             if [[ "$build_type_is_set" == "true" ]]; then
                 echo "Error: multiple build types provided." >&2; usage; exit 2
             fi
-            build_type="$arg"; build_type_is_set="true" ;;
+            echo "Error: unsupported build type '$arg'." >&2; usage; exit 2 ;;
     esac
     shift
 done
@@ -454,7 +485,6 @@ publish_debug_install() (
     cd "$HOME"
     registrations=()
     for path in "${debug_registration_paths[@]}"; do
-        [[ -f "$registration_dir/$path" ]] || continue
         if [[ -e "$path" || -L "$path" ]]; then
             if [[ ! -f "$path" && ! -L "$path" ]]; then
                 echo "Error: Debug registration target is not a file: $HOME/$path" >&2
@@ -503,9 +533,14 @@ publish_debug_install() (
     prefix_publish_started=true
     mv -T -- "$staged_prefix" "$install_prefix"
     for path in "${registrations[@]}"; do
-        mkdir -p -- "${path%/*}"
-        touched_entries+=("$path")
-        cp -a --remove-destination -- "$registration_dir/$path" "$path"
+        if [[ -f "$registration_dir/$path" ]]; then
+            mkdir -p -- "${path%/*}"
+            touched_entries+=("$path")
+            cp -a --remove-destination -- "$registration_dir/$path" "$path"
+        elif [[ -e "$path" || -L "$path" ]]; then
+            touched_entries+=("$path")
+            rm -f -- "$path"
+        fi
     done
 )
 
@@ -528,6 +563,8 @@ for artifact in \
         share/plasma/plasmoids/org.kde.latte.plasmoid/metadata.json \
         share/plasma/plasmoids/org.kde.latte.containment/metadata.json \
         share/plasma/shells/org.kde.latte.shell/metadata.json \
+        share/kwin/scripts/lattewindowcolors/metadata.json \
+        share/kwin/scripts/latteborderless/metadata.json \
         share/latte/indicators/default/metadata.json; do
     if [[ ! -s "${staged_prefix}/${artifact}" ]]; then
         echo "Error: staged install is missing ${artifact}." >&2

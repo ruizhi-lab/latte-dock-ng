@@ -292,8 +292,8 @@ sudo dnf install \
 
 ## Building and Installing
 
-**Recommended: use the install script.** It auto-detects available memory to prevent
-out-of-memory failures on systems with limited RAM:
+**Recommended: use the install script.** It caps parallel compilation using
+available memory, CPU count, and cgroup v2 resource limits:
 
 ```bash
 git clone https://github.com/ruizhi-lab/latte-dock-ng.git
@@ -302,7 +302,7 @@ bash install.sh
 ```
 
 The install script automatically:
-- Picks an optimal number of parallel compile jobs based on available RAM
+- Caps parallel compile jobs using available RAM, CPUs, and cgroup v2 limits
 - Handles user-level (`~/.local`) vs system-level (`/usr`) installation
 - Removes obsolete files on clean upgrades and clears caches after publication
 
@@ -356,7 +356,7 @@ session.
 
 ```bash
 bash install.sh --user Debug
-~/.local/bin/latte-dock-ng-dev --replace --debug --log-file /tmp/latte-ng.log
+~/.local/bin/latte-dock-ng-dev --replace --debug > /tmp/latte-ng.log 2>&1
 ```
 
 The Debug install lives under `~/.local/opt/latte-dock-ng-dev` and can coexist

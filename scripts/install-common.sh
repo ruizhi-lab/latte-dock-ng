@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Shared paths and desktop cache handling for source installs.
 
+# shellcheck disable=SC2034
 debug_registration_paths=(
     .config/latte-dock-ng/dev-env.sh
     .local/share/applications/org.kde.latte-dock.dev.desktop
@@ -25,6 +26,7 @@ resolve_install_mode() {
             sudo_cmd=(sudo)
         fi
     else
+        # shellcheck disable=SC2034
         install_prefix="${HOME}/.local"
     fi
 }

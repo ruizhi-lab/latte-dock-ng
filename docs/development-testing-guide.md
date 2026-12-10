@@ -56,6 +56,18 @@ After tests pass, verify the regular user install path:
 ./install.sh --user --jobs 8
 ```
 
+### Shell script checks
+
+Install and uninstall behavior is covered by `installscriptbehaviortest` in the
+CTest suite. Run ShellCheck over their entry points and verification helpers:
+
+```bash
+shellcheck --shell=bash --severity=warning \
+  install.sh uninstall.sh \
+  scripts/install-common.sh scripts/check-system-package.sh \
+  docker/verify-install.sh
+```
+
 ### clang-tidy and clazy gates
 
 The clang-tidy and clazy runners use explicit `GATED_CHECKS`, never check-level

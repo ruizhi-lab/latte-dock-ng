@@ -41,7 +41,11 @@ with tempfile.TemporaryDirectory(prefix="latte-script-test-") as temporary_direc
         "share/plasma/plasmoids/org.kde.latte.separator",
         "share/plasma/plasmoids/org.kde.latte.spacer",
     ]
-    for relative_path in files + [f"{package}/metadata.desktop" for package in packages]:
+    kwin_scripts = [
+        "share/kwin/scripts/lattewindowcolors/metadata.json",
+        "share/kwin/scripts/latteborderless/metadata.json",
+    ]
+    for relative_path in files + kwin_scripts + [f"{package}/metadata.desktop" for package in packages]:
         path = prefix / relative_path
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("fixture")
@@ -95,6 +99,8 @@ with tempfile.TemporaryDirectory(prefix="latte-script-test-") as temporary_direc
         assert (prefix / relative_path).exists(), relative_path
     for package in packages:
         assert not (prefix / package).exists(), package
+    for relative_path in kwin_scripts:
+        assert not (prefix / relative_path).exists(), relative_path
     assert config.exists()
     assert not guide.exists()
     assert all(not cache_file.parent.exists() for cache_file in cache_files)
@@ -172,6 +178,16 @@ with tempfile.TemporaryDirectory(prefix="latte-script-test-") as temporary_direc
         )
         assert rejected.returncode == 2 and "--build-dir requires a path" in rejected.stderr, rejected
 
+    for arguments, message in (
+        (["DefinitelyNotAType"], "unsupported build type 'DefinitelyNotAType'"),
+        (["Debug", "Release"], "multiple build types provided"),
+    ):
+        rejected = subprocess.run(
+            ["bash", str(source_copy / "install.sh"), "--user", *arguments],
+            env=environment, capture_output=True, text=True,
+        )
+        assert rejected.returncode == 2 and message in rejected.stderr, rejected
+
     install_command = [
         "bash", str(source_copy / "install.sh"), "--user",
         "--build-dir", str(test_root / "build"), "--jobs", "1",
@@ -224,8 +240,14 @@ case "$1" in
         printf '#!/bin/bash\nprintf "%%s\\n" "$XDG_DATA_DIRS"\n' > "$staged/bin/latte-dock-ng"
         chmod +x "$staged/bin/latte-dock-ng"
         printf '[Desktop Entry]\nExec=%s/bin/latte-dock-ng\n' "$install_prefix" > "$staged/share/applications/org.kde.latte-dock.desktop"
-        printf '[Desktop Entry]\nExec=%s/bin/latte-dock-ng-preview\n' "$install_prefix" > "$staged/share/applications/org.kde.latte-dock.preview.desktop"
+        if [[ "${LATTE_TEST_SKIP_PREVIEW:-0}" == 0 ]]; then
+            printf '[Desktop Entry]\nExec=%s/bin/latte-dock-ng-preview\n' "$install_prefix" > "$staged/share/applications/org.kde.latte-dock.preview.desktop"
+        fi
         printf 'module org.kde.latte.core\n' > "$DESTDIR$qml_dir/org/kde/latte/core/qmldir"
+        for script in lattewindowcolors latteborderless; do
+            mkdir -p "$staged/share/kwin/scripts/$script"
+            printf '{}\n' > "$staged/share/kwin/scripts/$script/metadata.json"
+        done
         for package in plasmoids/org.kde.latte.plasmoid plasmoids/org.kde.latte.containment shells/org.kde.latte.shell; do
             mkdir -p "$staged/share/plasma/$package"
             printf '{}\n' > "$staged/share/plasma/$package/metadata.json"
@@ -547,6 +569,16 @@ esac
     )
     assert launched.stdout.strip() == f"{debug_prefix}/share:/system/share", launched.stdout
 
+    # An upgrade removes registration entries that disappeared from the new
+    # payload without disturbing the remaining Debug installation.
+    subprocess.run(
+        debug_command, env=dict(install_environment, LATTE_TEST_SKIP_PREVIEW="1"),
+        check=True, stdout=subprocess.DEVNULL,
+    )
+    assert not debug_preview.exists()
+    assert debug_wrapper.is_file() and debug_desktop.is_file() and debug_environment.is_file()
+    assert (debug_prefix / "bin/latte-dock-ng").is_file()
+
     for variable, expected_status in [("LATTE_TEST_STAGE_FAIL", 75), ("LATTE_TEST_STAGE_INCOMPLETE", 1)]:
         result = subprocess.run(
             debug_command, env=dict(install_environment, **{variable: "1"}),
@@ -658,6 +690,35 @@ esac
     value = sourced_xdg_config_dirs([])
     assert value is None, value
 
+    # cgroup v2 limits cap host-derived job counts. Exercise the helpers with
+    # fixture files so the test does not depend on the runner's cgroup setup.
+    cgroup_root = test_root / "cgroup"
+    cgroup_root.mkdir()
+    (cgroup_root / "memory.max").write_text("4294967296\n")
+    (cgroup_root / "memory.current").write_text("1073741824\n")
+    (cgroup_root / "cpu.max").write_text("250000 100000\n")
+    cgroup_start = next(index for index, line in enumerate(install_lines)
+                        if line.startswith("cgroup_memory_available_kb()"))
+    cgroup_end = next(index for index, line in enumerate(install_lines)
+                      if line.startswith("detect_build_jobs()"))
+    cgroup_helpers = test_root / "cgroup-helpers.sh"
+    cgroup_helpers.write_text("\n".join(install_lines[cgroup_start:cgroup_end]) + "\n")
+
+    def cgroup_values():
+        return subprocess.check_output([
+            "bash", "-c",
+            'source "$1"; cgroup_memory_available_kb "$2"; cgroup_cpu_limit "$2"',
+            "bash", str(cgroup_helpers), str(cgroup_root),
+        ], text=True).splitlines()
+
+    assert cgroup_values() == ["3145728", "2"]
+    (cgroup_root / "memory.current").write_text("4294967296\n")
+    (cgroup_root / "cpu.max").write_text("50000 100000\n")
+    assert cgroup_values() == ["0", "1"]
+    (cgroup_root / "memory.max").write_text("max\n")
+    (cgroup_root / "cpu.max").write_text("max 100000\n")
+    assert cgroup_values() == []
+
     # Use a real CMake build to verify what the installed binary reports
     # after changing the build type and clearing the version override.
     real_source = test_root / "real-cmake-src"
@@ -685,6 +746,8 @@ install(FILES asset DESTINATION share/applications RENAME org.kde.latte-dock.des
 install(FILES asset DESTINATION share/plasma/plasmoids/org.kde.latte.plasmoid RENAME metadata.json)
 install(FILES asset DESTINATION share/plasma/plasmoids/org.kde.latte.containment RENAME metadata.json)
 install(FILES asset DESTINATION share/plasma/shells/org.kde.latte.shell RENAME metadata.json)
+install(FILES asset DESTINATION share/kwin/scripts/lattewindowcolors RENAME metadata.json)
+install(FILES asset DESTINATION share/kwin/scripts/latteborderless RENAME metadata.json)
 install(FILES asset DESTINATION share/latte/indicators/default RENAME metadata.json)
 install(FILES asset DESTINATION "${KDE_INSTALL_QMLDIR}/org/kde/latte/core" RENAME qmldir)
 if(DEFINED KDE_INSTALL_QTPLUGINDIR)

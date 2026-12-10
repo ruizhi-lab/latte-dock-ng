@@ -5,7 +5,7 @@ set -euo pipefail
 distro="${1:-unknown}"
 jobs="${JOBS:-}"
 default_locale="C"
-if command -v locale >/dev/null 2>&1 && locale -a | grep -Eiq '^C[.]utf-?8$'; then
+if command -v locale >/dev/null 2>&1 && grep -Eiq '^C[.]utf-?8$' < <(locale -a); then
     default_locale="C.UTF-8"
 fi
 export LANG="${LANG:-${default_locale}}"
@@ -114,7 +114,7 @@ require_executable_file() {
 
     require_path "$description" "$path"
 
-    if ! find "$path" -maxdepth 0 -perm -111 | grep -q .; then
+    if ! grep -q . < <(find "$path" -maxdepth 0 -perm -111); then
         echo "${description} is not executable: ${path}" >&2
         exit 1
     fi
@@ -126,7 +126,7 @@ require_non_executable_file() {
 
     require_path "$description" "$path"
 
-    if find "$path" -maxdepth 0 -perm -111 | grep -q .; then
+    if grep -q . < <(find "$path" -maxdepth 0 -perm -111); then
         echo "${description} should not be executable: ${path}" >&2
         exit 1
     fi
@@ -161,6 +161,8 @@ verify_system_installed() {
     require_non_executable_file "system kicker action" /usr/share/plasma/kickeractions/org.kde.latte-dock.kickeractions.desktop
     require_path "containment package" /usr/share/plasma/plasmoids/org.kde.latte.containment
     require_path "shell package" /usr/share/plasma/shells/org.kde.latte.shell
+    require_path "window colors KWin script" /usr/share/kwin/scripts/lattewindowcolors/metadata.json
+    require_path "borderless KWin script" /usr/share/kwin/scripts/latteborderless/metadata.json
     require_path "Latte core QML module" "${qml_patterns[@]}"
     require_path "Latte context menu plugin" "${plugin_patterns[@]}"
 }
@@ -199,6 +201,8 @@ verify_system_removed() {
     forbid_path "system kicker action" /usr/share/plasma/kickeractions/org.kde.latte-dock.kickeractions.desktop
     forbid_path "containment package" /usr/share/plasma/plasmoids/org.kde.latte.containment
     forbid_path "shell package" /usr/share/plasma/shells/org.kde.latte.shell
+    forbid_path "window colors KWin script" /usr/share/kwin/scripts/lattewindowcolors
+    forbid_path "borderless KWin script" /usr/share/kwin/scripts/latteborderless
     forbid_path "Latte core QML module" "${qml_patterns[@]}"
     forbid_path "Latte context menu plugin" "${plugin_patterns[@]}"
 }
@@ -212,6 +216,8 @@ verify_user_installed() {
     require_executable_file "user kicker action" "${home_dir}/.local/share/plasma/kickeractions/org.kde.latte-dock.kickeractions.desktop"
     require_path "user containment package" "${home_dir}/.local/share/plasma/plasmoids/org.kde.latte.containment"
     require_path "user shell package" "${home_dir}/.local/share/plasma/shells/org.kde.latte.shell"
+    require_path "user window colors KWin script" "${home_dir}/.local/share/kwin/scripts/lattewindowcolors/metadata.json"
+    require_path "user borderless KWin script" "${home_dir}/.local/share/kwin/scripts/latteborderless/metadata.json"
     require_path "user Latte core QML module" \
         "${home_dir}/.local/lib/qt6/qml/org/kde/latte/core/qmldir" \
         "${home_dir}/.local/lib64/qt6/qml/org/kde/latte/core/qmldir" \
@@ -229,6 +235,8 @@ verify_user_removed() {
     forbid_path "user kicker action" "${home_dir}/.local/share/plasma/kickeractions/org.kde.latte-dock.kickeractions.desktop"
     forbid_path "user containment package" "${home_dir}/.local/share/plasma/plasmoids/org.kde.latte.containment"
     forbid_path "user shell package" "${home_dir}/.local/share/plasma/shells/org.kde.latte.shell"
+    forbid_path "user window colors KWin script" "${home_dir}/.local/share/kwin/scripts/lattewindowcolors"
+    forbid_path "user borderless KWin script" "${home_dir}/.local/share/kwin/scripts/latteborderless"
     forbid_path "user Latte core QML module" \
         "${home_dir}/.local/lib/qt6/qml/org/kde/latte/core/qmldir" \
         "${home_dir}/.local/lib64/qt6/qml/org/kde/latte/core/qmldir" \

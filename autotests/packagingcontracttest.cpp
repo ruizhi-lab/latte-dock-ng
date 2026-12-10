@@ -129,7 +129,9 @@ void PackagingContractTest::distroInstallPackagingContractsStayInSync()
     QVERIFY(dockerVerifySource.contains(QStringLiteral("libkf6coreaddons-dev:6.13.0")));
     QVERIFY(dockerVerifySource.contains(QStringLiteral("libplasma-dev:6.3.5")));
     QVERIFY(dockerVerifySource.contains(QStringLiteral("plasma-workspace-dev:6.3.6")));
-    QVERIFY(dockerVerifySource.contains(QStringLiteral("locale -a | grep -Eiq '^C[.]utf-?8$'")));
+    QVERIFY(dockerVerifySource.contains(QStringLiteral("grep -Eiq '^C[.]utf-?8$' < <(locale -a)")));
+    QVERIFY(dockerVerifySource.contains(QStringLiteral("share/kwin/scripts/lattewindowcolors/metadata.json")));
+    QVERIFY(dockerVerifySource.contains(QStringLiteral("share/kwin/scripts/latteborderless/metadata.json")));
 
     QFile archPackage(QStringLiteral(LATTE_SOURCE_DIR "/docker/package-arch.sh"));
     QVERIFY(archPackage.open(QFile::ReadOnly));

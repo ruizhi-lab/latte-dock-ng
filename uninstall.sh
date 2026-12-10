@@ -300,6 +300,8 @@ managed_dirs=(
     "${install_prefix}/share/plasma/plasmoids/org.kde.latte.separator"
     "${install_prefix}/share/plasma/plasmoids/org.kde.latte.spacer"
     "${install_prefix}/share/plasma/shells/org.kde.latte.shell"
+    "${install_prefix}/share/kwin/scripts/lattewindowcolors"
+    "${install_prefix}/share/kwin/scripts/latteborderless"
     "${install_prefix}/share/latte-dock-ng/help"
 )
 
@@ -361,27 +363,28 @@ cleanup_prefix_assets "$install_prefix"
 
 # For system installs also clean /usr/local paths (legacy)
 if [[ "$install_mode" == "system" ]]; then
-    for prefix in "/usr/local"; do
-        for dir_path in \
-                "${prefix}/share/plasma/plasmoids/org.kde.latte.containment" \
-                "${prefix}/share/plasma/plasmoids/org.kde.latte.plasmoid" \
-                "${prefix}/share/plasma/plasmoids/org.kde.latte.separator" \
-                "${prefix}/share/plasma/plasmoids/org.kde.latte.spacer" \
-                "${prefix}/share/plasma/shells/org.kde.latte.shell"; do
-            remove_tree "$dir_path"
-        done
-        remove_latte_indicator_packages "${prefix}/share/latte/indicators" remove_tree
-        remove_dir_if_empty "${prefix}/share/latte/indicators"
-        for file_path in \
-                "${prefix}/bin/latte-dock-ng" \
-                "${prefix}/bin/latte-dock-ng-add-launcher" \
-                "${prefix}/bin/latte-dock-ng-preview" \
-                "${prefix}/share/applications/org.kde.latte-dock.desktop" \
-                "${prefix}/share/applications/org.kde.latte-dock.preview.desktop" \
-                "${prefix}/share/plasma/kickeractions/org.kde.latte-dock.kickeractions.desktop" \
-                "${prefix}/share/metainfo/org.kde.latte-dock.appdata.xml"; do
-            remove_file "$file_path"
-        done
+    prefix="/usr/local"
+    for dir_path in \
+            "${prefix}/share/plasma/plasmoids/org.kde.latte.containment" \
+            "${prefix}/share/plasma/plasmoids/org.kde.latte.plasmoid" \
+            "${prefix}/share/plasma/plasmoids/org.kde.latte.separator" \
+            "${prefix}/share/plasma/plasmoids/org.kde.latte.spacer" \
+            "${prefix}/share/plasma/shells/org.kde.latte.shell" \
+            "${prefix}/share/kwin/scripts/lattewindowcolors" \
+            "${prefix}/share/kwin/scripts/latteborderless"; do
+        remove_tree "$dir_path"
+    done
+    remove_latte_indicator_packages "${prefix}/share/latte/indicators" remove_tree
+    remove_dir_if_empty "${prefix}/share/latte/indicators"
+    for file_path in \
+            "${prefix}/bin/latte-dock-ng" \
+            "${prefix}/bin/latte-dock-ng-add-launcher" \
+            "${prefix}/bin/latte-dock-ng-preview" \
+            "${prefix}/share/applications/org.kde.latte-dock.desktop" \
+            "${prefix}/share/applications/org.kde.latte-dock.preview.desktop" \
+            "${prefix}/share/plasma/kickeractions/org.kde.latte-dock.kickeractions.desktop" \
+            "${prefix}/share/metainfo/org.kde.latte-dock.appdata.xml"; do
+        remove_file "$file_path"
     done
 fi
 
@@ -393,7 +396,8 @@ remove_user_local_launcher_link() {
     local local_bin="${user_home}/.local/bin/latte-dock-ng"
 
     [[ -L "$local_bin" ]] || return 0
-    local resolved="$(readlink -f "$local_bin" 2>/dev/null || true)"
+    local resolved
+    resolved="$(readlink -f "$local_bin" 2>/dev/null || true)"
     # Remove if pointing to any latte-dock-ng binary
     [[ "$resolved" == */latte-dock-ng ]] || return 0
 
