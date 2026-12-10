@@ -1,3 +1,30 @@
+## [v1.5.5]
+
+### Fixed
+
+- Suppress task title tooltips in Dock edit mode and while task context menus
+  are open.
+- Remove the bundled KWin scripts during legacy source uninstall, and remove
+  stale Debug registration files during upgrades. Reject unsupported build
+  types before configuring.
+- Correct direct and runtime dependency declarations for Arch, Fedora,
+  openSUSE, and Gentoo.
+
+### Changed
+
+- Harden source installation with staged artifact checks, rollback coverage,
+  manifestless KWin cleanup, cgroup v2 memory/CPU limits, and ShellCheck CI.
+- Streamline contributor guidance and install, uninstall, and runtime retest
+  procedures.
+
+### Verification
+
+- The local deep QML lint baseline could not be compared because the Qt tool
+  version differs. The Build workflow compares diagnostics using KDE Neon.
+- Arch and Debian 13 source install/uninstall scenarios pass, including
+  manifest and manifestless cleanup. Dock position after locking is verified
+  on Arch at 100% and 125% scaling.
+
 ## [v1.5.4]
 
 ### Fixed
