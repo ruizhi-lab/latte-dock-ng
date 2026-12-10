@@ -48,10 +48,13 @@
               export QT_QUICK_BACKEND=software
             '';
             buildInputs = testInputs;
-            # The QML inventory test creates a temporary Git repository and
-            # exercises the same git ls-files query as the lint scripts. Keep
-            # Git available only to the check phase, not the runtime closure.
-            nativeCheckInputs = (old.nativeCheckInputs or [ ]) ++ [ pkgs.git ];
+            # The QML inventory test needs Git and the install script tests
+            # need flock. Keep both available only to the check phase, not the
+            # runtime closure.
+            nativeCheckInputs = (old.nativeCheckInputs or [ ]) ++ [
+              pkgs.git
+              pkgs.util-linux
+            ];
             doCheck = true;
             buildPhase = ''
               runHook preBuild
