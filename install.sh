@@ -466,8 +466,8 @@ ENVEOF
         cp -- "${staged_prefix}/share/applications/org.kde.latte-dock.preview.desktop" \
             "${applications_dir}/org.kde.latte-dock.preview.dev.desktop"
     fi
-    cat > "$launcher" <<'LAUNCHER'
-#!/usr/bin/env bash
+    printf '#!%s\n' "$(command -v bash)" > "$launcher"
+    cat >> "$launcher" <<'LAUNCHER'
 set -e
 source "${HOME}/.config/latte-dock-ng/dev-env.sh"
 exec "${HOME}/.local/opt/latte-dock-ng-dev/bin/latte-dock-ng" "$@"
