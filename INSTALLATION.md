@@ -168,7 +168,7 @@ sudo pacman -S \
   cmake extra-cmake-modules \
   qt6-base qt6-declarative qt6-wayland \
   libplasma plasma-activities plasma-activities-stats plasma-workspace kwayland \
-  kconfig kcoreaddons kguiaddons kdbusaddons kcmutils kirigami \
+  kconfig kcoreaddons kguiaddons kdbusaddons kservice kcmutils kirigami kpipewire \
   kdeclarative kitemmodels kxmlgui kiconthemes kio ki18n knotifications \
   knewstuff karchive kpackage kglobalaccel kcrash kwindowsystem ksvg \
   plasma-wayland-protocols wayland \
@@ -219,7 +219,7 @@ sudo dnf install \
   qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtwayland-devel \
   kf6-plasma-devel plasma-activities-devel plasma-activities-stats-devel plasma-workspace-devel kwayland-devel \
   kf6-kconfig-devel kf6-kcoreaddons-devel kf6-kguiaddons-devel kf6-kdbusaddons-devel \
-  kf6-kcmutils kf6-kirigami kf6-knewstuff \
+  kf6-kservice-devel kf6-kcmutils kf6-kirigami kf6-knewstuff kpipewire-devel \
   kf6-kdeclarative-devel kf6-kitemmodels-devel kf6-kxmlgui-devel kf6-kiconthemes-devel \
   kf6-kio-devel kf6-ki18n-devel kf6-knotifications-devel \
   kf6-knewstuff-devel kf6-karchive-devel kf6-kglobalaccel-devel \
@@ -248,7 +248,7 @@ sudo zypper install \
   qt6-base-devel qt6-declarative-devel qt6-wayland-devel \
   libplasma6-devel plasma6-activities-devel plasma6-activities-stats-devel plasma6-workspace-devel kwayland6-devel \
   kf6-kconfig-devel kf6-kcoreaddons-devel kf6-kguiaddons-devel kf6-kdbusaddons-devel \
-  kf6-kcmutils kf6-kirigami kf6-knewstuff \
+  kf6-kservice-devel kf6-kcmutils kf6-kirigami kf6-knewstuff \
   kf6-kdeclarative-devel kf6-kitemmodels-devel kf6-kxmlgui-devel kf6-kiconthemes-devel \
   kf6-kio-devel kf6-ki18n-devel kf6-knotifications-devel \
   kf6-knewstuff-devel kf6-karchive-devel kf6-kglobalaccel-devel \
