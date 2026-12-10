@@ -9,7 +9,9 @@
   GitHub network failures through `http://127.0.0.1:10808`.
 - **Scope and writing** — Reuse existing logic, trace consumers before removal,
   and avoid unrelated cleanup. Use English for source, base docs, commits, and
-  release notes. Localize translations and omit attribution trailers.
+  release notes. Localize translations and omit attribution trailers. Keep docs
+  focused on current behavior and reusable procedures; put release notes in
+  `CHANGELOG.md` and leave incident archaeology in Git/issue history.
 - **Verification** — Run relevant checks and report skips. Code and build
   changes need clean GCC and Clang builds, tests, and QML checks. Retest runtime
   changes on Plasma. For docs, check accuracy, links, and whitespace. After
@@ -22,5 +24,5 @@
 - [Code changes](.agents/skills/latte-code-changes/SKILL.md) for implementation.
 - [Runtime retest](.agents/skills/latte-runtime-retest/SKILL.md) for Plasma tests.
 - [Release](.agents/skills/latte-release/SKILL.md) for an explicit release request.
-- [Performance guide](docs/performance-validation-guide.md) for profiling and
-  regression checks.
+- [Performance validation](.agents/skills/latte-performance/SKILL.md) for
+  profiling and regression checks.

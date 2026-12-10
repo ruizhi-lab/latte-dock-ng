@@ -9,7 +9,8 @@ description: Apply Latte Dock NG coding conventions and verify changes to C++, Q
   and nearby code. Give mutable state one owner. Use typed, context-bound
   connections and guard queued work and teardown.
 - Use C++20, initialized members, const-correctness, and KDE translations.
-  Run `formatter.sh` on changed C++ lines. In QML use explicit typed inputs
+  Match nearby formatting; use `formatter.sh` on touched C++ files only when it
+  does not add unrelated whole-file changes. In QML use explicit typed inputs
   and reactive bindings. Verify generated modules in their intended host.
 - Preserve generated dependencies and plugin exports. Review relevant CI and
   packaging when dependencies change.

@@ -9,12 +9,13 @@ Follow the [runtime workflow](../../../docs/development-testing-guide.md#runtime
 and [remote VM guide](../../../docs/development-testing-guide.md#remote-vm-gui-testing)
 when applicable.
 
-- Launch the user Debug install through `systemd-run --user` in the Plasma
-  session. Use a fresh Debug log, isolated layouts, and an exact PID or unit
-  for cleanup. Restore changed desktop settings.
-- Exercise the actual UI, relevant lifecycle, and clean quit. For crashes,
-  compare coredump evidence before and after the fix. Use a persistent pointer
-  device when testing hover and leave.
-- For blueprint changes, exercise Dock and Justify Panel on mixed-scale
-  outputs. Check pencil cancellation, ruler and Spacer wheel targets, widget
-  insertion, task sorting, and hover beside a Spacer.
+- Coordinate live-session interruption. Launch the user Debug install through
+  `systemd-run --user` with a fresh log and isolated layouts or configuration.
+  Stop only the exact test unit/PID, then restore the original dock and settings.
+- Exercise the actual UI and clean quit. Verify visible output or helper state;
+  an input-command exit code or D-Bus reply alone is not proof. Use a persistent
+  pointer device and pointer-included screenshots for hover tests. Release every
+  injected key and remove temporary input devices.
+- For crashes, compare coredump evidence before and after the fix. For blueprint
+  changes, cover Dock and Justify Panel on mixed-scale outputs, pencil
+  cancellation, ruler/Spacer wheel input, insertion, task sorting, and teardown.

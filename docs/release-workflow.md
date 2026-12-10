@@ -1,17 +1,14 @@
 # Release workflow
 
-This document describes the project release pipeline and the current status of
-its package repositories. RPM repository setup details are in
-[`third-party-rpm-repositories.md`](third-party-rpm-repositories.md); Debian
+This document describes the project release pipeline. RPM repository setup is
+in [`third-party-rpm-repositories.md`](third-party-rpm-repositories.md); Debian
 and Ubuntu APT setup is in [`debian-apt-repository.md`](debian-apt-repository.md).
 
 Debian stable and Fedora are priority support targets. The Build workflow
 defines the distro verification matrix. Its Fedora image uses the
-`FEDORA_VERSION` argument in `docker/Dockerfile.fedora`. Review the container
-and package metadata when advancing a distro target. Mageia CI follows Cauldron
-because issue [#61](https://github.com/ruizhi-lab/latte-dock-ng/issues/61)
-reports a taskbar failure on Mageia 11, so Mageia 10 is not the validation
-target.
+`FEDORA_VERSION` argument in `docker/Dockerfile.fedora`; Mageia CI and package
+validation target Cauldron. Review container and package metadata when advancing
+a distro target.
 
 ## Help documentation gate
 
@@ -116,13 +113,8 @@ release rather than silently skipping the overlay update.
   package to `trixie`, the Debian testing package to `testing`, and the
   Ubuntu-native package to `ubuntu`. Ubuntu 26.04 has older Qt dependencies
   than Debian testing, so these packages must be built natively for each
-  distro. The APT signing key is stored only in GitHub
-  Actions secrets. The initial repository seed and GitHub Pages deployment
-  succeeded; future releases use the same automatic publication job.
-
-The Mageia release package build and container validation target Cauldron,
-the development branch for Mageia 11. Mageia 10 stable is not a release
-validation target.
+  distro. The APT signing key is stored only in GitHub Actions secrets, and the
+  release workflow publishes through the automatic Pages deployment job.
 
 ## GitHub Actions versions
 
@@ -158,7 +150,7 @@ uses the source default, which can be older than the latest release tag. For a
 release-candidate retest, pass the exact candidate version explicitly, for example:
 
 ```bash
-LATTE_RELEASE_VERSION=1.2.56 bash install.sh --user --jobs 8 Debug
+LATTE_RELEASE_VERSION=1.5.4 bash install.sh --user --jobs 8 Debug
 ~/.local/bin/latte-dock-ng-dev --version
 ```
 

@@ -156,6 +156,8 @@ AbilityItem.BasicItem {
     }
 
     readonly property bool fallbackTooltipShouldShow: fallbackTooltipEnabled
+                                                     && !root.inEditMode
+                                                     && !root.contextMenu
                                                      && taskItem.visualContainsMouse
                                                      && !taskItem.isSeparator
                                                      && fallbackTooltipText.length > 0

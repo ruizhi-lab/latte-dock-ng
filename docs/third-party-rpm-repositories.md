@@ -5,8 +5,7 @@ and openSUSE Tumbleweed. Package builds use the root
 [`latte-dock-ng.spec`](../latte-dock-ng.spec) with `rpkg`; release packages
 are also attached to GitHub Releases. All RPM builds target x86_64. openSUSE
 Leap is unsupported because its Plasma version is below the project's minimum.
-See the [`release workflow status`](release-workflow.md) for per-chroot
-validation.
+See the [`release workflow`](release-workflow.md) for per-chroot validation.
 
 ## COPR project configuration
 
@@ -57,14 +56,8 @@ specific release. On openSUSE, use the Tumbleweed chroot.
 A released RPM records the `libPlasma`/`libPlasmaQuick` soname it linked
 against as an automatic shared-library dependency. Upstream bumps that soname in
 Plasma cycles that break ABI (6 to 7 in Plasma 6.6, 7 to 8 in Plasma 6.8), so a
-published package keeps requiring the old soname and blocks the distribution's
-own Plasma upgrade. Fedora 44 with Plasma 6.8.2 reports:
-
-```
-Problem: conflicting requests
-  - package latte-dock-ng-... requires libPlasma.so.7()(64bit), but none of the
-    providers can be installed
-```
+published package keeps requiring the old soname and can block the distribution's
+own Plasma upgrade.
 
 Do not filter the generated soname requirement out of the spec: hiding it lets
 dnf install a package that cannot load its libraries, and it removes the signal
@@ -85,14 +78,3 @@ soname bump needs an explicit rebuild even when the project has no new release:
 The same rebuild is required for the GitHub Release RPMs, which are built per
 tag: a release published before the bump keeps its old dependency and cannot be
 installed on the newer Plasma. The next release tag rebuilds them.
-
-## Release version maintenance
-
-The release tag supplies the RPM version. The custom rpkg macros in
-`rpkg.macros` map the latest project `vX.Y.Z` tag to its `X.Y.Z` RPM version.
-Commits after that tag receive a
-`.git.<count>.<hash>` suffix; a build exactly on the release tag has the
-release version with no suffix. The source archive and `%setup` directory use
-the same computed version. Verify this behavior in COPR after the change is
-published. Repository publication is separate from GitHub Release creation
-and depends on each COPR chroot build succeeding.

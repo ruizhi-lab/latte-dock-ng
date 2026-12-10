@@ -4991,8 +4991,11 @@ void SourceContractTest::taskTooltipUsesHoveredVisualState()
     const QString block = source.mid(showBlock, blockEnd - showBlock);
 
     // The tooltip must follow the parabolic hover owner rather than the
-    // delegate's ordinary MouseArea, which can lag during a hand-off.
+    // delegate's ordinary MouseArea, which can lag during a hand-off. Edit
+    // mode and context menus suppress it even while the pointer stays hovered.
     QVERIFY(block.contains(QStringLiteral("taskItem.visualContainsMouse")));
+    QVERIFY(block.contains(QStringLiteral("!root.inEditMode")));
+    QVERIFY(block.contains(QStringLiteral("!root.contextMenu")));
     QVERIFY(block.contains(QStringLiteral("!taskItem.isSeparator")));
     QVERIFY(block.contains(QStringLiteral("!windowsPreviewDlg.visible")));
 
