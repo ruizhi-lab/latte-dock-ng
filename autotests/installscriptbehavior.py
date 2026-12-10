@@ -163,11 +163,11 @@ with tempfile.TemporaryDirectory(prefix="latte-script-test-") as temporary_direc
 
     # Configure and compile failures must not invoke pre-install cleanup.
     shutil.copy(repo / "install.sh", source_copy)
-    (source_copy / "uninstall.sh").write_text('#!/bin/bash\ntouch "${HOME}/cleanup-called"\n')
+    (source_copy / "uninstall.sh").write_text('#!/usr/bin/env bash\ntouch "${HOME}/cleanup-called"\n')
     fake_tools = test_root / "tools"
     fake_tools.mkdir()
     cmake = fake_tools / "cmake"
-    cmake.write_text("#!/bin/bash\nexit 73\n")
+    cmake.write_text("#!/usr/bin/env bash\nexit 73\n")
     cmake.chmod(0o755)
     environment["PATH"] = f"{fake_tools}:{environment['PATH']}"
 
@@ -194,21 +194,17 @@ with tempfile.TemporaryDirectory(prefix="latte-script-test-") as temporary_direc
     ]
     result = subprocess.run(
         install_command,
-        env=environment,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        env=environment, capture_output=True, text=True,
     )
-    assert result.returncode == 73
+    assert result.returncode == 73, result
     assert not (home / "cleanup-called").exists()
 
-    cmake.write_text('#!/bin/bash\n[[ "$1" != "--build" ]] || exit 74\nexit 0\n')
+    cmake.write_text('#!/usr/bin/env bash\n[[ "$1" != "--build" ]] || exit 74\nexit 0\n')
     result = subprocess.run(
         install_command,
-        env=environment,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        env=environment, capture_output=True, text=True,
     )
-    assert result.returncode == 74
+    assert result.returncode == 74, result
     assert not (home / "cleanup-called").exists()
 
     # latte/indicators also holds indicators installed through "Get New
@@ -226,7 +222,7 @@ with tempfile.TemporaryDirectory(prefix="latte-script-test-") as temporary_direc
     install_tools.mkdir()
     succeeding_tools = {
         # Emulate CMake's DESTDIR output without building the application.
-        "cmake": """#!/bin/bash
+        "cmake": """#!/usr/bin/env bash
 set -eu
 case "$1" in
     --install)
@@ -237,7 +233,7 @@ case "$1" in
         if [[ -f .test-qml-dir ]]; then qml_dir=$(cat .test-qml-dir); fi
         staged="${DESTDIR:?}$install_prefix"
         install -d "$staged/bin" "$staged/share/applications" "$DESTDIR$qml_dir/org/kde/latte/core"
-        printf '#!/bin/bash\nprintf "%%s\\n" "$XDG_DATA_DIRS"\n' > "$staged/bin/latte-dock-ng"
+        printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$XDG_DATA_DIRS"\n' > "$staged/bin/latte-dock-ng"
         chmod +x "$staged/bin/latte-dock-ng"
         printf '[Desktop Entry]\nExec=%s/bin/latte-dock-ng\n' "$install_prefix" > "$staged/share/applications/org.kde.latte-dock.desktop"
         if [[ "${LATTE_TEST_SKIP_PREVIEW:-0}" == 0 ]]; then
@@ -273,12 +269,12 @@ case "$1" in
         ;;
 esac
 """,
-        "kbuildsycoca6": "#!/bin/bash\nexit 0\n",
-        "update-desktop-database": "#!/bin/bash\nexit 0\n",
-        "sudo": '#!/bin/bash\nexec "$@"\n',
+        "kbuildsycoca6": "#!/usr/bin/env bash\nexit 0\n",
+        "update-desktop-database": "#!/usr/bin/env bash\nexit 0\n",
+        "sudo": '#!/usr/bin/env bash\nexec "$@"\n',
         # Simulate the staging scan running before the manifest exists.
         "find": (
-            '#!/bin/bash\nset -o pipefail\n'
+            '#!/usr/bin/env bash\nset -o pipefail\n'
             'if [[ "$PWD" == */latte-install.*/* && "$1" == . ]]; then\n'
             f'    "{shutil.which("find")}" "$@" | sed "\\|^\\./share/latte-dock-ng/install-manifest\\.txt$|d"\n'
             'else\n'
@@ -310,7 +306,7 @@ esac
     for tool in package_queries:
         query = install_tools / tool
         query.write_text(
-            '#!/bin/bash\n'
+            '#!/usr/bin/env bash\n'
             'case "${0##*/} $1 $2" in\n'
             '    "dpkg-query -S /*"|"rpm -qal "|"pacman -Qlq ")\n'
             '        if [[ -n "${LATTE_TEST_OWNED_PATH:-}" && "${0##*/}" == "${LATTE_TEST_PATH_MANAGER:-}" ]]; then\n'
@@ -470,7 +466,7 @@ esac
     previous_binary.write_text("previous binary")
     bad_copy = install_tools / "cp"
     bad_copy.write_text(
-        '#!/bin/bash\n'
+        '#!/usr/bin/env bash\n'
         'if [[ "${LATTE_TEST_PUBLISH_FAIL:-}" == 1 && "${@: -1}" == share/applications/org.kde.latte-dock.desktop '
         '&& "$*" == *--no-preserve=ownership* ]]; then exit 76; fi\n'
         'if [[ "${LATTE_TEST_DEBUG_PUBLISH_FAIL:-}" == 1 && "${@: -1}" == .local/bin/latte-dock-ng-dev '
@@ -649,7 +645,7 @@ esac
         body = "".join(f"{line}\n" for line in lines)
         systemctl = fake_bin / "systemctl"
         systemctl.write_text(
-            '#!/bin/bash\n[[ "$*" == "--user show-environment" ]] || exit 2\n'
+            '#!/usr/bin/env bash\n[[ "$*" == "--user show-environment" ]] || exit 2\n'
             f"cat <<'MANAGER'\n{body}MANAGER\nexit {status}\n",
             encoding="utf-8",
         )
