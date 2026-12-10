@@ -6,6 +6,15 @@ import tempfile
 
 
 repo = Path(__file__).resolve().parents[1]
+bash_path = shutil.which("bash")
+assert bash_path is not None
+bash_shebang = f"#!{bash_path}\n"
+
+
+def write_executable(path, content):
+    path.write_text(content.replace("#!/usr/bin/env bash\n", bash_shebang))
+    path.chmod(0o755)
+
 
 def copy_install_helpers(destination):
     helpers = destination / "scripts"
@@ -163,12 +172,11 @@ with tempfile.TemporaryDirectory(prefix="latte-script-test-") as temporary_direc
 
     # Configure and compile failures must not invoke pre-install cleanup.
     shutil.copy(repo / "install.sh", source_copy)
-    (source_copy / "uninstall.sh").write_text('#!/usr/bin/env bash\ntouch "${HOME}/cleanup-called"\n')
+    write_executable(source_copy / "uninstall.sh", '#!/usr/bin/env bash\ntouch "${HOME}/cleanup-called"\n')
     fake_tools = test_root / "tools"
     fake_tools.mkdir()
     cmake = fake_tools / "cmake"
-    cmake.write_text("#!/usr/bin/env bash\nexit 73\n")
-    cmake.chmod(0o755)
+    write_executable(cmake, "#!/usr/bin/env bash\nexit 73\n")
     environment["PATH"] = f"{fake_tools}:{environment['PATH']}"
 
     for arguments in (["--build-dir", "--clean-build"], ["--build-dir="]):
@@ -199,7 +207,7 @@ with tempfile.TemporaryDirectory(prefix="latte-script-test-") as temporary_direc
     assert result.returncode == 73, result
     assert not (home / "cleanup-called").exists()
 
-    cmake.write_text('#!/usr/bin/env bash\n[[ "$1" != "--build" ]] || exit 74\nexit 0\n')
+    write_executable(cmake, '#!/usr/bin/env bash\n[[ "$1" != "--build" ]] || exit 74\nexit 0\n')
     result = subprocess.run(
         install_command,
         env=environment, capture_output=True, text=True,
@@ -283,9 +291,7 @@ esac
         ),
     }
     for name, script in succeeding_tools.items():
-        tool = install_tools / name
-        tool.write_text(script)
-        tool.chmod(0o755)
+        write_executable(install_tools / name, script)
     install_environment = dict(
         environment, PATH=f"{install_tools}:{os.environ['PATH']}",
         LATTE_TEST_INSTALL_SOURCE=str(install_source),
@@ -305,7 +311,8 @@ esac
     }
     for tool in package_queries:
         query = install_tools / tool
-        query.write_text(
+        write_executable(
+            query,
             '#!/usr/bin/env bash\n'
             'case "${0##*/} $1 $2" in\n'
             '    "dpkg-query -S /*"|"rpm -qal "|"pacman -Qlq ")\n'
@@ -317,7 +324,6 @@ esac
             '[[ "${0##*/} $1" == "${LATTE_TEST_OWNER_QUERY:-}" ]] || exit 1\n'
             'if [[ "${0##*/} $1" == "dpkg-query -W" ]]; then printf installed; fi\n'
         )
-        query.chmod(0o755)
 
     for tool, (package_flag, owner_flag, manager) in package_queries.items():
         for flag in (package_flag, owner_flag):
@@ -465,7 +471,8 @@ esac
     previous_binary = prefix / "bin/latte-dock-ng"
     previous_binary.write_text("previous binary")
     bad_copy = install_tools / "cp"
-    bad_copy.write_text(
+    write_executable(
+        bad_copy,
         '#!/usr/bin/env bash\n'
         'if [[ "${LATTE_TEST_PUBLISH_FAIL:-}" == 1 && "${@: -1}" == share/applications/org.kde.latte-dock.desktop '
         '&& "$*" == *--no-preserve=ownership* ]]; then exit 76; fi\n'
@@ -475,7 +482,6 @@ esac
         'fi\n'
         f'exec "{shutil.which("cp")}" "$@"\n'
     )
-    bad_copy.chmod(0o755)
     release_install = [
         "bash", str(install_source / "install.sh"), "--user", "--clean",
         "--build-dir", str(test_root / "install-build"), "--jobs", "1",
@@ -644,12 +650,11 @@ esac
     def fake_user_manager(lines, status=0):
         body = "".join(f"{line}\n" for line in lines)
         systemctl = fake_bin / "systemctl"
-        systemctl.write_text(
+        write_executable(
+            systemctl,
             '#!/usr/bin/env bash\n[[ "$*" == "--user show-environment" ]] || exit 2\n'
             f"cat <<'MANAGER'\n{body}MANAGER\nexit {status}\n",
-            encoding="utf-8",
         )
-        systemctl.chmod(0o755)
 
     def sourced_xdg_config_dirs(variables):
         """XDG_CONFIG_DIRS after sourcing dev-env.sh in an env -i shell; None when unset."""
