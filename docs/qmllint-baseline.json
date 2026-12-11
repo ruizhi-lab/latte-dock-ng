@@ -1,13 +1,6 @@
 {
   "diagnostics": [
     {
-      "category": "block-scope-var-declaration",
-      "count": 2,
-      "file": "app/kwin/latteborderless/contents/code/main.qml",
-      "message": "var declaration in block scope is hoisted to function scope Replace it with const or let to silence the warning",
-      "severity": "warning"
-    },
-    {
       "category": "import",
       "count": 1,
       "file": "app/kwin/latteborderless/contents/code/main.qml",
@@ -919,7 +912,7 @@
     },
     {
       "category": "unqualified",
-      "count": 80,
+      "count": 84,
       "file": "containment/package/contents/ui/abilities/privates/layouter/AppletsContainer.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -1353,7 +1346,7 @@
     },
     {
       "category": "unqualified",
-      "count": 184,
+      "count": 188,
       "file": "containment/package/contents/ui/applet/AppletItem.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -1892,20 +1885,6 @@
     },
     {
       "category": "missing-property",
-      "count": 8,
-      "file": "containment/package/contents/ui/layouts/AppletsContainer.qml",
-      "message": "Member \"lastMargin\" not found on type \"AppletsContainer\"",
-      "severity": "warning"
-    },
-    {
-      "category": "unqualified",
-      "count": 2,
-      "file": "containment/package/contents/ui/layouts/AppletsContainer.qml",
-      "message": "Unqualified access",
-      "severity": "warning"
-    },
-    {
-      "category": "missing-property",
       "count": 3,
       "file": "containment/package/contents/ui/layouts/EnvironmentActions.qml",
       "message": "Member \"activateNextPrevTask\" not found on type \"QObject\"",
@@ -1941,7 +1920,7 @@
     },
     {
       "category": "unqualified",
-      "count": 129,
+      "count": 137,
       "file": "containment/package/contents/ui/layouts/LayoutsContainer.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -2098,6 +2077,13 @@
       "count": 1,
       "file": "containment/package/contents/ui/main.qml",
       "message": "Member \"anchors\" not found on type \"QObject\"",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
+      "count": 1,
+      "file": "containment/package/contents/ui/main.qml",
+      "message": "Member \"autoScrollAppletsEnabled\" not found on type \"KConfigPropertyMap\"",
       "severity": "warning"
     },
     {
@@ -2347,6 +2333,13 @@
     },
     {
       "category": "missing-property",
+      "count": 1,
+      "file": "containment/package/contents/ui/main.qml",
+      "message": "Member \"manualScrollAppletsType\" not found on type \"KConfigPropertyMap\"",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
       "count": 2,
       "file": "containment/package/contents/ui/main.qml",
       "message": "Member \"maxLength\" not found on type \"KConfigPropertyMap\"",
@@ -2455,6 +2448,13 @@
       "count": 1,
       "file": "containment/package/contents/ui/main.qml",
       "message": "Member \"scrollAction\" not found on type \"KConfigPropertyMap\"",
+      "severity": "warning"
+    },
+    {
+      "category": "missing-property",
+      "count": 1,
+      "file": "containment/package/contents/ui/main.qml",
+      "message": "Member \"scrollAppletsEnabled\" not found on type \"KConfigPropertyMap\"",
       "severity": "warning"
     },
     {
@@ -3698,7 +3698,7 @@
     },
     {
       "category": "unqualified",
-      "count": 28,
+      "count": 26,
       "file": "declarativeimports/abilities/items/BasicItem.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -4666,20 +4666,6 @@
       "category": "missing-property",
       "count": 1,
       "file": "plasmoid/package/contents/ui/PulseAudio.qml",
-      "message": "Member \"MinimalVolume\" not found on type \"PulseAudio\"",
-      "severity": "warning"
-    },
-    {
-      "category": "missing-property",
-      "count": 3,
-      "file": "plasmoid/package/contents/ui/PulseAudio.qml",
-      "message": "Member \"NormalVolume\" not found on type \"PulseAudio\"",
-      "severity": "warning"
-    },
-    {
-      "category": "missing-property",
-      "count": 1,
-      "file": "plasmoid/package/contents/ui/PulseAudio.qml",
       "message": "Member \"identity\" not found on type \"QObject\"",
       "severity": "warning"
     },
@@ -5308,14 +5294,14 @@
     },
     {
       "category": "unqualified",
-      "count": 57,
+      "count": 21,
       "file": "plasmoid/package/contents/ui/main.qml",
       "message": "Unqualified access",
       "severity": "warning"
     },
     {
       "category": "unused-imports",
-      "count": 1,
+      "count": 2,
       "file": "plasmoid/package/contents/ui/main.qml",
       "message": "Unused import",
       "severity": "info"
@@ -6064,7 +6050,7 @@
     },
     {
       "category": "unqualified",
-      "count": 193,
+      "count": 212,
       "file": "shell/package/contents/configuration/pages/BehaviorConfig.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -6085,7 +6071,7 @@
     },
     {
       "category": "unqualified",
-      "count": 131,
+      "count": 130,
       "file": "shell/package/contents/configuration/pages/TasksConfig.qml",
       "message": "Unqualified access",
       "severity": "warning"
@@ -6417,6 +6403,7 @@
       "containment/package/contents/ui/debugger/DebugWindow.qml",
       "containment/package/contents/ui/debugger/Tag.qml",
       "containment/package/contents/ui/layouts/AppletsContainer.qml",
+      "containment/package/contents/ui/layouts/AppletsViewport.qml",
       "containment/package/contents/ui/layouts/EnvironmentActions.qml",
       "containment/package/contents/ui/layouts/LayoutsContainer.qml",
       "containment/package/contents/ui/layouts/ParabolicEdgeSpacer.qml",
@@ -6549,7 +6536,9 @@
       "plasmoid/package/contents/ui/previews/ToolTipWindowMouseArea.qml",
       "plasmoid/package/contents/ui/task/AudioPlaybackState.qml",
       "plasmoid/package/contents/ui/task/AudioStream.qml",
+      "plasmoid/package/contents/ui/task/MinimizedWindowItem.qml",
       "plasmoid/package/contents/ui/task/MinimizedWindows.qml",
+      "plasmoid/package/contents/ui/task/MinimizedWindowsView.qml",
       "plasmoid/package/contents/ui/task/ProgressOverlay.qml",
       "plasmoid/package/contents/ui/task/SubWindows.qml",
       "plasmoid/package/contents/ui/task/TaskIcon.qml",
@@ -6670,6 +6659,7 @@
       "containment/package/contents/ui/debugger/DebugWindow.qml": 0,
       "containment/package/contents/ui/debugger/Tag.qml": 0,
       "containment/package/contents/ui/layouts/AppletsContainer.qml": 0,
+      "containment/package/contents/ui/layouts/AppletsViewport.qml": 0,
       "containment/package/contents/ui/layouts/EnvironmentActions.qml": 0,
       "containment/package/contents/ui/layouts/LayoutsContainer.qml": 0,
       "containment/package/contents/ui/layouts/ParabolicEdgeSpacer.qml": 0,
@@ -6802,7 +6792,9 @@
       "plasmoid/package/contents/ui/previews/ToolTipWindowMouseArea.qml": 0,
       "plasmoid/package/contents/ui/task/AudioPlaybackState.qml": 0,
       "plasmoid/package/contents/ui/task/AudioStream.qml": 0,
+      "plasmoid/package/contents/ui/task/MinimizedWindowItem.qml": 0,
       "plasmoid/package/contents/ui/task/MinimizedWindows.qml": 0,
+      "plasmoid/package/contents/ui/task/MinimizedWindowsView.qml": 0,
       "plasmoid/package/contents/ui/task/ProgressOverlay.qml": 0,
       "plasmoid/package/contents/ui/task/SubWindows.qml": 0,
       "plasmoid/package/contents/ui/task/TaskIcon.qml": 0,

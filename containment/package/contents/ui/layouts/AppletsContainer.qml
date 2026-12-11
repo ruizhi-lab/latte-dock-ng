@@ -73,8 +73,8 @@ Grid {
     property int beginIndex: 0
     property int offset: 0
 
-    property Item startParabolicSpacer: null
-    property Item endParabolicSpacer: null
+    property ParabolicEdgeSpacer startParabolicSpacer: null
+    property ParabolicEdgeSpacer endParabolicSpacer: null
     property int effectiveItemsAlignment: LatteCore.types.Center
     property bool centered: false
     property bool reversed: false

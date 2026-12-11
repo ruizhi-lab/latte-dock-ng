@@ -5018,11 +5018,11 @@ QmlSmokeTest::minimizedEntriesUseDistinctParabolicIndices()
     QFile viewFile(QStringLiteral(LATTE_SOURCE_DIR "/plasmoid/package/contents/ui/task/MinimizedWindowsView.qml"));
     QVERIFY(viewFile.open(QIODevice::ReadOnly | QIODevice::Text));
     const QString viewSource = QString::fromUtf8(viewFile.readAll());
-    QVERIFY(viewSource.contains(QStringLiteral("height: footer.taskHost.vertical ? contentHeight : contentThickness")));
+    QVERIFY(viewSource.contains(QStringLiteral("height: section.taskHost.vertical ? contentHeight : contentThickness")));
     QVERIFY(viewSource.contains(QStringLiteral("metrics.mask.thickness.normalForItems")));
     QVERIFY(viewSource.contains(QStringLiteral("moveDisplaced: Transition")));
     QVERIFY(viewSource.contains(QStringLiteral("header: Item {\n        z: 20")));
-    QVERIFY(viewSource.contains(QStringLiteral("footer.height - height")));
+    QVERIFY(viewSource.contains(QStringLiteral("section.height - height")));
 
     QFile mainFile(QStringLiteral(LATTE_SOURCE_DIR "/plasmoid/package/contents/ui/main.qml"));
     QVERIFY(mainFile.open(QIODevice::ReadOnly | QIODevice::Text));

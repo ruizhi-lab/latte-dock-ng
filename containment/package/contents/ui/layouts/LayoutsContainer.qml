@@ -47,7 +47,7 @@ Item{
                                                      + externalPanelLeftMargin + externalPanelRightMargin
 
     property int currentSpot: -1000
-    property Item autoScrollViewport: null
+    property AppletsViewport autoScrollViewport: null
     property point autoScrollPosition: Qt.point(-1, -1)
     property int autoScrollDirection: 0
 
@@ -427,8 +427,7 @@ Item{
                 return;
             }
             const position = layoutsContainer.autoScrollPosition;
-            const point = viewport.mapFromItem(root, position.x, position.y);
-            viewport.autoScrollAtPoint(point);
+            viewport.autoScrollAtPoint(viewport.mapFromItem(root, position.x, position.y));
             layoutsContainer.updateAutoScroll(position);
         }
     }
