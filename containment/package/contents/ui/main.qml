@@ -1767,7 +1767,10 @@ ContainmentItem {
         anchors.fill: parent
         id: editInputGuard
         z: 20000
-        enabled: root.editMode
+        //! Enabled outside edit mode as well so the widget viewport can take
+        //! wheel input for scrolling; the press/click handlers below still
+        //! reject events unless editing, so normal interaction is unchanged.
+        enabled: root.editMode || root.scrollAppletsEnabled
         hoverEnabled: true
         acceptedButtons: Qt.AllButtons & ~Qt.RightButton
 
@@ -1789,11 +1792,11 @@ ContainmentItem {
             return false;
         }
 
-        onPressed: (mouse) => { mouse.accepted = !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
-        onReleased: (mouse) => { mouse.accepted = !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
-        onClicked: (mouse) => { mouse.accepted = !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
-        onDoubleClicked: (mouse) => { mouse.accepted = !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
-        onPressAndHold: (mouse) => { mouse.accepted = !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
+        onPressed: (mouse) => { mouse.accepted = root.editMode && !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
+        onReleased: (mouse) => { mouse.accepted = root.editMode && !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
+        onClicked: (mouse) => { mouse.accepted = root.editMode && !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
+        onDoubleClicked: (mouse) => { mouse.accepted = root.editMode && !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
+        onPressAndHold: (mouse) => { mouse.accepted = root.editMode && !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
         property real blueprintWheelDelta: 0
         property Item blueprintWheelTarget: null
 
@@ -1852,7 +1855,7 @@ ContainmentItem {
             interval: 350
             onTriggered: editInputGuard.blueprintWheelDelta = 0
         }
-        onPositionChanged: (mouse) => { mouse.accepted = !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
+        onPositionChanged: (mouse) => { mouse.accepted = root.editMode && !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
     }
 
     Colorizer.Manager {

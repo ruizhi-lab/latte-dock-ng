@@ -82,6 +82,7 @@ private Q_SLOTS:
     void activityFilterTracksReadinessTransitions();
     void containerWheelPreservesTaskCyclingWithOverflow();
     void containmentWheelScrollsTaskViewport();
+    void widgetScrollWorksOutsideEditMode();
     void editModeBlockerLeavesRightClicksToContextMenu();
     void appletSortRequiresPencil();
     void blueprintRulerHandlesWheelAndPencil();
@@ -2160,6 +2161,38 @@ Item {
     QVERIFY(allocations.at(3).toReal() > 36.0 && allocations.at(3).toReal() < 37.0);
     QCOMPARE(allocations.at(0).toReal() + allocations.at(1).toReal()
              + allocations.at(2).toReal() + allocations.at(3).toReal(), 200.0);
+}
+
+void
+QmlSmokeTest::widgetScrollWorksOutsideEditMode()
+{
+    // Widget scrolling must be available whenever the user enables it, not only
+    // while editing; and the edit-only drag/click guard must stay edit-only so
+    // normal dock interaction is unchanged.
+    QFile containment(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/main.qml"));
+    QVERIFY(containment.open(QFile::ReadOnly));
+    const QString source = QString::fromUtf8(containment.readAll());
+    QVERIFY(source.contains(QStringLiteral("enabled: root.editMode || root.scrollAppletsEnabled")));
+    const int guardStart = source.indexOf(QStringLiteral("id: editInputGuard"));
+    QVERIFY(guardStart >= 0);
+    const QString guard = source.mid(guardStart, 8000);
+    for (const QString &handler : { QStringLiteral("onPressed:"), QStringLiteral("onReleased:"),
+                                    QStringLiteral("onClicked:"), QStringLiteral("onDoubleClicked:"),
+                                    QStringLiteral("onPressAndHold:"), QStringLiteral("onPositionChanged:") }) {
+        const int index = guard.indexOf(handler);
+        QVERIFY2(index >= 0, qPrintable(handler));
+        QVERIFY2(guard.mid(index, 130).contains(QStringLiteral("root.editMode &&")), qPrintable(handler));
+    }
+
+    QFile layouts(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/layouts/LayoutsContainer.qml"));
+    QVERIFY(layouts.open(QFile::ReadOnly));
+    const QString layoutsSource = QString::fromUtf8(layouts.readAll());
+    const int autoStart = layoutsSource.indexOf(QStringLiteral("function updateAutoScroll("));
+    QVERIFY(autoStart >= 0);
+    const QByteArray autoScroll = layoutsSource.mid(autoStart, 260).toUtf8();
+    QVERIFY(autoScroll.contains("autoScrollAppletsEnabled"));
+    QVERIFY2(!autoScroll.contains("root.editMode"),
+             "automatic widget scrolling must not be disabled outside edit mode");
 }
 
 void QmlSmokeTest::initTestCase()

@@ -373,7 +373,7 @@ Item{
     }
 
     function updateAutoScroll(position) {
-        if (!root.autoScrollAppletsEnabled || !root.myView.isShownFully || root.editMode) {
+        if (!root.autoScrollAppletsEnabled || !root.myView.isShownFully) {
             clearAutoScroll();
             return;
         }

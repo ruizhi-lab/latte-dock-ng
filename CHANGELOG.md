@@ -21,9 +21,10 @@
   guides. The installed user build reports `1.5.6`.
 - Arch Plasma validation with a length-constrained dock and oversized icons
   confirms widget overflow is detected and the viewport reports the required
-  and available lengths. Scrolling the viewport itself was not exercised in
-  that session, so wheel and edge-hover travel remain covered by the autotests
-  and the Build workflow rather than by manual validation.
+  and available lengths. That session could not drive the pointer: KWin
+  withheld remote-control permission from the injected input device, so wheel
+  and edge-hover travel are covered by the autotests and the Build workflow
+  rather than by manual validation.
 - The deep QML lint baseline was refreshed from the KDE Neon toolchain report
   collected by the Build workflow, as required for the new QML files.
 
