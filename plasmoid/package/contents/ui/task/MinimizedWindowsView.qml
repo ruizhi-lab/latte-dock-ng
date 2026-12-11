@@ -10,54 +10,54 @@ import QtQuick
 import org.kde.plasma.core as PlasmaCore
 
 ListView {
-    id: section
+    id: minimizedSection
 
     required property var taskHost
     required property var taskModel
     required property var viewport
 
-    readonly property real slotLength: section.taskHost.appletAbilities.metrics.totals.length
-    readonly property real slotThickness: section.taskHost.appletAbilities.metrics.totals.thickness
-    readonly property real contentThickness: (section.taskHost.appletAbilities.parabolic.isHovered
-                                             || section.taskHost.appletAbilities.animations.hasThicknessAnimation)
-                                            ? section.taskHost.appletAbilities.metrics.mask.thickness.zoomedForItems
-                                            : section.taskHost.appletAbilities.metrics.mask.thickness.normalForItems
+    readonly property real slotLength: minimizedSection.taskHost.appletAbilities.metrics.totals.length
+    readonly property real slotThickness: minimizedSection.taskHost.appletAbilities.metrics.totals.thickness
+    readonly property real contentThickness: (minimizedSection.taskHost.appletAbilities.parabolic.isHovered
+                                             || minimizedSection.taskHost.appletAbilities.animations.hasThicknessAnimation)
+                                            ? minimizedSection.taskHost.appletAbilities.metrics.mask.thickness.zoomedForItems
+                                            : minimizedSection.taskHost.appletAbilities.metrics.mask.thickness.normalForItems
 
     visible: count > 0
-    orientation: section.taskHost.vertical ? ListView.Vertical : ListView.Horizontal
+    orientation: minimizedSection.taskHost.vertical ? ListView.Vertical : ListView.Horizontal
     interactive: false
     clip: false
     z: 1
-    width: section.taskHost.vertical ? contentThickness : contentWidth
-    height: section.taskHost.vertical ? contentHeight : contentThickness
-    model: section.taskHost.minimizedWindows?.orderedWindows ?? null
+    width: minimizedSection.taskHost.vertical ? contentThickness : contentWidth
+    height: minimizedSection.taskHost.vertical ? contentHeight : contentThickness
+    model: minimizedSection.taskHost.minimizedWindows?.orderedWindows ?? null
 
     moveDisplaced: Transition {
         NumberAnimation {
             properties: "x,y"
-            duration: section.taskHost.appletAbilities.animations.speedFactor.current * section.taskHost.appletAbilities.animations.duration.large
+            duration: minimizedSection.taskHost.appletAbilities.animations.speedFactor.current * minimizedSection.taskHost.appletAbilities.animations.duration.large
             easing.type: Easing.Linear
         }
     }
 
     header: Item {
         z: 20
-        x: section.taskHost.vertical && section.taskHost.location === PlasmaCore.Types.RightEdge ? section.width - width : 0
-        y: !section.taskHost.vertical && section.taskHost.location === PlasmaCore.Types.BottomEdge ? section.height - height : 0
-        width: !section.visible ? 0 : section.taskHost.vertical ? section.slotThickness : Math.max(8, section.slotLength / 4)
-        height: !section.visible ? 0 : section.taskHost.vertical ? Math.max(8, section.slotLength / 4) : section.slotThickness
+        x: minimizedSection.taskHost.vertical && minimizedSection.taskHost.location === PlasmaCore.Types.RightEdge ? minimizedSection.width - width : 0
+        y: !minimizedSection.taskHost.vertical && minimizedSection.taskHost.location === PlasmaCore.Types.BottomEdge ? minimizedSection.height - height : 0
+        width: !minimizedSection.visible ? 0 : minimizedSection.taskHost.vertical ? minimizedSection.slotThickness : Math.max(8, minimizedSection.slotLength / 4)
+        height: !minimizedSection.visible ? 0 : minimizedSection.taskHost.vertical ? Math.max(8, minimizedSection.slotLength / 4) : minimizedSection.slotThickness
         Rectangle {
             anchors.centerIn: parent
-            width: section.taskHost.vertical ? section.taskHost.appletAbilities.metrics.iconSize / 2 : 1
-            height: section.taskHost.vertical ? 1 : section.taskHost.appletAbilities.metrics.iconSize / 2
-            color: section.taskHost.theme.textColor
+            width: minimizedSection.taskHost.vertical ? minimizedSection.taskHost.appletAbilities.metrics.iconSize / 2 : 1
+            height: minimizedSection.taskHost.vertical ? 1 : minimizedSection.taskHost.appletAbilities.metrics.iconSize / 2
+            color: minimizedSection.taskHost.theme.textColor
             opacity: 0.35
         }
     }
 
     delegate: MinimizedWindowItem {
-        taskHost: section.taskHost
-        taskModel: section.taskModel
-        viewport: section.viewport
+        taskHost: minimizedSection.taskHost
+        taskModel: minimizedSection.taskModel
+        viewport: minimizedSection.viewport
     }
 }
