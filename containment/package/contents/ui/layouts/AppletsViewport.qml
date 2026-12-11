@@ -32,6 +32,7 @@ Item {
     readonly property real scrollFirstPos: 0
     readonly property real scrollLastPos: contentsExtraSpace
     readonly property real currentPos: appletsViewport.root.isHorizontal ? viewport.contentX : viewport.contentY
+    readonly property bool animationsFinished: !horizontalAnimation.running && !verticalAnimation.running
 
     width: appletsViewport.root.isHorizontal ? visibleLength : thickness
     height: appletsViewport.root.isVertical ? visibleLength : thickness
@@ -118,6 +119,35 @@ Item {
             wheelDelayer.start();
         }
         return true;
+    }
+
+    function directionAtPoint(point) {
+        if (!contentsExceed) {
+            return 0;
+        }
+        const length = appletsViewport.root.isVertical ? height : width;
+        const position = appletsViewport.root.isVertical ? point.y : point.x;
+        const trigger = Math.min(appletsViewport.root.metrics.iconSize + appletsViewport.root.metrics.totals.lengthEdge,
+                                 length / 3);
+        if (position < trigger && currentPos > scrollFirstPos) {
+            return -1;
+        }
+        if (position > length - trigger && currentPos < scrollLastPos) {
+            return 1;
+        }
+        return 0;
+    }
+
+    function autoScrollAtPoint(point) {
+        const direction = directionAtPoint(point);
+        if (!animationsFinished || direction === 0) {
+            return;
+        }
+        if (direction < 0) {
+            decreasePosWithStep(appletsViewport.root.metrics.totals.length);
+        } else {
+            increasePosWithStep(appletsViewport.root.metrics.totals.length);
+        }
     }
 
     onContentsExtraSpaceChanged: {

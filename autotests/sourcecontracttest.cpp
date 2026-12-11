@@ -250,6 +250,7 @@ private Q_SLOTS:
     void settingsQmlRootsDeclareEveryInput();
     void waylandWindowsAcceptedAfterCreationAreTracked();
     void viewBindingsKeepTheirValueWhileFrozen();
+    void viewForwardsPointerMovesForWidgetScrolling();
     void layoutInfoWindowNeverAppliesAnEmptySize();
     void appletAlternativesUseLattesOwnDialogOnPlasma65();
     void layerShellSetScreenGuardPreventsBuildRegression();
@@ -6360,6 +6361,27 @@ void SourceContractTest::viewBindingsKeepTheirValueWhileFrozen()
     const int badgesWhen = shortcutsSource.indexOf(QStringLiteral("when: !updateIsBlocked"), badgesBinding);
     QVERIFY(badgesWhen > badgesBinding);
     QVERIFY(shortcutsSource.indexOf(QStringLiteral("restoreMode: Binding.RestoreNone"), badgesWhen) > badgesWhen);
+}
+
+void SourceContractTest::viewForwardsPointerMovesForWidgetScrolling()
+{
+    QFile header(QStringLiteral(LATTE_SOURCE_DIR "/app/view/view.h"));
+    QVERIFY(header.open(QFile::ReadOnly));
+    QVERIFY(QString::fromUtf8(header.readAll()).contains(QStringLiteral("void pointerMoved(const QPointF &position);")));
+
+    QFile sourceFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/view.cpp"));
+    QVERIFY(sourceFile.open(QFile::ReadOnly));
+    const QString source = QString::fromUtf8(sourceFile.readAll());
+    QVERIFY(source.contains(QStringLiteral("m_pointerPollTimer.setInterval(30);")));
+    QVERIFY(source.contains(QStringLiteral("Q_EMIT pointerMoved(contentItem()->mapFromGlobal(QCursor::pos(screen())));")));
+    QVERIFY(source.contains(QStringLiteral("m_pointerPollTimer.start();")));
+    QVERIFY(source.contains(QStringLiteral("void View::setPointerPollingEnabled(bool enabled)")));
+
+    QFile containment(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/main.qml"));
+    QVERIFY(containment.open(QFile::ReadOnly));
+    const QString containmentSource = QString::fromUtf8(containment.readAll());
+    QVERIFY(containmentSource.contains(QStringLiteral("property: \"pointerPollingEnabled\"")));
+    QVERIFY(containmentSource.contains(QStringLiteral("value: root.autoScrollAppletsEnabled")));
 }
 
 void SourceContractTest::layoutInfoWindowNeverAppliesAnEmptySize()

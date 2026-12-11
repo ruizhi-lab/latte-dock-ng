@@ -47,6 +47,9 @@ Item{
                                                      + externalPanelLeftMargin + externalPanelRightMargin
 
     property int currentSpot: -1000
+    property Item autoScrollViewport: null
+    property point autoScrollPosition: Qt.point(-1, -1)
+    property int autoScrollDirection: 0
 
     readonly property alias startLayout : _startViewport.layout
     readonly property alias mainLayout: _mainViewport.layout
@@ -334,6 +337,21 @@ Item{
         environmentActions.activateWheelTask(next);
     }
 
+    function reservedItemAt(viewport, x, y, sourceItem) {
+        for (const child of viewport.layout.children) {
+            if (!child || child.isHidden) {
+                continue;
+            }
+            const childPoint = child.mapFromItem(sourceItem, x, y);
+            const contains = childPoint.x >= 0 && childPoint.x <= child.width
+                    && childPoint.y >= 0 && childPoint.y <= child.height;
+            if (contains && (child.isSystray || child.indexerIsSupported)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     function scrollWidgetViewport(x, y, deltaX, deltaY, sourceItem) {
         const viewports = [_startViewport, _mainViewport, _endViewport];
         for (const viewport of viewports) {
@@ -341,22 +359,81 @@ Item{
             if (point.x < 0 || point.x > viewport.width || point.y < 0 || point.y > viewport.height) {
                 continue;
             }
-
-            for (const child of viewport.layout.children) {
-                if (!child || child.isHidden) {
-                    continue;
-                }
-                const childPoint = child.mapFromItem(sourceItem, x, y);
-                const contains = childPoint.x >= 0 && childPoint.x <= child.width
-                        && childPoint.y >= 0 && childPoint.y <= child.height;
-                if (contains && (child.isSystray || child.indexerIsSupported)) {
-                    return false;
-                }
+            if (reservedItemAt(viewport, x, y, sourceItem)) {
+                return false;
             }
             return viewport.scrollByWheel(deltaX, deltaY);
         }
         return false;
     }
+
+    function clearAutoScroll() {
+        autoScrollDirection = 0;
+        autoScrollViewport = null;
+    }
+
+    function updateAutoScroll(position) {
+        if (!root.autoScrollAppletsEnabled || !root.myView.isShownFully || root.editMode) {
+            clearAutoScroll();
+            return;
+        }
+
+        autoScrollPosition = position;
+        const viewports = [_startViewport, _mainViewport, _endViewport];
+        for (const viewport of viewports) {
+            const point = viewport.mapFromItem(root, position.x, position.y);
+            if (point.x < 0 || point.x > viewport.width || point.y < 0 || point.y > viewport.height
+                    || reservedItemAt(viewport, position.x, position.y, root)) {
+                continue;
+            }
+            const direction = viewport.directionAtPoint(point);
+            if (direction !== 0) {
+                autoScrollViewport = viewport;
+                autoScrollDirection = direction;
+                return;
+            }
+        }
+        clearAutoScroll();
+    }
+
+    Connections {
+        target: latteView
+        function onPointerMoved(position) { updateAutoScroll(position); }
+    }
+
+    Connections {
+        target: latteView && latteView.visibility ? latteView.visibility : null
+        function onContainsMouseChanged() {
+            if (!latteView.visibility.containsMouse) {
+                clearAutoScroll();
+            }
+        }
+    }
+
+    Connections {
+        target: root
+        function onAutoScrollAppletsEnabledChanged() { clearAutoScroll(); }
+        function onEditModeChanged() { clearAutoScroll(); }
+    }
+
+    Timer {
+        interval: 180
+        repeat: true
+        running: layoutsContainer.autoScrollDirection !== 0
+        onTriggered: {
+            const viewport = layoutsContainer.autoScrollViewport;
+            if (!viewport) {
+                layoutsContainer.autoScrollDirection = 0;
+                return;
+            }
+            const position = layoutsContainer.autoScrollPosition;
+            const point = viewport.mapFromItem(root, position.x, position.y);
+            viewport.autoScrollAtPoint(point);
+            layoutsContainer.updateAutoScroll(position);
+        }
+    }
+
+    Component.onDestruction: clearAutoScroll()
 
     EnvironmentActions {
         id: environmentActions

@@ -2061,6 +2061,23 @@ Item {
                                       Q_ARG(QVariant, 0), Q_ARG(QVariant, -120)));
     QVERIFY(!handled.toBool());
 
+    QVariant direction;
+    QVERIFY(QMetaObject::invokeMethod(viewport, "directionAtPoint", Q_RETURN_ARG(QVariant, direction),
+                                      Q_ARG(QVariant, QPointF(295, 32))));
+    QCOMPARE(direction.toInt(), 1);
+    QVERIFY(QMetaObject::invokeMethod(viewport, "directionAtPoint", Q_RETURN_ARG(QVariant, direction),
+                                      Q_ARG(QVariant, QPointF(5, 32))));
+    QCOMPARE(direction.toInt(), 0);
+    QVERIFY(QMetaObject::invokeMethod(viewport, "autoScrollAtPoint", Q_ARG(QVariant, QPointF(295, 32))));
+    QTRY_COMPARE(object->property("scrollPosition").toReal(), 64.0);
+    QVERIFY(QMetaObject::invokeMethod(viewport, "autoScrollAtPoint", Q_ARG(QVariant, QPointF(295, 32))));
+    QTRY_COMPARE(object->property("scrollPosition").toReal(), 128.0);
+    QVERIFY(QMetaObject::invokeMethod(viewport, "directionAtPoint", Q_RETURN_ARG(QVariant, direction),
+                                      Q_ARG(QVariant, QPointF(5, 32))));
+    QCOMPARE(direction.toInt(), -1);
+    QVERIFY(QMetaObject::invokeMethod(viewport, "autoScrollAtPoint", Q_ARG(QVariant, QPointF(5, 32))));
+    QTRY_COMPARE(object->property("scrollPosition").toReal(), 64.0);
+
     QVERIFY(object->setProperty("scrollAppletsEnabled", false));
     QTRY_COMPARE(object->property("scrollPosition").toReal(), 0.0);
     QCOMPARE(viewport->property("visibleLength").toReal(), 512.0);

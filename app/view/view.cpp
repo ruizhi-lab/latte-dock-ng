@@ -191,6 +191,12 @@ View::View(Plasma::Corona *corona, QScreen *targetScreen)
     m_releaseGrabTimer.setSingleShot(true);
     connect(&m_releaseGrabTimer, &QTimer::timeout, this, &View::releaseGrab);
 
+    m_pointerPollTimer.setInterval(30);
+    connect(&m_pointerPollTimer, &QTimer::timeout, this, [this]() {
+        if (m_containsMouse && contentItem()) {
+            Q_EMIT pointerMoved(contentItem()->mapFromGlobal(QCursor::pos(screen())));
+        }
+    });
     // Plasmoid drag-drop timer: defers QML item access to next event loop iteration
     // to avoid breaking the Wayland drag event chain (Qt 6 + event() override issue).
     m_plasmoidDragTimer.setSingleShot(true);
@@ -1054,6 +1060,25 @@ void View::setContainsDrag(bool contains)
 bool View::containsMouse() const
 {
     return m_containsMouse;
+}
+
+bool View::pointerPollingEnabled() const
+{
+    return m_pointerPollTimer.isActive();
+}
+
+void View::setPointerPollingEnabled(bool enabled)
+{
+    if (enabled == pointerPollingEnabled()) {
+        return;
+    }
+
+    if (enabled) {
+        m_pointerPollTimer.start();
+    } else {
+        m_pointerPollTimer.stop();
+    }
+    Q_EMIT pointerPollingEnabledChanged();
 }
 
 int View::normalThickness() const

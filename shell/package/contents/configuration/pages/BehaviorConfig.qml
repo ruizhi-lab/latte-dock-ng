@@ -958,7 +958,7 @@ PlasmaComponents.Page {
                             }
 
                             LatteComponents.ComboBox {
-                                Layout.preferredWidth: implicitWidth
+                                Layout.preferredWidth: Math.max(implicitWidth, autoScrollAppletsChk.implicitWidth)
                                 model: [i18nc("disabled manual widget scrolling", "Disabled scrolling"),
                                     page.dialog.panelIsVertical ? i18n("Only vertical scrolling") : i18n("Only horizontal scrolling"),
                                     i18n("Horizontal and vertical scrolling")]
@@ -967,6 +967,13 @@ PlasmaComponents.Page {
                             }
                         }
 
+                        LatteComponents.CheckBox {
+                            id: autoScrollAppletsChk
+                            text: i18n("Automatic edge scrolling")
+                            tooltip: i18n("Scroll widgets while the pointer hovers near a viewport edge")
+                            value: plasmoid.configuration.autoScrollAppletsEnabled
+                            onClicked: plasmoid.configuration.autoScrollAppletsEnabled = !plasmoid.configuration.autoScrollAppletsEnabled;
+                        }
                     }
 
                     LatteComponents.CheckBox {

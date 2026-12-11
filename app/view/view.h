@@ -76,6 +76,7 @@ class View : public PlasmaQuick::ContainmentView
 
     Q_PROPERTY(bool alternativesIsShown READ alternativesIsShown NOTIFY alternativesIsShownChanged)
     Q_PROPERTY(bool containsDrag READ containsDrag NOTIFY containsDragChanged)
+    Q_PROPERTY(bool pointerPollingEnabled READ pointerPollingEnabled WRITE setPointerPollingEnabled NOTIFY pointerPollingEnabledChanged)
     Q_PROPERTY(bool inSettingsAdvancedMode READ inSettingsAdvancedMode NOTIFY inSettingsAdvancedModeChanged)
 
     Q_PROPERTY(bool inEditMode READ inEditMode NOTIFY inEditModeChanged)
@@ -148,6 +149,8 @@ public:
 
     bool containsDrag() const;
     bool containsMouse() const;
+    bool pointerPollingEnabled() const;
+    void setPointerPollingEnabled(bool enabled);
 
     bool inEditMode() const;
     bool blueprintEditing() const;
@@ -293,6 +296,7 @@ Q_SIGNALS:
     void eventTriggered(QEvent *ev);
     void mousePressed(const QPoint pos, const int button);
     void mouseReleased(const QPoint pos, const int button);
+    void pointerMoved(const QPointF &position);
     void wheelScrolled(const QPoint pos, const QPoint angleDelta, const int buttons);
 
     void activitiesChanged();
@@ -302,6 +306,7 @@ Q_SIGNALS:
     void configWindowGeometryChanged(); // is called from config windows
     void containmentActionsChanged();
     void containsDragChanged();
+    void pointerPollingEnabledChanged();
     void dockLocationChanged();
     void editThicknessChanged();
     void effectsChanged();
@@ -457,6 +462,7 @@ private:
     QTimer m_visibleHackTimer2;
 
     QTimer m_releaseGrabTimer;
+    QTimer m_pointerPollTimer;
     int m_releaseGrab_x;
     int m_releaseGrab_y;
 

@@ -319,6 +319,7 @@ ContainmentItem {
 
     property int scrollAction: plasmoid.configuration.scrollAction
     property bool scrollAppletsEnabled: plasmoid.configuration.scrollAppletsEnabled
+    property bool autoScrollAppletsEnabled: scrollAppletsEnabled && plasmoid.configuration.autoScrollAppletsEnabled
     property int manualScrollAppletsType: scrollAppletsEnabled ? plasmoid.configuration.manualScrollAppletsType : 0
 
     property bool panelOutline: plasmoid.configuration.panelOutline
@@ -427,6 +428,13 @@ ContainmentItem {
         property: "type"
         value: root.effectiveViewType
         when: root.viewIsAvailable && !root.inStartup
+        restoreMode: Binding.RestoreNone
+    }
+    Binding {
+        target: root.latteView
+        property: "pointerPollingEnabled"
+        value: root.autoScrollAppletsEnabled
+        when: root.viewIsAvailable
         restoreMode: Binding.RestoreNone
     }
     readonly property alias layoutsManager: _interfaces.layoutsManager
