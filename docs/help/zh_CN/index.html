@@ -39,6 +39,7 @@
 <tr><td>悬停时放大小部件<small>Zoom widgets on hovering</small></td><td>允许小部件随停靠栏缩放。关闭后小部件图标保持锐利，但任务图标和启动器仍会缩放。</td></tr>
 <tr><td>通过鼠标滚轮展开弹窗<small>Expand popup through mouse wheel</small></td><td>在受支持的小部件上滚动滚轮，以显示或隐藏其弹出窗口。</td></tr>
 <tr><td>需要时自动调整大小<small>Adjust size automatically when needed</small></td><td>项目超出可用长度时缩小，能够放下时再恢复大小。</td></tr>
+<tr><td>小部件溢出时滚动 <span class="advanced">高级</span><small>Scroll widgets when they overflow</small></td><td>保持小部件大小，并在其超出可用长度时滚动其图标。否则，小部件会在无法容纳时缩小或移出屏幕。<br>手动选项可选择禁用滚动、仅水平/垂直滚动或水平和垂直滚动；单向选择遵循停靠栏方向。<br>自动边缘滚动会在指针悬停在小部件区域起始或结束附近时滚动小部件。这两个设置独立应用于“两端对齐”停靠栏的左侧/起始、中间和右侧/结束小部件组，任务和小部件根据内容需求共享可用长度。带阴影的边缘表示该方向上有更多小部件。<br>任务、系统托盘或弹出小部件用于自身目的的滚轮事件不受影响。</td></tr>
 <tr><td>基于位置全局快捷键激活<small>Activate based on position global shortcuts</small></td><td>允许全局位置快捷键激活此停靠栏中的项目。每个布局只应有一个停靠栏使用此功能。</td></tr>
 <tr class="group"><td colspan="2">浮动</td></tr>
 <tr><td>用户交互总是使用浮动间距 <span class="advanced">高级</span><small>Always use floating gap for user interaction</small></td><td>将浮动间隙计入小部件和窗口的交互区域。</td></tr>
@@ -117,7 +118,7 @@
 <tr class="group"><td colspan="2">过滤</td></tr>
 <tr><td>仅显示当前屏幕的任务<small>Show only tasks from the current screen</small></td><td>只显示此停靠栏所在屏幕上的窗口。</td></tr>
 <tr><td>仅显示当前桌面的任务<small>Show only tasks from the current desktop</small></td><td>只显示当前虚拟桌面的窗口。</td></tr>
-<tr><td>显示已最小化窗口分区<small>Show Minimized Window Section</small></td><td>默认关闭。开启后，已最小化的窗口各用一个图标显示在普通任务末尾。悬停或用键盘聚焦可查看应用和窗口标题，激活图标可恢复窗口。同一应用有多个最小化窗口时，小徽标会显示窗口顺序及该应用的最小化窗口总数。分区沿用任务过滤设置，纯启动器模式下隐藏。开启任务滚动后，按所选设置使用滚轮或将指针停在边缘，即可查看超出范围的窗口。</td></tr>
+<tr><td>显示最小化窗口区域<small>Show Minimized Window Section</small></td><td>默认关闭。在普通任务之后以独立图标显示最小化的窗口。当停靠栏使用抛物线缩放效果时，这些图标也会遵循该效果。悬停或聚焦图标可查看其应用名称和窗口标题，激活图标可恢复窗口。当某个应用有多个最小化窗口时，一个小徽章会显示每个窗口的序号以及该应用的总数。该区域遵循任务过滤器，并共享任务溢出滚动。启用滚动后，可使用配置的滚轮或边缘悬停操作访问屏幕外的窗口。仅启动器模式会隐藏该区域。</td></tr>
 <tr><td>仅显示启动器中的任务 <span class="advanced">高级</span><small>Show only tasks from launchers</small></td><td>只显示启动器列表中已有应用的窗口。</td></tr>
 <tr><td>只显示启动器并隐藏所有任务 <span class="advanced">高级</span><small>Show only launchers and hide all tasks</small></td><td>只显示启动器图标，隐藏正在运行的任务。这也会禁用与窗口相关的操作和过滤。</td></tr>
 <tr><td>仅分组显示同一应用的任务 <span class="advanced">高级</span><small>Show only grouped tasks for same application</small></td><td>默认把同一应用的窗口分为一组。</td></tr>

@@ -1,3 +1,30 @@
+## [v1.5.6]
+
+### Added
+
+- Add optional manual and edge-hover scrolling for overflowing widget icons.
+  Left, center, and right widget groups scroll independently while tasks and
+  widgets share the available length according to their content needs.
+- Preserve task-manager and system-tray wheel behavior, and run pointer polling
+  only while automatic widget scrolling is enabled.
+
+### Changed
+
+- Minimized window icons in the minimized window section now follow the
+  parabolic zoom effect.
+
+### Verification
+
+- GCC and Clang Release builds pass all 71 tests, including
+  `handbookdocumenttest` after adding the widget-scrolling option and the
+  minimized-section zoom note to the English guide and all 41 translated
+  guides. The installed user build reports `1.5.6`. Arch Plasma validation
+  covers independent left/right manual and automatic scrolling, boundary and
+  pointer-leave stops, disabled scrolling, and clean teardown without new
+  crashes.
+- The local deep QML lint baseline could not be compared because the Qt tool
+  version differs. The Build workflow compares diagnostics using KDE Neon.
+
 ## [v1.5.5]
 
 ### Fixed

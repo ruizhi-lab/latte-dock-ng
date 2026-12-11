@@ -39,6 +39,7 @@
 <tr><td>游標懸停時放大元件<small>Zoom widgets on hovering</small></td><td>允許元件隨 Dock 縮放。關閉後元件圖示保持銳利，但工作圖示和啟動器仍會縮放。</td></tr>
 <tr><td>透過滑鼠滾輪展開彈出方塊<small>Expand popup through mouse wheel</small></td><td>在支援的元件上捲動滾輪，以顯示或隱藏其彈出視窗。</td></tr>
 <tr><td>必要時自動調整大小<small>Adjust size automatically when needed</small></td><td>項目超出可用長度時縮小，能夠放下時再恢復大小。</td></tr>
+<tr><td>元件溢出時捲動 <span class="advanced">進階</span><small>Scroll widgets when they overflow</small></td><td>保持元件大小，並在圖示超出可用長度時捲動。否則，元件在放不下時會縮小或移出螢幕。<br>手動選項可選擇停用捲動、僅水平/垂直捲動或水平與垂直捲動；單向選項會遵循 Dock 的方向。<br>自動邊緣捲動會在游標懸停於元件區域的開頭或結尾附近時捲動元件。這兩項設定會獨立套用於「對齊」Dock 的左側/開頭、置中和右側/結尾元件群組，且工作與元件會根據其內容需求分配可用長度。陰影邊緣表示該方向有更多元件。<br>工作、系統匣或彈出元件用於自身目的的滾輪事件不受影響。</td></tr>
 <tr><td>以位置全域快捷鍵為基礎啟用<small>Activate based on position global shortcuts</small></td><td>允許全域位置快捷鍵啟動此 Dock 中的項目。每個佈局只應有一個 Dock 使用此功能。</td></tr>
 <tr class="group"><td colspan="2">浮動</td></tr>
 <tr><td>使用者互動一律使用浮動間距 <span class="advanced">進階</span><small>Always use floating gap for user interaction</small></td><td>將浮動間隙計入元件和視窗的互動區域。</td></tr>
@@ -117,7 +118,7 @@
 <tr class="group"><td colspan="2">過濾</td></tr>
 <tr><td>只顯示目前螢幕上的工作<small>Show only tasks from the current screen</small></td><td>只顯示此 Dock 所在螢幕上的視窗。</td></tr>
 <tr><td>只顯示目前桌面上的工作<small>Show only tasks from the current desktop</small></td><td>只顯示目前虛擬桌面的視窗。</td></tr>
-<tr><td>顯示已最小化視窗區段<small>Show Minimized Window Section</small></td><td>預設關閉。開啟後，已最小化的視窗各以一個圖示顯示在一般工作末尾。滑鼠停留或以鍵盤聚焦可查看應用程式與視窗標題，啟用圖示可還原視窗。同一應用程式有多個最小化視窗時，小徽章會顯示視窗順序及該應用程式的最小化視窗總數。區段沿用工作篩選設定，僅顯示啟動器時隱藏。開啟工作捲動後，可依設定使用滾輪或將指標停留在邊緣，查看超出範圍的視窗。</td></tr>
+<tr><td>顯示最小化視窗區段<small>Show Minimized Window Section</small></td><td>預設為關閉。在一般工作之後以個別圖示顯示最小化的視窗。當 Dock 使用拋物線縮放效果時，圖示也會遵循該效果。將滑鼠游標懸停或聚焦於圖示可查看其應用程式與視窗標題，點擊圖示可還原視窗。當某個應用程式有多個最小化視窗時，會顯示一個小徽章，標示每個視窗的序號以及該應用程式的總數。此區段遵循工作過濾規則，並共用工作溢出捲動功能。啟用捲動功能後，即可使用您設定的滾輪或邊緣懸停動作來存取螢幕外的視窗。僅顯示啟動器模式會隱藏此區段。</td></tr>
 <tr><td>只顯示啟動器中的工作 <span class="advanced">進階</span><small>Show only tasks from launchers</small></td><td>只顯示啟動器清單中已有應用程式的視窗。</td></tr>
 <tr><td>僅顯示啟動器並隱藏所有工作 <span class="advanced">進階</span><small>Show only launchers and hide all tasks</small></td><td>只顯示啟動器圖示，隱藏正在執行的工作。這也會停用與視窗相關的操作和過濾。</td></tr>
 <tr><td>同一個應用程式僅顯示分組好的工作 <span class="advanced">進階</span><small>Show only grouped tasks for same application</small></td><td>預設把同一應用程式的視窗分為一組。</td></tr>
