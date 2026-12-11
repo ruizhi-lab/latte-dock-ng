@@ -77,6 +77,7 @@ private Q_SLOTS:
     void indicatorShapeFollowsSavedOption_data();
     void indicatorShapeFollowsSavedOption();
     void taskIconRasterSizeStaysStableDuringZoom();
+    void minimizedEntriesUseDistinctParabolicIndices();
     void minimizedSectionTracksGroupedWindows();
     void activityFilterTracksReadinessTransitions();
     void containerWheelPreservesTaskCyclingWithOverflow();
@@ -4837,6 +4838,117 @@ class MinimizedSectionTestModel : public QStandardItemModel
 };
 
 void
+QmlSmokeTest::minimizedEntriesUseDistinctParabolicIndices()
+{
+    QFile delegateFile(QStringLiteral(LATTE_SOURCE_DIR "/plasmoid/package/contents/ui/task/MinimizedWindowItem.qml"));
+    QVERIFY(delegateFile.open(QIODevice::ReadOnly | QIODevice::Text));
+    const QString delegateSource = QString::fromUtf8(delegateFile.readAll());
+    QVERIFY(delegateSource.contains(QStringLiteral("AbilityItem.BasicItem")));
+    QVERIFY(delegateSource.contains(QStringLiteral("contentItem: TaskIcon")));
+    QVERIFY(delegateSource.contains(QStringLiteral("itemIndex: taskModel.count + index")));
+
+    QFile viewFile(QStringLiteral(LATTE_SOURCE_DIR "/plasmoid/package/contents/ui/task/MinimizedWindowsView.qml"));
+    QVERIFY(viewFile.open(QIODevice::ReadOnly | QIODevice::Text));
+    const QString viewSource = QString::fromUtf8(viewFile.readAll());
+    QVERIFY(viewSource.contains(QStringLiteral("height: footer.taskHost.vertical ? contentHeight : contentThickness")));
+    QVERIFY(viewSource.contains(QStringLiteral("metrics.mask.thickness.normalForItems")));
+    QVERIFY(viewSource.contains(QStringLiteral("moveDisplaced: Transition")));
+    QVERIFY(viewSource.contains(QStringLiteral("header: Item {\n        z: 20")));
+    QVERIFY(viewSource.contains(QStringLiteral("footer.height - height")));
+
+    QFile mainFile(QStringLiteral(LATTE_SOURCE_DIR "/plasmoid/package/contents/ui/main.qml"));
+    QVERIFY(mainFile.open(QIODevice::ReadOnly | QIODevice::Text));
+    const QString mainSource = QString::fromUtf8(mainFile.readAll());
+    QVERIFY(mainSource.contains(QStringLiteral("Task.MinimizedWindowsView")));
+
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    const QUrl url = QUrl::fromLocalFile(QStringLiteral(
+        LATTE_SOURCE_DIR "/declarativeimports/abilities/items/minimized-parabolic-test.qml"));
+    component.setData(R"(
+import QtQuick
+import "./basicitem" as BasicItemParts
+
+Item {
+    id: root
+    property int requestedIndex: -1
+    readonly property alias effectiveIndex: area.effectiveIndex
+    readonly property alias parabolicTarget: parabolicItem
+
+    function calculate() { area.calculateParabolicScales(32); }
+    function calculateDuringRemoval() {
+        abilityItem.itemIndex = -1;
+        area.calculateParabolicScales(32);
+    }
+
+    QtObject {
+        id: parabolicItem
+        property real zoom: 1
+        property bool isParabolicEventBlocked: false
+        property bool isUpdatingOnlySpacers: false
+    }
+    QtObject {
+        id: effect
+        property var factor: ({zoom: 1.6})
+        property bool restoreZoomIsBlocked: false
+        signal sglUpdateLowerItemScale(int index, var scales)
+        signal sglUpdateHigherItemScale(int index, var scales)
+        function applyParabolicEffect(index, position, length) {
+            root.requestedIndex = index;
+            return {leftScale: 1, rightScale: 1};
+        }
+    }
+    QtObject {
+        id: abilityItem
+        property int itemIndex: 7
+        property int lastValidIndex: 6
+        property int width: 64
+        property bool isHorizontal: true
+        property bool isFirstItemInContainer: false
+        property bool isLastItemInContainer: false
+        property bool isSeparator: false
+        property bool isHidden: false
+        property QtObject parabolicItem: root.parabolicTarget
+        property var abilities: ({
+            parabolic: effect,
+            animations: {hoverPixelSensitivity: 1},
+            myView: myView
+        })
+    }
+    QtObject {
+        id: myView
+        property bool isReady: true
+        property bool isShownFully: true
+    }
+    QtObject {
+        id: parabolicEventsAreaLoader
+        property bool isParabolicEnabled: true
+        property bool isThinTooltipEnabled: false
+    }
+    QtObject { id: hiddenSpacerLeft; property real nScale: 0 }
+    QtObject { id: hiddenSpacerRight; property real nScale: 0 }
+
+    BasicItemParts.ParabolicEventsArea {
+        id: area
+        width: 64
+        height: 64
+    }
+}
+)", url);
+    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+    std::unique_ptr<QObject> object(component.create());
+    QVERIFY2(object, qPrintable(component.errorString()));
+
+    QCOMPARE(object->property("effectiveIndex").toInt(), 7);
+    QVERIFY(QMetaObject::invokeMethod(object.get(), "calculate"));
+    QCOMPARE(object->property("requestedIndex").toInt(), 7);
+
+    QVERIFY(QMetaObject::invokeMethod(object.get(), "calculateDuringRemoval"));
+    QCOMPARE(object->property("effectiveIndex").toInt(), 6);
+    QCOMPARE(object->property("requestedIndex").toInt(), 6);
+}
+
+void
 QmlSmokeTest::minimizedSectionTracksGroupedWindows()
 {
     MinimizedSectionTestModel model;
@@ -4897,13 +5009,11 @@ QmlSmokeTest::minimizedSectionTracksGroupedWindows()
     QVERIFY(!firstEntry.isError());
     QCOMPARE(firstEntry.property(QStringLiteral("applicationOrdinal")).toInt(), 1);
     QCOMPARE(firstEntry.property(QStringLiteral("applicationCount")).toInt(), 2);
-    QCOMPARE(firstEntry.property(QStringLiteral("applicationBoundary")).toBool(), true);
     const QJSValue secondEntry = entriesObject.property(QStringLiteral("get")).callWithInstance(entriesObject, QJSValueList{ 1 });
     QVERIFY(!secondEntry.isError());
     QCOMPARE(secondEntry.property(QStringLiteral("applicationKey")).toString(), QStringLiteral("pinned.application"));
     QCOMPARE(secondEntry.property(QStringLiteral("applicationOrdinal")).toInt(), 2);
     QCOMPARE(secondEntry.property(QStringLiteral("applicationCount")).toInt(), 2);
-    QCOMPARE(secondEntry.property(QStringLiteral("applicationBoundary")).toBool(), false);
 
     QVERIFY(QMetaObject::invokeMethod(section.get(), "close", Q_ARG(QVariant, QStringLiteral("minimized"))));
     QCOMPARE(model.closedWindow, QStringLiteral("minimized"));

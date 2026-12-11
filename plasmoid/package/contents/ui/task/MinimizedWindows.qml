@@ -96,7 +96,7 @@ Item {
             if (!known.has(id)) {
                 const window = current.get(id);
                 orderedWindows.append({windowId: id, applicationKey: window.applicationKey,
-                    applicationOrdinal: 1, applicationCount: 1, applicationBoundary: true});
+                    applicationOrdinal: 1, applicationCount: 1});
             }
         }
 
@@ -107,15 +107,12 @@ Item {
         }
 
         const applicationOrdinals = new Map();
-        let previousApplicationKey = "";
         for (let i = 0; i < orderedWindows.count; ++i) {
             const key = current.get(orderedWindows.get(i).windowId).applicationKey;
             const ordinal = (applicationOrdinals.get(key) || 0) + 1;
             applicationOrdinals.set(key, ordinal);
             orderedWindows.set(i, {applicationKey: key, applicationOrdinal: ordinal,
-                applicationCount: applicationCounts.get(key),
-                applicationBoundary: i === 0 || key !== previousApplicationKey});
-            previousApplicationKey = key;
+                applicationCount: applicationCounts.get(key)});
         }
     }
 

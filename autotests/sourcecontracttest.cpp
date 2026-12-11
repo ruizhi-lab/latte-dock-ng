@@ -1793,7 +1793,8 @@ void SourceContractTest::parabolicScaleAddressingFallsBackToLastValidIndexDuring
     const QString source = QString::fromUtf8(eventsArea.readAll());
 
     // 1. The fallback property itself (same pattern as TaskItem.isSeparatorHidden)
-    QVERIFY(source.contains(QStringLiteral("readonly property int effectiveIndex: index >= 0 ? index : (taskItem.lastValidIndex >= 0 ? taskItem.lastValidIndex : index)")));
+    QVERIFY(source.contains(QStringLiteral("readonly property int effectiveIndex: abilityItem.itemIndex >= 0 ? abilityItem.itemIndex")));
+    QVERIFY(source.contains(QStringLiteral("abilityItem.lastValidIndex >= 0 ? abilityItem.lastValidIndex : abilityItem.itemIndex")));
     // 2. Outgoing broadcasts use effectiveIndex (no more -1 hijack addresses)
     QVERIFY(source.contains(QStringLiteral("applyParabolicEffect(effectiveIndex")));
     // 3. Incoming update branch matches on effectiveIndex (dying delegate keeps tracking)
@@ -4893,12 +4894,16 @@ void SourceContractTest::isolatedWindowPreviewProcessIsFailClosed()
     const QString mainSource = QString::fromUtf8(mainQml.readAll());
     QVERIFY(mainSource.contains(QStringLiteral("readonly property bool showPreviews: false")));
     QVERIFY(mainSource.contains(QStringLiteral("isolatedPreviewsEnabled")));
-    QVERIFY(mainSource.contains(QStringLiteral("entry.taskHost.isolatedPreviewTask = entry;")));
-    QVERIFY(mainSource.contains(QStringLiteral("entry.taskHost.minimizedWindows?.close(uuid)")));
-    QVERIFY(mainSource.contains(QStringLiteral("if (entry.taskHost.isolatedPreviewTask === entry)")));
     // Frame-rate tracking keeps the preview glued to the icon during the
     // parabolic zoom animation, like the thin tooltip.
     QVERIFY(mainSource.contains(QStringLiteral("FrameAnimation")));
+
+    QFile minimizedItem(QStringLiteral(LATTE_SOURCE_DIR "/plasmoid/package/contents/ui/task/MinimizedWindowItem.qml"));
+    QVERIFY(minimizedItem.open(QFile::ReadOnly));
+    const QString minimizedSource = QString::fromUtf8(minimizedItem.readAll());
+    QVERIFY(minimizedSource.contains(QStringLiteral("taskItem.taskHost.isolatedPreviewTask = taskItem;")));
+    QVERIFY(minimizedSource.contains(QStringLiteral("taskHost.minimizedWindows?.close(uuid)")));
+    QVERIFY(minimizedSource.contains(QStringLiteral("if (taskHost.isolatedPreviewTask === taskItem)")));
 
     QFile taskItem(QStringLiteral(LATTE_SOURCE_DIR "/plasmoid/package/contents/ui/task/TaskItem.qml"));
     QVERIFY(taskItem.open(QFile::ReadOnly));

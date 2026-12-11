@@ -132,10 +132,11 @@ Item{
         return PlasmaCore.Types.BottomEdge;
     }
 
-    readonly property bool isFirstItemInContainer: abilityItem.abilities.containment.isFirstAppletInContainment && (index === abilityItem.abilities.indexer.firstVisibleItemIndex)
-    readonly property bool isLastItemInContainer: abilityItem.abilities.containment.isLastAppletInContainment && (index === abilityItem.abilities.indexer.lastVisibleItemIndex)
+    readonly property bool isFirstItemInContainer: abilityItem.abilities.containment.isFirstAppletInContainment && (itemIndex === abilityItem.abilities.indexer.firstVisibleItemIndex)
+    readonly property bool isLastItemInContainer: abilityItem.abilities.containment.isLastAppletInContainment && (itemIndex === abilityItem.abilities.indexer.lastVisibleItemIndex)
 
-    readonly property int itemIndex: index
+    property int itemIndex: index
+    property int lastValidIndex: -1
     readonly property int animationTime: (abilityItem.abilities.animations.active ? abilityItem.abilities.animations.speedFactor.current : 2) * (1.2 * abilityItem.abilities.animations.duration.small)
     property int iconAnimatedOffsetX: 0
     property int iconAnimatedOffsetY: 0
