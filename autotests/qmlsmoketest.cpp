@@ -91,6 +91,8 @@ private Q_SLOTS:
     void scrollingTasksCanRequestShorterViewports();
     void scrollingTasksKeepFillRequestsInModernDocks();
     void scrollingTasksShareRemainingModernDockLength();
+    void widgetViewportScrollsAndRestoresContent();
+    void widgetViewportsShareAvailableLength();
     void appletIndexFollowsItsLayoutWithoutTransientInvalidation();
     void latteCoreQmlPluginLoadsFromBuildTree();
     void layoutInfoWindowHasAValidSizeFromSource();
@@ -1988,6 +1990,155 @@ Item {
     QVERIFY(QMetaObject::invokeMethod(object.get(), "apply"));
     QCOMPARE(object->property("firstLength").toReal(), 222.0);
     QCOMPARE(object->property("secondLength").toReal(), 148.0);
+}
+
+void QmlSmokeTest::widgetViewportScrollsAndRestoresContent()
+{
+    QQmlEngine engine;
+    QTemporaryDir importRoot;
+    addLatteCoreImport(engine, importRoot);
+
+    auto object = createQmlObject(engine, QByteArrayLiteral(R"(
+import QtQuick
+import org.kde.latte.core as LatteCore
+
+Item {
+    id: root
+    width: 1000
+    height: 64
+    property bool scrollAppletsEnabled: false
+    property int manualScrollAppletsType: 2
+    property bool isHorizontal: true
+    property bool isVertical: false
+    property bool inStartup: false
+    property bool editMode: false
+    property var metrics: ({iconSize: 64, totals: {length: 64, lengthEdge: 4}})
+    property var animations: ({speedFactor: {current: 0}, duration: {large: 0, proposed: 0}})
+    property var myView: ({isShownFully: true, itemShadow: {shadowSolidColor: "black"}})
+    readonly property Item widgetViewport: viewport
+    readonly property real scrollPosition: viewport.currentPos
+
+    AppletsViewport {
+        id: viewport
+        containmentRoot: root
+        maximumLength: 300
+        alignment: LatteCore.types.BottomEdgeLeftAlign
+
+        Repeater {
+            parent: viewport.layout
+            model: 8
+            Rectangle { width: 64; height: 64 }
+        }
+    }
+}
+)"), QUrl::fromLocalFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/layouts/widget-viewport-test.qml")));
+    QVERIFY(object);
+
+    QObject *viewport = object->property("widgetViewport").value<QObject *>();
+    QVERIFY(viewport);
+    QCOMPARE(viewport->property("contentLength").toReal(), 512.0);
+    QCOMPARE(viewport->property("visibleLength").toReal(), 512.0);
+    QCOMPARE(viewport->property("contentsExceed").toBool(), false);
+
+    QVERIFY(object->setProperty("scrollAppletsEnabled", true));
+    QCOMPARE(viewport->property("visibleLength").toReal(), 300.0);
+    QCOMPARE(viewport->property("contentsExceed").toBool(), true);
+
+    QVariant handled;
+    QVERIFY(QMetaObject::invokeMethod(viewport, "scrollByWheel", Q_RETURN_ARG(QVariant, handled),
+                                      Q_ARG(QVariant, 0), Q_ARG(QVariant, -120)));
+    QVERIFY(handled.toBool());
+    QTRY_COMPARE(object->property("scrollPosition").toReal(), 212.0);
+
+    QTest::qWait(420);
+    QVERIFY(QMetaObject::invokeMethod(viewport, "scrollByWheel", Q_RETURN_ARG(QVariant, handled),
+                                      Q_ARG(QVariant, 0), Q_ARG(QVariant, 120)));
+    QVERIFY(handled.toBool());
+    QTRY_COMPARE(object->property("scrollPosition").toReal(), 0.0);
+
+    QVERIFY(object->setProperty("manualScrollAppletsType", 0));
+    QVERIFY(QMetaObject::invokeMethod(viewport, "scrollByWheel", Q_RETURN_ARG(QVariant, handled),
+                                      Q_ARG(QVariant, 0), Q_ARG(QVariant, -120)));
+    QVERIFY(!handled.toBool());
+
+    QVERIFY(object->setProperty("scrollAppletsEnabled", false));
+    QTRY_COMPARE(object->property("scrollPosition").toReal(), 0.0);
+    QCOMPARE(viewport->property("visibleLength").toReal(), 512.0);
+    QCOMPARE(viewport->property("contentsExceed").toBool(), false);
+}
+
+void QmlSmokeTest::widgetViewportsShareAvailableLength()
+{
+    QFile file(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/layouts/LayoutsContainer.qml"));
+    QVERIFY(file.open(QFile::ReadOnly));
+    const QString source = QString::fromUtf8(file.readAll());
+    const int start = source.indexOf(QStringLiteral("    readonly property int appletsAvailableLength:"));
+    const int end = source.indexOf(QStringLiteral("    readonly property int backgroundShadowTailLength:"), start);
+    QVERIFY(start >= 0 && end > start);
+
+    QQmlEngine engine;
+    auto object = createQmlObject(engine,
+                                  QByteArrayLiteral(R"(
+import QtQuick
+Item {
+    property var root: ({scrollAppletsEnabled: true, maxLength: 600})
+    property var background: ({totals: {paddingsLength: 0}})
+    property int externalPanelLengthMargins: 0
+    property var metrics: ({totals: {length: 50}})
+    property QtObject _startViewport: QtObject { property real contentLength: 200 }
+    property QtObject _mainViewport: QtObject { property real contentLength: 800 }
+    property QtObject _endViewport: QtObject { property real contentLength: 100 }
+    property QtObject startLayout: QtObject { property real fixedContentLength: 200; property real preferredTasksLength: 0 }
+    property QtObject mainLayout: QtObject { property real fixedContentLength: 600; property real preferredTasksLength: 1000 }
+    property QtObject endLayout: QtObject { property real fixedContentLength: 100; property real preferredTasksLength: 0 }
+)") + source.mid(start, end - start).toUtf8() + QByteArrayLiteral("\n}"),
+                                  QUrl(QStringLiteral("qrc:/widget-viewport-allocation.qml")));
+    QVERIFY(object);
+
+    QVariantList allocations = object->property("appletViewportAllocations").toList();
+    QCOMPARE(allocations.size(), 4);
+    QVERIFY(allocations.at(0).toReal() > 181.0 && allocations.at(0).toReal() < 182.0);
+    QVERIFY(allocations.at(1).toReal() > 151.0 && allocations.at(1).toReal() < 152.0);
+    QVERIFY(allocations.at(2).toReal() > 166.0 && allocations.at(2).toReal() < 167.0);
+    QCOMPARE(allocations.at(3).toReal(), 100.0);
+    QCOMPARE(allocations.at(0).toReal() + allocations.at(1).toReal()
+             + allocations.at(2).toReal() + allocations.at(3).toReal(), 600.0);
+    QVariantList lengths = object->property("appletViewportLengths").toList();
+    QCOMPARE(lengths.at(0).toReal(), allocations.at(1).toReal());
+    QCOMPARE(lengths.at(1).toReal(), 200.0 + allocations.at(2).toReal());
+    QCOMPARE(lengths.at(2).toReal(), 100.0);
+
+    QObject *mainLayout = object->property("mainLayout").value<QObject *>();
+    QVERIFY(mainLayout);
+    QVERIFY(mainLayout->setProperty("fixedContentLength", 100.0));
+    allocations = object->property("appletViewportAllocations").toList();
+    QVERIFY(allocations.at(0).toReal() > 240.0);
+    QVERIFY(allocations.at(1).toReal() > 155.0);
+    QCOMPARE(allocations.at(2).toReal(), 100.0);
+    QCOMPARE(allocations.at(3).toReal(), 100.0);
+    QCOMPARE(allocations.at(0).toReal() + allocations.at(1).toReal()
+             + allocations.at(2).toReal() + allocations.at(3).toReal(), 600.0);
+
+    QVERIFY(mainLayout->setProperty("preferredTasksLength", 0.0));
+    QVERIFY(object->property("_mainViewport").value<QObject *>()->setProperty("contentLength", 200.0));
+    allocations = object->property("appletViewportAllocations").toList();
+    QCOMPARE(allocations.at(0).toReal(), 0.0);
+    QCOMPARE(allocations.at(1).toReal(), 200.0);
+    QCOMPARE(allocations.at(2).toReal(), 100.0);
+    QCOMPARE(allocations.at(3).toReal(), 100.0);
+
+    QVERIFY(mainLayout->setProperty("fixedContentLength", 600.0));
+    QVERIFY(mainLayout->setProperty("preferredTasksLength", 1000.0));
+    QVERIFY(object->property("_mainViewport").value<QObject *>()->setProperty("contentLength", 800.0));
+    QVERIFY(object->setProperty("root", QVariantMap{{QStringLiteral("scrollAppletsEnabled"), true},
+                                                    {QStringLiteral("maxLength"), 200}}));
+    allocations = object->property("appletViewportAllocations").toList();
+    QVERIFY(allocations.at(0).toReal() > 54.0 && allocations.at(0).toReal() < 55.0);
+    QCOMPARE(allocations.at(0).toReal(), allocations.at(1).toReal());
+    QCOMPARE(allocations.at(0).toReal(), allocations.at(2).toReal());
+    QVERIFY(allocations.at(3).toReal() > 36.0 && allocations.at(3).toReal() < 37.0);
+    QCOMPARE(allocations.at(0).toReal() + allocations.at(1).toReal()
+             + allocations.at(2).toReal() + allocations.at(3).toReal(), 200.0);
 }
 
 void QmlSmokeTest::initTestCase()

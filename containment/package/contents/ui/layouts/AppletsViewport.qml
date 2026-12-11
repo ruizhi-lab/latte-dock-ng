@@ -1,0 +1,219 @@
+/*
+    SPDX-FileCopyrightText: 2026 Latte Dock NG contributors
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+import QtQuick
+
+import org.kde.latte.core as LatteCore
+
+Item {
+    id: appletsViewport
+
+    required property var containmentRoot
+    readonly property var root: containmentRoot
+    readonly property alias layout: grid
+    readonly property alias flickable: viewport
+    readonly property real contentLength: grid.contentLength
+
+    property int alignment: LatteCore.types.BottomEdgeCenterAlign
+    property real maximumLength: 0
+    property real offset: 0
+    property bool positionAnimationsEnabled: false
+
+    readonly property real allocatedFixedLength: appletsViewport.root.scrollAppletsEnabled
+                                                 ? Math.max(0, Math.min(maximumLength, grid.fixedContentLength))
+                                                 : grid.fixedContentLength
+    readonly property real visibleLength: Math.max(0, contentLength - grid.fixedContentLength + allocatedFixedLength)
+    readonly property real thickness: appletsViewport.root.isHorizontal ? grid.height : grid.width
+    readonly property bool contentsExceed: appletsViewport.root.scrollAppletsEnabled
+                                           && Math.floor(contentLength) > Math.floor(visibleLength)
+    readonly property real contentsExtraSpace: contentsExceed ? contentLength - visibleLength : 0
+    readonly property real scrollFirstPos: 0
+    readonly property real scrollLastPos: contentsExtraSpace
+    readonly property real currentPos: appletsViewport.root.isHorizontal ? viewport.contentX : viewport.contentY
+
+    width: appletsViewport.root.isHorizontal ? visibleLength : thickness
+    height: appletsViewport.root.isVertical ? visibleLength : thickness
+
+    x: {
+        if (appletsViewport.root.isVertical) {
+            return alignment === LatteCore.types.RightEdgeCenterAlign
+                    || alignment === LatteCore.types.RightEdgeTopAlign
+                    || alignment === LatteCore.types.RightEdgeBottomAlign
+                    ? parent.width - width : 0;
+        }
+
+        if (alignment === LatteCore.types.BottomEdgeRightAlign
+                || alignment === LatteCore.types.TopEdgeRightAlign) {
+            return parent.width - width - offset;
+        }
+        if (alignment === LatteCore.types.BottomEdgeCenterAlign
+                || alignment === LatteCore.types.TopEdgeCenterAlign) {
+            return (parent.width - width) / 2 + offset;
+        }
+        return offset;
+    }
+
+    y: {
+        if (appletsViewport.root.isHorizontal) {
+            return alignment === LatteCore.types.TopEdgeCenterAlign
+                    || alignment === LatteCore.types.TopEdgeLeftAlign
+                    || alignment === LatteCore.types.TopEdgeRightAlign
+                    ? 0 : parent.height - height;
+        }
+
+        if (alignment === LatteCore.types.LeftEdgeBottomAlign
+                || alignment === LatteCore.types.RightEdgeBottomAlign) {
+            return parent.height - height - offset;
+        }
+        if (alignment === LatteCore.types.LeftEdgeCenterAlign
+                || alignment === LatteCore.types.RightEdgeCenterAlign) {
+            return (parent.height - height) / 2 + offset;
+        }
+        return offset;
+    }
+
+    function increasePos() {
+        increasePosWithStep(appletsViewport.root.metrics.totals.length * 3.5);
+    }
+
+    function decreasePos() {
+        decreasePosWithStep(appletsViewport.root.metrics.totals.length * 3.5);
+    }
+
+    function increasePosWithStep(step) {
+        if (appletsViewport.root.isHorizontal) {
+            viewport.contentX = Math.min(scrollLastPos, viewport.contentX + step);
+        } else {
+            viewport.contentY = Math.min(scrollLastPos, viewport.contentY + step);
+        }
+    }
+
+    function decreasePosWithStep(step) {
+        if (appletsViewport.root.isHorizontal) {
+            viewport.contentX = Math.max(scrollFirstPos, viewport.contentX - step);
+        } else {
+            viewport.contentY = Math.max(scrollFirstPos, viewport.contentY - step);
+        }
+    }
+
+    function scrollByWheel(deltaX, deltaY) {
+        if (!contentsExceed || appletsViewport.root.manualScrollAppletsType === 0) {
+            return false;
+        }
+
+        const verticalWheel = Math.abs(deltaY) >= Math.abs(deltaX);
+        if (appletsViewport.root.manualScrollAppletsType === 1 && verticalWheel !== appletsViewport.root.isVertical) {
+            return false;
+        }
+
+        const delta = verticalWheel ? deltaY : deltaX;
+        if (!wheelDelayer.running && Math.abs(delta) > 96) {
+            if (delta > 0) {
+                decreasePos();
+            } else {
+                increasePos();
+            }
+            wheelDelayer.start();
+        }
+        return true;
+    }
+
+    onContentsExtraSpaceChanged: {
+        if (appletsViewport.root.isHorizontal) {
+            viewport.contentX = Math.max(scrollFirstPos, Math.min(scrollLastPos, viewport.contentX));
+        } else {
+            viewport.contentY = Math.max(scrollFirstPos, Math.min(scrollLastPos, viewport.contentY));
+        }
+    }
+
+    Behavior on x {
+        enabled: appletsViewport.positionAnimationsEnabled
+        NumberAnimation { duration: 0.8 * appletsViewport.root.animations.duration.proposed; easing.type: Easing.OutCubic }
+    }
+    Behavior on y {
+        enabled: appletsViewport.positionAnimationsEnabled
+        NumberAnimation { duration: 0.8 * appletsViewport.root.animations.duration.proposed; easing.type: Easing.OutCubic }
+    }
+
+    Connections {
+        target: appletsViewport.root
+        function onIsHorizontalChanged() {
+            viewport.contentX = 0;
+            viewport.contentY = 0;
+        }
+    }
+
+    Flickable {
+        id: viewport
+        anchors.fill: parent
+        clip: appletsViewport.contentsExceed
+        flickableDirection: appletsViewport.root.isVertical ? Flickable.VerticalFlick : Flickable.HorizontalFlick
+        interactive: false
+        contentWidth: grid.width
+        contentHeight: grid.height
+
+        AppletsContainer {
+            id: grid
+            containmentRoot: appletsViewport.root
+            visibleLength: appletsViewport.visibleLength
+            fixedViewportLength: appletsViewport.allocatedFixedLength
+            alignment: appletsViewport.alignment
+            offset: 0
+        }
+
+        Behavior on contentX {
+            NumberAnimation {
+                id: horizontalAnimation
+                duration: appletsViewport.root.animations.speedFactor.current * 4.1 * appletsViewport.root.animations.duration.large
+                easing.type: Easing.OutQuad
+            }
+        }
+        Behavior on contentY {
+            NumberAnimation {
+                id: verticalAnimation
+                duration: appletsViewport.root.animations.speedFactor.current * 4.1 * appletsViewport.root.animations.duration.large
+                easing.type: Easing.OutQuad
+            }
+        }
+    }
+
+    Rectangle {
+        visible: appletsViewport.contentsExceed
+        x: 0
+        y: 0
+        z: 2
+        width: appletsViewport.root.isHorizontal ? appletsViewport.gradientLength : appletsViewport.thickness
+        height: appletsViewport.root.isVertical ? appletsViewport.gradientLength : appletsViewport.thickness
+        opacity: 0.4
+        gradient: Gradient {
+            orientation: appletsViewport.root.isHorizontal ? Gradient.Horizontal : Gradient.Vertical
+            GradientStop { position: 0.0; color: appletsViewport.currentPos > appletsViewport.scrollFirstPos ? appletsViewport.root.myView.itemShadow.shadowSolidColor : "transparent" }
+            GradientStop { position: 1.0; color: "transparent" }
+        }
+    }
+
+    Rectangle {
+        visible: appletsViewport.contentsExceed
+        x: appletsViewport.root.isHorizontal ? appletsViewport.width - width : 0
+        y: appletsViewport.root.isVertical ? appletsViewport.height - height : 0
+        z: 2
+        width: appletsViewport.root.isHorizontal ? appletsViewport.gradientLength : appletsViewport.thickness
+        height: appletsViewport.root.isVertical ? appletsViewport.gradientLength : appletsViewport.thickness
+        opacity: 0.4
+        gradient: Gradient {
+            orientation: appletsViewport.root.isHorizontal ? Gradient.Horizontal : Gradient.Vertical
+            GradientStop { position: 0.0; color: "transparent" }
+            GradientStop { position: 1.0; color: appletsViewport.currentPos < appletsViewport.scrollLastPos ? appletsViewport.root.myView.itemShadow.shadowSolidColor : "transparent" }
+        }
+    }
+
+    readonly property real gradientLength: appletsViewport.root.metrics.iconSize / 3
+
+    Timer {
+        id: wheelDelayer
+        interval: 400
+        repeat: false
+    }
+}

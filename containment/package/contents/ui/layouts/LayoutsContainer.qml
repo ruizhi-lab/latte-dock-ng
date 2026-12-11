@@ -48,9 +48,15 @@ Item{
 
     property int currentSpot: -1000
 
-    readonly property alias startLayout : _startLayout
-    readonly property alias mainLayout: _mainLayout
-    readonly property alias endLayout: _endLayout
+    readonly property alias startLayout : _startViewport.layout
+    readonly property alias mainLayout: _mainViewport.layout
+    readonly property alias endLayout: _endViewport.layout
+    readonly property alias _startLayout: _startViewport.layout
+    readonly property alias _mainLayout: _mainViewport
+    readonly property alias _endLayout: _endViewport.layout
+    readonly property alias startViewport: _startViewport
+    readonly property alias mainViewport: _mainViewport
+    readonly property alias endViewport: _endViewport
     readonly property alias contextMenuIsShown: contextMenuLayer.menuIsShown
     readonly property alias widgetMenu: contextMenuLayer
 
@@ -130,19 +136,57 @@ Item{
     z:10
 
     property bool animationSent: false
-    property bool shouldCheckHalfs: (plasmoid.configuration.alignment === LatteCore.types.Justify) && (_mainLayout.children>1)
+    property bool shouldCheckHalfs: (plasmoid.configuration.alignment === LatteCore.types.Justify) && (mainLayout.children>1)
     readonly property int effectiveItemsAlignment: root.myView.alignment === LatteCore.types.Justify
                                                   ? normalizedItemsAlignment(root.myView.itemsAlignment)
                                                   : root.myView.alignment
 
-    property int contentsWidth: root.isHorizontal ? _startLayout.width + _mainLayout.width + _endLayout.width :
-                                                    Math.max(_startLayout.width, _mainLayout.width ,_endLayout.width)
-    property int contentsHeight: root.isVertical ? _startLayout.height + _mainLayout.height + _endLayout.height :
-                                                   Math.max(_startLayout.height, _mainLayout.height, _endLayout.height)
-    readonly property int modernContentsWidth: root.isHorizontal ? _startLayout.implicitWidth + _mainLayout.implicitWidth + _endLayout.implicitWidth :
-                                                                   Math.max(_startLayout.implicitWidth, _mainLayout.implicitWidth, _endLayout.implicitWidth)
-    readonly property int modernContentsHeight: root.isVertical ? _startLayout.implicitHeight + _mainLayout.implicitHeight + _endLayout.implicitHeight :
-                                                                  Math.max(_startLayout.implicitHeight, _mainLayout.implicitHeight, _endLayout.implicitHeight)
+    property int contentsWidth: root.isHorizontal ? _startViewport.visibleLength + _mainViewport.visibleLength + _endViewport.visibleLength :
+                                                    Math.max(startLayout.width, mainLayout.width ,endLayout.width)
+    property int contentsHeight: root.isVertical ? _startViewport.visibleLength + _mainViewport.visibleLength + _endViewport.visibleLength :
+                                                   Math.max(startLayout.height, mainLayout.height, endLayout.height)
+    readonly property int modernContentsWidth: root.isHorizontal ? startLayout.implicitWidth + mainLayout.implicitWidth + endLayout.implicitWidth :
+                                                                   Math.max(startLayout.implicitWidth, mainLayout.implicitWidth, endLayout.implicitWidth)
+    readonly property int modernContentsHeight: root.isVertical ? startLayout.implicitHeight + mainLayout.implicitHeight + endLayout.implicitHeight :
+                                                                  Math.max(startLayout.implicitHeight, mainLayout.implicitHeight, endLayout.implicitHeight)
+
+    readonly property int appletsAvailableLength: Math.max(0, root.maxLength - background.totals.paddingsLength
+                                                           - externalPanelLengthMargins)
+
+    function allocatedViewportLengths(contents, available) {
+        const total = contents.reduce((sum, length) => sum + length, 0);
+        if (total <= available) {
+            return contents;
+        }
+
+        const minimums = contents.map(length => Math.min(length, 3 * metrics.totals.length));
+        const minimumTotal = minimums.reduce((sum, length) => sum + length, 0);
+        if (minimumTotal >= available) {
+            return minimumTotal > 0 ? minimums.map(length => length * available / minimumTotal)
+                                    : contents.map(() => 0);
+        }
+
+        const remaining = available - minimumTotal;
+        const demandTotal = total - minimumTotal;
+        return contents.map((length, index) => minimums[index]
+                            + (length - minimums[index]) * remaining / demandTotal);
+    }
+
+    readonly property var appletViewportAllocations: {
+        const widgets = [startLayout.fixedContentLength, mainLayout.fixedContentLength, endLayout.fixedContentLength];
+        const tasks = startLayout.preferredTasksLength + mainLayout.preferredTasksLength + endLayout.preferredTasksLength;
+        const contents = [tasks, ...widgets];
+        if (!root.scrollAppletsEnabled) {
+            return contents;
+        }
+        return allocatedViewportLengths(contents, appletsAvailableLength);
+    }
+    readonly property var appletWidgetViewportLengths: appletViewportAllocations.slice(1)
+    readonly property var appletViewportLengths: [
+        _startViewport.contentLength - startLayout.fixedContentLength + appletWidgetViewportLengths[0],
+        _mainViewport.contentLength - mainLayout.fixedContentLength + appletWidgetViewportLengths[1],
+        _endViewport.contentLength - endLayout.fixedContentLength + appletWidgetViewportLengths[2]
+    ]
 
 
     readonly property int backgroundShadowTailLength: {
@@ -227,8 +271,8 @@ Item{
             var secondHalfExited = false;
 
             if (shouldCheckHalfs){
-                firstHalfExited = ( (_startLayout.width + _mainLayout.width/2) >= root.maxLength/2 );
-                secondHalfExited = ( (_endLayout.width + _mainLayout.width/2) >= root.maxLength/2 );
+                firstHalfExited = ( (_startViewport.visibleLength + _mainViewport.visibleLength/2) >= root.maxLength/2 );
+                secondHalfExited = ( (_endViewport.visibleLength + _mainViewport.visibleLength/2) >= root.maxLength/2 );
             }
 
             if (latteView && ((contentsWidth >= root.maxLength) || firstHalfExited || secondHalfExited)) {
@@ -252,8 +296,8 @@ Item{
             var secondHalfExited = false;
 
             if (shouldCheckHalfs){
-                firstHalfExited = ( (_startLayout.height + _mainLayout.height/2) >= root.maxLength/2 );
-                secondHalfExited = ( (_endLayout.height + _mainLayout.height/2) >= root.maxLength/2 );
+                firstHalfExited = ( (_startViewport.visibleLength + _mainViewport.visibleLength/2) >= root.maxLength/2 );
+                secondHalfExited = ( (_endViewport.visibleLength + _mainViewport.visibleLength/2) >= root.maxLength/2 );
             }
 
             if (latteView && ((contentsHeight >= root.maxLength) || firstHalfExited || secondHalfExited)) {
@@ -290,10 +334,34 @@ Item{
         environmentActions.activateWheelTask(next);
     }
 
+    function scrollWidgetViewport(x, y, deltaX, deltaY, sourceItem) {
+        const viewports = [_startViewport, _mainViewport, _endViewport];
+        for (const viewport of viewports) {
+            const point = viewport.mapFromItem(sourceItem, x, y);
+            if (point.x < 0 || point.x > viewport.width || point.y < 0 || point.y > viewport.height) {
+                continue;
+            }
+
+            for (const child of viewport.layout.children) {
+                if (!child || child.isHidden) {
+                    continue;
+                }
+                const childPoint = child.mapFromItem(sourceItem, x, y);
+                const contains = childPoint.x >= 0 && childPoint.x <= child.width
+                        && childPoint.y >= 0 && childPoint.y <= child.height;
+                if (contains && (child.isSystray || child.indexerIsSupported)) {
+                    return false;
+                }
+            }
+            return viewport.scrollByWheel(deltaX, deltaY);
+        }
+        return false;
+    }
+
     EnvironmentActions {
         id: environmentActions
         active: root.scrollAction !== LatteContainment.types.ScrollNone || root.dragActiveWindowEnabled || root.closeActiveWindowEnabled
-        alignment: _mainLayout.alignment
+        alignment: mainLayout.alignment
     }
 
     LatteApp.ContextMenuLayer {
@@ -303,10 +371,11 @@ Item{
         closeActiveWindowEnabled: root.closeActiveWindowEnabled
     }
 
-    AppletsContainer {
-        id: _startLayout
+    AppletsViewport {
+        id: _startViewport
+        containmentRoot: layoutsContainer.root
         z:20 //render above mainLayout to keep launcher icons clickable during zoom
-        beginIndex: 0
+        maximumLength: appletWidgetViewportLengths[0]
         offset: lengthTailPadding
         alignment: {
             switch(plasmoid.location) {
@@ -318,15 +387,18 @@ Item{
 
             return LatteCore.types.BottomEdgeLeftAlign;
         }
+        layout.beginIndex: 0
     }
 
 
-    AppletsContainer {
-        id: _mainLayout
+    AppletsViewport {
+        id: _mainViewport
+        containmentRoot: layoutsContainer.root
         z:10 //be on top of start and end layouts
-        beginIndex: 100
+        maximumLength: appletWidgetViewportLengths[1]
+        positionAnimationsEnabled: !visibilityManager.inRelocationAnimation && !root.inStartup
         offset: {
-            if (!centered) {
+            if (!layout.centered) {
                 //! it is used for Top/Bottom/Left/Right alignments when they show both background length shadows
                 return background.offset + lengthTailPadding;
             }
@@ -342,60 +414,58 @@ Item{
             }
 
             if (root.myView.alignment === LatteCore.types.Justify && !root.singleRowLayoutEnabled) {
-                return inJustifyCenterOffset;
+                return layout.inJustifyCenterOffset;
             }
 
-            return background.offset - parabolicOffsetting;
+            return background.offset - layout.parabolicOffsetting;
         }
 
-        ignoredLength: startParabolicSpacer.length + endParabolicSpacer.length
-
-        readonly property alias startParabolicSpacer: _startParabolicSpacer
-        readonly property alias endParabolicSpacer: _endParabolicSpacer
-
-        readonly property int effectiveItemsAlignment: layoutsContainer.effectiveItemsAlignment
-        readonly property bool centered: root.panelJustifyGroupsEnabled || effectiveItemsAlignment === LatteCore.types.Center
-        readonly property bool reversed: Qt.application.layoutDirection === Qt.RightToLeft
-        readonly property real parabolicOffsetting: (startParabolicSpacer.length - endParabolicSpacer.length) / 2
-        property int inJustifyCenterOffset: 0
+        layout.ignoredLength: _startParabolicSpacer.length + _endParabolicSpacer.length
+        layout.startParabolicSpacer: _startParabolicSpacer
+        layout.endParabolicSpacer: _endParabolicSpacer
+        layout.effectiveItemsAlignment: layoutsContainer.effectiveItemsAlignment
+        layout.centered: root.panelJustifyGroupsEnabled || layout.effectiveItemsAlignment === LatteCore.types.Center
+        layout.reversed: Qt.application.layoutDirection === Qt.RightToLeft
+        layout.parabolicOffsetting: (_startParabolicSpacer.length - _endParabolicSpacer.length) / 2
+        layout.beginIndex: 100
 
         alignment: {
             if (plasmoid.location === PlasmaCore.Types.LeftEdge) {
-                if (centered) return LatteCore.types.LeftEdgeCenterAlign;
-                if (effectiveItemsAlignment === LatteCore.types.Top) return LatteCore.types.LeftEdgeTopAlign;
-                if (effectiveItemsAlignment === LatteCore.types.Bottom) return LatteCore.types.LeftEdgeBottomAlign;
+                if (layout.centered) return LatteCore.types.LeftEdgeCenterAlign;
+                if (layout.effectiveItemsAlignment === LatteCore.types.Top) return LatteCore.types.LeftEdgeTopAlign;
+                if (layout.effectiveItemsAlignment === LatteCore.types.Bottom) return LatteCore.types.LeftEdgeBottomAlign;
             }
 
             if (plasmoid.location === PlasmaCore.Types.RightEdge) {
-                if (centered) return LatteCore.types.RightEdgeCenterAlign;
-                if (effectiveItemsAlignment === LatteCore.types.Top) return LatteCore.types.RightEdgeTopAlign;
-                if (effectiveItemsAlignment === LatteCore.types.Bottom) return LatteCore.types.RightEdgeBottomAlign;
+                if (layout.centered) return LatteCore.types.RightEdgeCenterAlign;
+                if (layout.effectiveItemsAlignment === LatteCore.types.Top) return LatteCore.types.RightEdgeTopAlign;
+                if (layout.effectiveItemsAlignment === LatteCore.types.Bottom) return LatteCore.types.RightEdgeBottomAlign;
             }
 
             if (plasmoid.location === PlasmaCore.Types.BottomEdge) {
-                if (centered) return LatteCore.types.BottomEdgeCenterAlign;
+                if (layout.centered) return LatteCore.types.BottomEdgeCenterAlign;
 
-                if ((effectiveItemsAlignment === LatteCore.types.Left && !reversed)
-                        || (effectiveItemsAlignment === LatteCore.types.Right && reversed)) {
+                if ((layout.effectiveItemsAlignment === LatteCore.types.Left && !layout.reversed)
+                        || (layout.effectiveItemsAlignment === LatteCore.types.Right && layout.reversed)) {
                     return LatteCore.types.BottomEdgeLeftAlign;
                 }
 
-                if ((effectiveItemsAlignment === LatteCore.types.Right && !reversed)
-                        || (effectiveItemsAlignment === LatteCore.types.Left && reversed)) {
+                if ((layout.effectiveItemsAlignment === LatteCore.types.Right && !layout.reversed)
+                        || (layout.effectiveItemsAlignment === LatteCore.types.Left && layout.reversed)) {
                     return LatteCore.types.BottomEdgeRightAlign;
                 }
             }
 
             if (plasmoid.location === PlasmaCore.Types.TopEdge) {
-                if (centered) return LatteCore.types.TopEdgeCenterAlign;
+                if (layout.centered) return LatteCore.types.TopEdgeCenterAlign;
 
-                if ((effectiveItemsAlignment === LatteCore.types.Left && !reversed)
-                        || (effectiveItemsAlignment === LatteCore.types.Right && reversed)) {
+                if ((layout.effectiveItemsAlignment === LatteCore.types.Left && !layout.reversed)
+                        || (layout.effectiveItemsAlignment === LatteCore.types.Right && layout.reversed)) {
                     return LatteCore.types.TopEdgeLeftAlign;
                 }
 
-                if ((effectiveItemsAlignment === LatteCore.types.Right && !reversed)
-                        || (effectiveItemsAlignment === LatteCore.types.Left && reversed)) {
+                if ((layout.effectiveItemsAlignment === LatteCore.types.Right && !layout.reversed)
+                        || (layout.effectiveItemsAlignment === LatteCore.types.Left && layout.reversed)) {
                     return LatteCore.types.TopEdgeRightAlign;
                 }
             }
@@ -403,26 +473,20 @@ Item{
             return LatteCore.types.BottomEdgeCenterAlign;
         }
 
-        transitions: Transition {
-            enabled: !visibilityManager.inRelocationAnimation && !root.inStartup
-            AnchorAnimation {
-                duration: 0.8 * animations.duration.proposed
-                easing.type: Easing.OutCubic
-            }
-        }
-
         ParabolicEdgeSpacer {
             id: _startParabolicSpacer
+            parent: _mainViewport.layout
             index: mainLayout.beginIndex - 1
         }
 
         ParabolicEdgeSpacer {
             id: _endParabolicSpacer
+            parent: _mainViewport.layout
             index: mainLayout.beginIndex + mainLayout.children.length - 2
         }
 
         Binding{
-            target: _mainLayout
+            target: mainLayout
             property:"inJustifyCenterOffset"
             when: !layouter.appletsInParentChange && layouter.inNormalFillCalculationsState
             value: {
@@ -453,10 +517,11 @@ Item{
         }
     }
 
-    AppletsContainer {
-        id: _endLayout
+    AppletsViewport {
+        id: _endViewport
+        containmentRoot: layoutsContainer.root
         z:20 //render above mainLayout to keep tray icons clickable during zoom
-        beginIndex: 200
+        maximumLength: appletWidgetViewportLengths[2]
         offset: lengthHeadPadding
         alignment: {
             switch(plasmoid.location) {
@@ -468,6 +533,7 @@ Item{
 
             return LatteCore.types.BottomEdgeLeftAlign;
         }
+        layout.beginIndex: 200
     }
 
     Connections {
@@ -477,8 +543,8 @@ Item{
 
     //! Debug Elements
     Loader{
-        anchors.top: startLayout.top
-        anchors.horizontalCenter: startLayout.horizontalCenter
+        anchors.top: startViewport.top
+        anchors.horizontalCenter: startViewport.horizontalCenter
         active: debug.layouterEnabled
 
         readonly property Item debugLayout: layouter.startLayout
@@ -497,8 +563,8 @@ Item{
     }
 
     Loader{
-        anchors.top: endLayout.top
-        anchors.horizontalCenter: endLayout.horizontalCenter
+        anchors.top: endViewport.top
+        anchors.horizontalCenter: endViewport.horizontalCenter
         active: debug.layouterEnabled
 
         readonly property Item debugLayout: layouter.endLayout
@@ -517,8 +583,8 @@ Item{
     }
 
     Loader{
-        anchors.top: mainLayout.top
-        anchors.horizontalCenter: mainLayout.horizontalCenter
+        anchors.top: mainViewport.top
+        anchors.horizontalCenter: mainViewport.horizontalCenter
         active: debug.layouterEnabled
         z:70
 
@@ -538,7 +604,7 @@ Item{
     }
 
     Loader{
-        anchors.top: mainLayout.top
+        anchors.top: mainViewport.top
         anchors.left: parent.left
         active: debug.layouterEnabled
 

@@ -318,7 +318,7 @@ Loader {
 
             AnchorChanges {
                 target: environmentLoader
-                anchors{ top:mainLayout.top; bottom:undefined; left: _mainLayout.left; right:undefined;
+                anchors{ top:mainViewport.top; bottom:undefined; left: _mainLayout.left; right:undefined;
                     horizontalCenter:undefined; verticalCenter: undefined}
             }
         },

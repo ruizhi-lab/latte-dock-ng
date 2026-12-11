@@ -9,200 +9,75 @@ import org.kde.latte.core as LatteCore
 
 Grid {
     id: appletsContainer
+    required property var containmentRoot
+    readonly property var root: containmentRoot
 
     // Keep the layout single-row/single-column while giving Grid enough capacity
     // during transient edge/form-factor changes before children are fully settled.
     columns: 99999
     columnSpacing: 0
-    flow: isHorizontal ? Grid.LeftToRight : Grid.TopToBottom
+    flow: root.isHorizontal ? Grid.LeftToRight : Grid.TopToBottom
     rows: 99999
     rowSpacing: 0
+    horizontalItemAlignment: alignment === LatteCore.types.RightEdgeCenterAlign
+                             || alignment === LatteCore.types.RightEdgeTopAlign
+                             || alignment === LatteCore.types.RightEdgeBottomAlign
+                             ? Grid.AlignRight
+                             : (alignment === LatteCore.types.LeftEdgeCenterAlign
+                                || alignment === LatteCore.types.LeftEdgeTopAlign
+                                || alignment === LatteCore.types.LeftEdgeBottomAlign
+                                ? Grid.AlignLeft : Grid.AlignHCenter)
+    verticalItemAlignment: alignment === LatteCore.types.TopEdgeCenterAlign
+                           || alignment === LatteCore.types.TopEdgeLeftAlign
+                           || alignment === LatteCore.types.TopEdgeRightAlign
+                           ? Grid.AlignTop
+                           : (alignment === LatteCore.types.LeftEdgeCenterAlign
+                              || alignment === LatteCore.types.LeftEdgeTopAlign
+                              || alignment === LatteCore.types.LeftEdgeBottomAlign
+                              || alignment === LatteCore.types.RightEdgeCenterAlign
+                              || alignment === LatteCore.types.RightEdgeTopAlign
+                              || alignment === LatteCore.types.RightEdgeBottomAlign
+                              ? Grid.AlignVCenter : Grid.AlignBottom)
 
     opacity: 1
 
-    readonly property real length : root.isHorizontal ? width - ignoredLength : height - ignoredLength
+    readonly property real contentLength: root.isHorizontal ? width - ignoredLength : height - ignoredLength
+    readonly property real fixedContentLength: {
+        let space = 0;
+        for (const child of children) {
+            if (child && (child.isPlaceHolder || (!child.isAutoFillApplet && !child.isHidden && !child.isParabolicEdgeSpacer))) {
+                space += child.isInternalViewSplitter ? root.maxJustifySplitterSize
+                                                      : (root.isHorizontal ? child.width : child.height);
+            }
+        }
+        return space;
+    }
+    readonly property real preferredTasksLength: {
+        let space = 0;
+        for (const child of children) {
+            if (child && child.isAutoFillApplet && !child.isHidden && child.indexerIsSupported
+                    && child.applet && child.applet.hasOwnProperty("scrollingEnabled") && child.applet.scrollingEnabled) {
+                const preferred = child.appletPreferredLength >= 0 ? child.appletPreferredLength
+                                                                   : (root.isHorizontal ? child.width : child.height);
+                space += Math.max(0, preferred);
+            }
+        }
+        return space;
+    }
+    readonly property real length: visibleLength >= 0 ? Math.max(0, visibleLength - ignoredLength) : contentLength
+    property real visibleLength: -1
+    property real fixedViewportLength: -1
     property real ignoredLength: 0
 
     property int alignment: LatteCore.types.BottomEdgeCenterAlign
     property int beginIndex: 0
     property int offset: 0
 
-    //////////////////////////BEGIN states
-    //user set Panel Positions
-    // 0-Center, 1-Left, 2-Right, 3-Top, 4-Bottom
-    states: [
-        ///Left Edge
-        State {
-            name: "leftCenter"
-            when: appletsContainer.alignment === LatteCore.types.LeftEdgeCenterAlign
-
-            AnchorChanges {
-                target: appletsContainer
-                anchors{ top:undefined; bottom:undefined; left:parent.left; right:undefined; horizontalCenter:undefined; verticalCenter:parent.verticalCenter}
-            }
-            PropertyChanges{
-                appletsContainer.horizontalItemAlignment: Grid.AlignLeft; appletsContainer.verticalItemAlignment: Grid.AlignVCenter;
-                appletsContainer.anchors.leftMargin: 0;    appletsContainer.anchors.rightMargin: 0;     appletsContainer.anchors.topMargin: 0;    appletsContainer.anchors.bottomMargin: 0;
-                appletsContainer.anchors.horizontalCenterOffset: 0; appletsContainer.anchors.verticalCenterOffset: appletsContainer.offset;
-            }
-        },
-        State {
-            name: "leftTop"
-            when: appletsContainer.alignment === LatteCore.types.LeftEdgeTopAlign
-
-            AnchorChanges {
-                target: appletsContainer
-                anchors{ top:parent.top; bottom:undefined; left:parent.left; right:undefined; horizontalCenter:undefined; verticalCenter:undefined}
-            }
-            PropertyChanges{
-                appletsContainer.horizontalItemAlignment: Grid.AlignLeft; appletsContainer.verticalItemAlignment: Grid.AlignVCenter;
-                appletsContainer.anchors.leftMargin: 0;    appletsContainer.anchors.rightMargin: 0;     appletsContainer.anchors.topMargin: appletsContainer.offset;    appletsContainer.anchors.bottomMargin: appletsContainer.lastMargin;
-                appletsContainer.anchors.horizontalCenterOffset: 0; appletsContainer.anchors.verticalCenterOffset: 0;
-            }
-        },
-        State {
-            name: "leftBottom"
-            when: appletsContainer.alignment === LatteCore.types.LeftEdgeBottomAlign
-
-            AnchorChanges {
-                target: appletsContainer
-                anchors{ top:undefined; bottom:parent.bottom; left:parent.left; right:undefined; horizontalCenter:undefined; verticalCenter:undefined}
-            }
-            PropertyChanges{
-                appletsContainer.horizontalItemAlignment: Grid.AlignLeft; appletsContainer.verticalItemAlignment: Grid.AlignVCenter;
-                appletsContainer.anchors.leftMargin: 0;    appletsContainer.anchors.rightMargin: 0;     appletsContainer.anchors.topMargin: appletsContainer.lastMargin;    appletsContainer.anchors.bottomMargin: appletsContainer.offset;
-                appletsContainer.anchors.horizontalCenterOffset: 0; appletsContainer.anchors.verticalCenterOffset: 0;
-            }
-        },
-        ///Right Edge
-        State {
-            name: "rightCenter"
-            when: appletsContainer.alignment === LatteCore.types.RightEdgeCenterAlign
-
-            AnchorChanges {
-                target: appletsContainer
-                anchors{ top:undefined; bottom:undefined; left:undefined; right:parent.right; horizontalCenter:undefined; verticalCenter:parent.verticalCenter}
-            }
-            PropertyChanges{
-                appletsContainer.horizontalItemAlignment: Grid.AlignRight; appletsContainer.verticalItemAlignment: Grid.AlignVCenter;
-                appletsContainer.anchors.leftMargin: 0;    appletsContainer.anchors.rightMargin: 0;     appletsContainer.anchors.topMargin: 0;    appletsContainer.anchors.bottomMargin: 0;
-                appletsContainer.anchors.horizontalCenterOffset: 0; appletsContainer.anchors.verticalCenterOffset: appletsContainer.offset;
-            }
-        },
-        State {
-            name: "rightTop"
-            when: appletsContainer.alignment === LatteCore.types.RightEdgeTopAlign
-
-            AnchorChanges {
-                target: appletsContainer
-                anchors{ top:parent.top; bottom:undefined; left:undefined; right:parent.right; horizontalCenter:undefined; verticalCenter:undefined}
-            }
-            PropertyChanges{
-                appletsContainer.horizontalItemAlignment: Grid.AlignRight; appletsContainer.verticalItemAlignment: Grid.AlignVCenter;
-                appletsContainer.anchors.leftMargin: 0;    appletsContainer.anchors.rightMargin: 0;     appletsContainer.anchors.topMargin: appletsContainer.offset;    appletsContainer.anchors.bottomMargin: appletsContainer.lastMargin;
-                appletsContainer.anchors.horizontalCenterOffset: 0; appletsContainer.anchors.verticalCenterOffset: 0;
-            }
-        },
-        State {
-            name: "rightBottom"
-            when: appletsContainer.alignment === LatteCore.types.RightEdgeBottomAlign
-
-            AnchorChanges {
-                target: appletsContainer
-                anchors{ top:undefined; bottom:parent.bottom; left:undefined; right:parent.right; horizontalCenter:undefined; verticalCenter:undefined}
-            }
-            PropertyChanges{
-                appletsContainer.horizontalItemAlignment: Grid.AlignRight; appletsContainer.verticalItemAlignment: Grid.AlignVCenter;
-                appletsContainer.anchors.leftMargin: 0;    appletsContainer.anchors.rightMargin: 0;     appletsContainer.anchors.topMargin: appletsContainer.lastMargin;    appletsContainer.anchors.bottomMargin: appletsContainer.offset;
-                appletsContainer.anchors.horizontalCenterOffset: 0; appletsContainer.anchors.verticalCenterOffset: 0;
-            }
-        },
-        ///Bottom Edge
-        State {
-            name: "bottomCenter"
-            when: appletsContainer.alignment === LatteCore.types.BottomEdgeCenterAlign
-
-            AnchorChanges {
-                target: appletsContainer
-                anchors{ top:undefined; bottom:parent.bottom; left:undefined; right:undefined; horizontalCenter:parent.horizontalCenter; verticalCenter:undefined}
-            }
-            PropertyChanges{
-                appletsContainer.horizontalItemAlignment: Grid.AlignHCenter; appletsContainer.verticalItemAlignment: Grid.AlignBottom;
-                appletsContainer.anchors.leftMargin: 0;    appletsContainer.anchors.rightMargin: 0;     appletsContainer.anchors.topMargin: 0;    appletsContainer.anchors.bottomMargin: 0;
-                appletsContainer.anchors.horizontalCenterOffset: appletsContainer.offset; appletsContainer.anchors.verticalCenterOffset: 0;
-            }
-        },
-        State {
-            name: "bottomLeft"
-            when: appletsContainer.alignment === LatteCore.types.BottomEdgeLeftAlign
-
-            AnchorChanges {
-                target: appletsContainer
-                anchors{ top:undefined; bottom:parent.bottom; left:parent.left; right:undefined; horizontalCenter:undefined; verticalCenter:undefined}
-            }
-            PropertyChanges{
-                appletsContainer.horizontalItemAlignment: Grid.AlignHCenter; appletsContainer.verticalItemAlignment: Grid.AlignBottom;
-                appletsContainer.anchors.leftMargin: appletsContainer.offset;    appletsContainer.anchors.rightMargin: appletsContainer.lastMargin;     appletsContainer.anchors.topMargin: 0;    appletsContainer.anchors.bottomMargin: 0;
-                appletsContainer.anchors.horizontalCenterOffset: 0; appletsContainer.anchors.verticalCenterOffset: 0;
-            }
-        },
-        State {
-            name: "bottomRight"
-            when: appletsContainer.alignment === LatteCore.types.BottomEdgeRightAlign
-
-            AnchorChanges {
-                target: appletsContainer
-                anchors{ top:undefined; bottom:parent.bottom; left:undefined; right:parent.right; horizontalCenter:undefined; verticalCenter:undefined}
-            }
-            PropertyChanges{
-                appletsContainer.horizontalItemAlignment: Grid.AlignHCenter; appletsContainer.verticalItemAlignment: Grid.AlignBottom;
-                appletsContainer.anchors.leftMargin: appletsContainer.lastMargin;    appletsContainer.anchors.rightMargin: appletsContainer.offset;     appletsContainer.anchors.topMargin: 0;    appletsContainer.anchors.bottomMargin: 0;
-                appletsContainer.anchors.horizontalCenterOffset: 0; appletsContainer.anchors.verticalCenterOffset: 0;
-            }
-        },
-        ///Top Edge
-        State {
-            name: "topCenter"
-            when: appletsContainer.alignment === LatteCore.types.TopEdgeCenterAlign
-
-            AnchorChanges {
-                target: appletsContainer
-                anchors{ top:parent.top; bottom:undefined; left:undefined; right:undefined; horizontalCenter:parent.horizontalCenter; verticalCenter:undefined}
-            }
-            PropertyChanges{
-                appletsContainer.horizontalItemAlignment: Grid.AlignHCenter; appletsContainer.verticalItemAlignment: Grid.AlignTop;
-                appletsContainer.anchors.leftMargin: 0;    appletsContainer.anchors.rightMargin: 0;     appletsContainer.anchors.topMargin: 0;    appletsContainer.anchors.bottomMargin: 0;
-                appletsContainer.anchors.horizontalCenterOffset: appletsContainer.offset; appletsContainer.anchors.verticalCenterOffset: 0;
-            }
-        },
-        State {
-            name: "topLeft"
-            when: appletsContainer.alignment === LatteCore.types.TopEdgeLeftAlign
-
-            AnchorChanges {
-                target: appletsContainer
-                anchors{ top:parent.top; bottom:undefined; left:parent.left; right:undefined; horizontalCenter:undefined; verticalCenter:undefined}
-            }
-            PropertyChanges{
-                appletsContainer.horizontalItemAlignment: Grid.AlignHCenter; appletsContainer.verticalItemAlignment: Grid.AlignTop;
-                appletsContainer.anchors.leftMargin: appletsContainer.offset;    appletsContainer.anchors.rightMargin: appletsContainer.lastMargin;     appletsContainer.anchors.topMargin: 0;    appletsContainer.anchors.bottomMargin: 0;
-                appletsContainer.anchors.horizontalCenterOffset: 0; appletsContainer.anchors.verticalCenterOffset: 0;
-            }
-        },
-        State {
-            name: "topRight"
-            when: appletsContainer.alignment === LatteCore.types.TopEdgeRightAlign
-
-            AnchorChanges {
-                target: appletsContainer
-                anchors{ top:parent.top; bottom:undefined; left:undefined; right:parent.right; horizontalCenter:undefined; verticalCenter:undefined}
-            }
-            PropertyChanges{
-                appletsContainer.horizontalItemAlignment: Grid.AlignHCenter; appletsContainer.verticalItemAlignment: Grid.AlignTop;
-                appletsContainer.anchors.leftMargin: appletsContainer.lastMargin;    appletsContainer.anchors.rightMargin: appletsContainer.offset;     appletsContainer.anchors.topMargin: 0;    appletsContainer.anchors.bottomMargin: 0;
-                appletsContainer.anchors.horizontalCenterOffset: 0; appletsContainer.anchors.verticalCenterOffset: 0;
-            }
-        }
-    ]
-    ////////////////END states
+    property Item startParabolicSpacer: null
+    property Item endParabolicSpacer: null
+    property int effectiveItemsAlignment: LatteCore.types.Center
+    property bool centered: false
+    property bool reversed: false
+    property real parabolicOffsetting: 0
+    property int inJustifyCenterOffset: 0
 }

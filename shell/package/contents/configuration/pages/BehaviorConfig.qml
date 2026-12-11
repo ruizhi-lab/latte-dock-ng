@@ -934,6 +934,42 @@ PlasmaComponents.Page {
                     }
 
                     LatteComponents.CheckBox {
+                        id: scrollAppletsChk
+                        Layout.maximumWidth: page.dialog.optionsWidth
+                        text: i18n("Scroll widgets when they overflow")
+                        tooltip: i18n("Keep widget sizes and scroll their icons when they exceed the available space")
+                        value: plasmoid.configuration.scrollAppletsEnabled
+                        visible: page.dialog.advancedLevel
+
+                        onClicked: {
+                            plasmoid.configuration.scrollAppletsEnabled = !plasmoid.configuration.scrollAppletsEnabled;
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.leftMargin: units.smallSpacing * 2
+                        enabled: plasmoid.configuration.scrollAppletsEnabled
+                        visible: scrollAppletsChk.visible
+
+                        RowLayout {
+                            PlasmaComponents.Label {
+                                Layout.fillWidth: true
+                                text: i18n("Manual")
+                            }
+
+                            LatteComponents.ComboBox {
+                                Layout.preferredWidth: implicitWidth
+                                model: [i18nc("disabled manual widget scrolling", "Disabled scrolling"),
+                                    page.dialog.panelIsVertical ? i18n("Only vertical scrolling") : i18n("Only horizontal scrolling"),
+                                    i18n("Horizontal and vertical scrolling")]
+                                currentIndex: plasmoid.configuration.manualScrollAppletsType
+                                onActivated: plasmoid.configuration.manualScrollAppletsType = currentIndex;
+                            }
+                        }
+
+                    }
+
+                    LatteComponents.CheckBox {
                         Layout.maximumWidth: page.dialog.optionsWidth
                        // Layout.maximumHeight: mouseWheelChk.height
                         text: i18n("Activate based on position global shortcuts")

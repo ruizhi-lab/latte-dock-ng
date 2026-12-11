@@ -318,6 +318,8 @@ ContainmentItem {
     }
 
     property int scrollAction: plasmoid.configuration.scrollAction
+    property bool scrollAppletsEnabled: plasmoid.configuration.scrollAppletsEnabled
+    property int manualScrollAppletsType: scrollAppletsEnabled ? plasmoid.configuration.manualScrollAppletsType : 0
 
     property bool panelOutline: plasmoid.configuration.panelOutline
     property int panelEdgeSpacing: Math.max(background.lengthMargins, 1.5*myView.itemShadow.size)
@@ -1490,6 +1492,12 @@ ContainmentItem {
         onWheel: (wheel) => {
             if (wheelIsBlocked) return;
 
+            if (root.scrollAppletsEnabled
+                    && layoutsContainer.scrollWidgetViewport(wheel.x, wheel.y,
+                                                             wheel.angleDelta.x, wheel.angleDelta.y, parent)) {
+                return;
+            }
+
             // Do not consume wheel events over any external applet.
             // Applets such as volume, brightness, media player, and the
             // system tray handle wheel events internally. Intercepting
@@ -1824,7 +1832,10 @@ ContainmentItem {
 
         onWheel: wheel => {
             const delta = wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.pixelDelta.y * 3;
-            wheel.accepted = stepSpacerWheel(Qt.point(wheel.x, wheel.y), delta, wheel.phase)
+            wheel.accepted = (root.scrollAppletsEnabled
+                              && layoutsContainer.scrollWidgetViewport(wheel.x, wheel.y,
+                                                                       wheel.angleDelta.x, wheel.angleDelta.y, parent))
+                             || stepSpacerWheel(Qt.point(wheel.x, wheel.y), delta, wheel.phase)
                              || !eventIsOverTasksPlasmoid(wheel.x, wheel.y);
         }
 

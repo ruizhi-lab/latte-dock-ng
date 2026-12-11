@@ -1996,10 +1996,10 @@ void SourceContractTest::itemsAlignmentNormalizesDirectionsByFormFactor()
     QVERIFY(layoutsSource.contains(QStringLiteral("if (root.isVertical)")));
     QVERIFY(layoutsSource.contains(QStringLiteral("return alignment === LatteCore.types.Top || alignment === LatteCore.types.Bottom ? alignment : LatteCore.types.Center;")));
     QVERIFY(layoutsSource.contains(QStringLiteral("return alignment === LatteCore.types.Left || alignment === LatteCore.types.Right ? alignment : LatteCore.types.Center;")));
-    QVERIFY(layoutsSource.contains(QStringLiteral("if (effectiveItemsAlignment === LatteCore.types.Top) return LatteCore.types.LeftEdgeTopAlign;")));
-    QVERIFY(layoutsSource.contains(QStringLiteral("if (effectiveItemsAlignment === LatteCore.types.Bottom) return LatteCore.types.LeftEdgeBottomAlign;")));
-    QVERIFY(layoutsSource.contains(QStringLiteral("if ((effectiveItemsAlignment === LatteCore.types.Left && !reversed)")));
-    QVERIFY(layoutsSource.contains(QStringLiteral("|| (effectiveItemsAlignment === LatteCore.types.Right && reversed))")));
+    QVERIFY(layoutsSource.contains(QStringLiteral("if (layout.effectiveItemsAlignment === LatteCore.types.Top) return LatteCore.types.LeftEdgeTopAlign;")));
+    QVERIFY(layoutsSource.contains(QStringLiteral("if (layout.effectiveItemsAlignment === LatteCore.types.Bottom) return LatteCore.types.LeftEdgeBottomAlign;")));
+    QVERIFY(layoutsSource.contains(QStringLiteral("if ((layout.effectiveItemsAlignment === LatteCore.types.Left && !layout.reversed)")));
+    QVERIFY(layoutsSource.contains(QStringLiteral("|| (layout.effectiveItemsAlignment === LatteCore.types.Right && layout.reversed))")));
 }
 
 void SourceContractTest::itemsAlignmentConfigDefaultsToCenter()
@@ -3179,6 +3179,12 @@ SourceContractTest::systrayGuardsInAppletItemPreventLayoutAndInteractionBreakage
     // Wheel events: systray must receive wheel events for volume/brightness
     // controls; the onWheelScrolled handler returns early for systray.
     QVERIFY(src.contains(QStringLiteral("if (appletItem.isSystray) {\n                // System tray applets")));
+    QVERIFY(src.contains(QStringLiteral("!appletItem.indexerIsSupported && !appletItem.isSystray")));
+
+    QFile layoutsContainer(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/layouts/LayoutsContainer.qml"));
+    QVERIFY(layoutsContainer.open(QFile::ReadOnly));
+    const QString layoutsSource = QString::fromUtf8(layoutsContainer.readAll());
+    QVERIFY(layoutsSource.contains(QStringLiteral("contains && (child.isSystray || child.indexerIsSupported)")));
 }
 
 void SourceContractTest::volumeAndAppMenuPopupSizingUsesLargerMinimumInCompactApplet()

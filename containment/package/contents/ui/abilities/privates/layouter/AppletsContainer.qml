@@ -57,8 +57,13 @@ Item {
                 }
             }
 
+            if (root.scrollAppletsEnabled && grid.fixedViewportLength >= 0) {
+                space -= Math.max(0, grid.fixedContentLength - grid.fixedViewportLength);
+            }
+
             // Reserve fractional fixed-item widths before allocating the
             // integer task viewport, so a neighbor's last pixel stays clear.
+            space = Math.max(0, space);
             return root.panelJustifyGroupsEnabled ? Math.ceil(space) : space;
         }
     }

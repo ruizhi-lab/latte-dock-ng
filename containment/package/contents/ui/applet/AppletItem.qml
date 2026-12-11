@@ -1550,6 +1550,17 @@ Item {
 
     ///END connections
 
+    WheelHandler {
+        target: appletItem
+        enabled: root.scrollAppletsEnabled && !appletItem.indexerIsSupported && !appletItem.isSystray
+                 && !appletItem.isSeparator && !appletItem.isSpacer && !appletItem.isHidden
+        onWheel: wheel => {
+            const pos = appletItem.mapToItem(root, wheel.x, wheel.y);
+            wheel.accepted = layoutsContainer.scrollWidgetViewport(pos.x, pos.y,
+                                                                   wheel.angleDelta.x, wheel.angleDelta.y, root);
+        }
+    }
+
     // Edit-mode drag via MouseArea (fallback when DragHandler does not
     // activate on Wayland with the config window grabbing pointer focus).
     MouseArea {

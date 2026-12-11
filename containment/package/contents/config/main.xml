@@ -266,6 +266,12 @@
     <entry name="autoSizeEnabled" type="Bool">
       <default>true</default>
     </entry>
+    <entry name="scrollAppletsEnabled" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="manualScrollAppletsType" type="Int">
+      <default>2</default>
+    </entry>
     <entry name="scrollAction" type="Enum">
       <choices>
             <choice name="ScrollNone"/>
