@@ -24,11 +24,17 @@ Item {
     readonly property real allocatedFixedLength: appletsViewport.root.scrollAppletsEnabled
                                                  ? Math.max(0, Math.min(maximumLength, grid.fixedContentLength))
                                                  : grid.fixedContentLength
-    readonly property real visibleLength: Math.max(0, contentLength - grid.fixedContentLength + allocatedFixedLength)
+    //! Length the widgets actually ask for. contentLength cannot be used for this:
+    //! the grid is stretched to the viewport, so it already equals the allocated
+    //! length and comparing the two would never detect an overflow.
+    readonly property real requiredLength: grid.fixedContentLength + grid.preferredTasksLength
+    readonly property real visibleLength: appletsViewport.root.scrollAppletsEnabled
+                                          ? Math.max(0, Math.min(requiredLength, allocatedFixedLength))
+                                          : contentLength
     readonly property real thickness: appletsViewport.root.isHorizontal ? grid.height : grid.width
     readonly property bool contentsExceed: appletsViewport.root.scrollAppletsEnabled
-                                           && Math.floor(contentLength) > Math.floor(visibleLength)
-    readonly property real contentsExtraSpace: contentsExceed ? contentLength - visibleLength : 0
+                                           && Math.floor(requiredLength) > Math.floor(visibleLength)
+    readonly property real contentsExtraSpace: contentsExceed ? requiredLength - visibleLength : 0
     readonly property real scrollFirstPos: 0
     readonly property real scrollLastPos: contentsExtraSpace
     readonly property real currentPos: appletsViewport.root.isHorizontal ? viewport.contentX : viewport.contentY

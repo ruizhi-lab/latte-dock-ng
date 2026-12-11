@@ -18,12 +18,14 @@
 - GCC and Clang Release builds pass all 71 tests, including
   `handbookdocumenttest` after adding the widget-scrolling option and the
   minimized-section zoom note to the English guide and all 41 translated
-  guides. The installed user build reports `1.5.6`. Arch Plasma validation
-  covers independent left/right manual and automatic scrolling, boundary and
-  pointer-leave stops, disabled scrolling, and clean teardown without new
-  crashes.
-- The local deep QML lint baseline could not be compared because the Qt tool
-  version differs. The Build workflow compares diagnostics using KDE Neon.
+  guides. The installed user build reports `1.5.6`.
+- Arch Plasma validation with a length-constrained dock and oversized icons
+  confirms widget overflow is detected and the viewport reports the required
+  and available lengths. Scrolling the viewport itself was not exercised in
+  that session, so wheel and edge-hover travel remain covered by the autotests
+  and the Build workflow rather than by manual validation.
+- The deep QML lint baseline was refreshed from the KDE Neon toolchain report
+  collected by the Build workflow, as required for the new QML files.
 
 ## [v1.5.5]
 

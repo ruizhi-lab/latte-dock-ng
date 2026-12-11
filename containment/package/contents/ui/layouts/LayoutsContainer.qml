@@ -186,9 +186,9 @@ Item{
     }
     readonly property var appletWidgetViewportLengths: appletViewportAllocations.slice(1)
     readonly property var appletViewportLengths: [
-        _startViewport.contentLength - startLayout.fixedContentLength + appletWidgetViewportLengths[0],
-        _mainViewport.contentLength - mainLayout.fixedContentLength + appletWidgetViewportLengths[1],
-        _endViewport.contentLength - endLayout.fixedContentLength + appletWidgetViewportLengths[2]
+        _startViewport.requiredLength - startLayout.fixedContentLength + appletWidgetViewportLengths[0],
+        _mainViewport.requiredLength - mainLayout.fixedContentLength + appletWidgetViewportLengths[1],
+        _endViewport.requiredLength - endLayout.fixedContentLength + appletWidgetViewportLengths[2]
     ]
 
 

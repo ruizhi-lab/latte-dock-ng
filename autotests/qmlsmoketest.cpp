@@ -2102,9 +2102,9 @@ Item {
     property var background: ({totals: {paddingsLength: 0}})
     property int externalPanelLengthMargins: 0
     property var metrics: ({totals: {length: 50}})
-    property QtObject _startViewport: QtObject { property real contentLength: 200 }
-    property QtObject _mainViewport: QtObject { property real contentLength: 800 }
-    property QtObject _endViewport: QtObject { property real contentLength: 100 }
+    property QtObject _startViewport: QtObject { property real contentLength: 200; property real requiredLength: 200 }
+    property QtObject _mainViewport: QtObject { property real contentLength: 800; property real requiredLength: 1600 }
+    property QtObject _endViewport: QtObject { property real contentLength: 100; property real requiredLength: 100 }
     property QtObject startLayout: QtObject { property real fixedContentLength: 200; property real preferredTasksLength: 0 }
     property QtObject mainLayout: QtObject { property real fixedContentLength: 600; property real preferredTasksLength: 1000 }
     property QtObject endLayout: QtObject { property real fixedContentLength: 100; property real preferredTasksLength: 0 }
@@ -2121,8 +2121,10 @@ Item {
     QCOMPARE(allocations.at(0).toReal() + allocations.at(1).toReal()
              + allocations.at(2).toReal() + allocations.at(3).toReal(), 600.0);
     QVariantList lengths = object->property("appletViewportLengths").toList();
+    //! Viewport lengths start from the length the widgets actually request,
+    //! not from the stretched grid width, and add the shared widget budget.
     QCOMPARE(lengths.at(0).toReal(), allocations.at(1).toReal());
-    QCOMPARE(lengths.at(1).toReal(), 200.0 + allocations.at(2).toReal());
+    QCOMPARE(lengths.at(1).toReal(), 1600.0 - 600.0 + allocations.at(2).toReal());
     QCOMPARE(lengths.at(2).toReal(), 100.0);
 
     QObject *mainLayout = object->property("mainLayout").value<QObject *>();
@@ -2138,6 +2140,7 @@ Item {
 
     QVERIFY(mainLayout->setProperty("preferredTasksLength", 0.0));
     QVERIFY(object->property("_mainViewport").value<QObject *>()->setProperty("contentLength", 200.0));
+    QVERIFY(object->property("_mainViewport").value<QObject *>()->setProperty("requiredLength", 100.0));
     allocations = object->property("appletViewportAllocations").toList();
     QCOMPARE(allocations.at(0).toReal(), 0.0);
     QCOMPARE(allocations.at(1).toReal(), 200.0);
@@ -2147,6 +2150,7 @@ Item {
     QVERIFY(mainLayout->setProperty("fixedContentLength", 600.0));
     QVERIFY(mainLayout->setProperty("preferredTasksLength", 1000.0));
     QVERIFY(object->property("_mainViewport").value<QObject *>()->setProperty("contentLength", 800.0));
+    QVERIFY(object->property("_mainViewport").value<QObject *>()->setProperty("requiredLength", 1600.0));
     QVERIFY(object->setProperty("root", QVariantMap{{QStringLiteral("scrollAppletsEnabled"), true},
                                                     {QStringLiteral("maxLength"), 200}}));
     allocations = object->property("appletViewportAllocations").toList();
