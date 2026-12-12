@@ -24,17 +24,18 @@ Item {
     readonly property real allocatedFixedLength: appletsViewport.root.scrollAppletsEnabled
                                                  ? Math.max(0, Math.min(maximumLength, grid.fixedContentLength))
                                                  : grid.fixedContentLength
-    //! Length the widgets actually ask for. contentLength cannot be used for this:
-    //! the grid is stretched to the viewport, so it already equals the allocated
-    //! length and comparing the two would never detect an overflow.
+    //! Preferred demand before the task viewport gets its own allocation.
     readonly property real requiredLength: grid.fixedContentLength + grid.preferredTasksLength
-    readonly property real visibleLength: appletsViewport.root.scrollAppletsEnabled
-                                          ? Math.max(0, Math.min(requiredLength, allocatedFixedLength))
-                                          : contentLength
+    //! Position the full grid, including parabolic edge spacers, and clip only
+    //! the widget length that exceeds its share. Tasks scroll inside their own viewport.
+    readonly property real visibleLength: (appletsViewport.root.isHorizontal ? grid.width : grid.height)
+                                          - contentsExtraSpace
     readonly property real thickness: appletsViewport.root.isHorizontal ? grid.height : grid.width
-    readonly property bool contentsExceed: appletsViewport.root.scrollAppletsEnabled
-                                           && Math.floor(requiredLength) > Math.floor(visibleLength)
-    readonly property real contentsExtraSpace: contentsExceed ? requiredLength - visibleLength : 0
+    readonly property bool contentsExceed: contentsExtraSpace > 0
+    readonly property real contentsExtraSpace: {
+        const excess = Math.min(contentLength, grid.fixedContentLength - allocatedFixedLength);
+        return excess >= 1 ? excess : 0;
+    }
     readonly property real scrollFirstPos: 0
     readonly property real scrollLastPos: contentsExtraSpace
     readonly property real currentPos: appletsViewport.root.isHorizontal ? viewport.contentX : viewport.contentY
@@ -43,42 +44,68 @@ Item {
     width: appletsViewport.root.isHorizontal ? visibleLength : thickness
     height: appletsViewport.root.isVertical ? visibleLength : thickness
 
-    x: {
-        if (appletsViewport.root.isVertical) {
-            return alignment === LatteCore.types.RightEdgeCenterAlign
-                    || alignment === LatteCore.types.RightEdgeTopAlign
-                    || alignment === LatteCore.types.RightEdgeBottomAlign
-                    ? parent.width - width : 0;
-        }
+    readonly property real availableSpace: appletsViewport.root.isHorizontal ? parent.width - width
+                                                                              : parent.height - height
+    property real positionAlongEdge: offset
 
-        if (alignment === LatteCore.types.BottomEdgeRightAlign
-                || alignment === LatteCore.types.TopEdgeRightAlign) {
-            return parent.width - width - offset;
+    x: appletsViewport.root.isHorizontal ? positionAlongEdge
+                                         : (alignment === LatteCore.types.RightEdgeCenterAlign
+                                            || alignment === LatteCore.types.RightEdgeTopAlign
+                                            || alignment === LatteCore.types.RightEdgeBottomAlign
+                                            ? parent.width - width : 0)
+    y: appletsViewport.root.isVertical ? positionAlongEdge
+                                       : (alignment === LatteCore.types.TopEdgeCenterAlign
+                                          || alignment === LatteCore.types.TopEdgeLeftAlign
+                                          || alignment === LatteCore.types.TopEdgeRightAlign
+                                          ? 0 : parent.height - height)
+
+    state: {
+        if (appletsViewport.root.isHorizontal) {
+            if (alignment === LatteCore.types.BottomEdgeRightAlign
+                    || alignment === LatteCore.types.TopEdgeRightAlign) {
+                return "end";
+            }
+            if (alignment === LatteCore.types.BottomEdgeCenterAlign
+                    || alignment === LatteCore.types.TopEdgeCenterAlign) {
+                return "center";
+            }
+        } else {
+            if (alignment === LatteCore.types.LeftEdgeBottomAlign
+                    || alignment === LatteCore.types.RightEdgeBottomAlign) {
+                return "end";
+            }
+            if (alignment === LatteCore.types.LeftEdgeCenterAlign
+                    || alignment === LatteCore.types.RightEdgeCenterAlign) {
+                return "center";
+            }
         }
-        if (alignment === LatteCore.types.BottomEdgeCenterAlign
-                || alignment === LatteCore.types.TopEdgeCenterAlign) {
-            return (parent.width - width) / 2 + offset;
-        }
-        return offset;
+        return "";
     }
 
-    y: {
-        if (appletsViewport.root.isHorizontal) {
-            return alignment === LatteCore.types.TopEdgeCenterAlign
-                    || alignment === LatteCore.types.TopEdgeLeftAlign
-                    || alignment === LatteCore.types.TopEdgeRightAlign
-                    ? 0 : parent.height - height;
+    states: [
+        State {
+            name: "center"
+            PropertyChanges {
+                appletsViewport.positionAlongEdge: appletsViewport.availableSpace / 2 + appletsViewport.offset
+            }
+        },
+        State {
+            name: "end"
+            PropertyChanges {
+                appletsViewport.positionAlongEdge: appletsViewport.availableSpace - appletsViewport.offset
+            }
         }
+    ]
 
-        if (alignment === LatteCore.types.LeftEdgeBottomAlign
-                || alignment === LatteCore.types.RightEdgeBottomAlign) {
-            return parent.height - height - offset;
+    //! Zoom can change the length and offset every frame. Only changes of
+    //! alignment should animate the viewport's position.
+    transitions: Transition {
+        enabled: appletsViewport.positionAnimationsEnabled
+        NumberAnimation {
+            properties: "positionAlongEdge"
+            duration: 0.8 * appletsViewport.root.animations.duration.proposed
+            easing.type: Easing.OutCubic
         }
-        if (alignment === LatteCore.types.LeftEdgeCenterAlign
-                || alignment === LatteCore.types.RightEdgeCenterAlign) {
-            return (parent.height - height) / 2 + offset;
-        }
-        return offset;
     }
 
     function increasePos() {
@@ -162,15 +189,6 @@ Item {
         } else {
             viewport.contentY = Math.max(scrollFirstPos, Math.min(scrollLastPos, viewport.contentY));
         }
-    }
-
-    Behavior on x {
-        enabled: appletsViewport.positionAnimationsEnabled
-        NumberAnimation { duration: 0.8 * appletsViewport.root.animations.duration.proposed; easing.type: Easing.OutCubic }
-    }
-    Behavior on y {
-        enabled: appletsViewport.positionAnimationsEnabled
-        NumberAnimation { duration: 0.8 * appletsViewport.root.animations.duration.proposed; easing.type: Easing.OutCubic }
     }
 
     Connections {

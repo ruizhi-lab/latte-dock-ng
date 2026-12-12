@@ -251,6 +251,7 @@ private Q_SLOTS:
     void waylandWindowsAcceptedAfterCreationAreTracked();
     void viewBindingsKeepTheirValueWhileFrozen();
     void viewForwardsPointerMovesForWidgetScrolling();
+    void widgetViewportAnimatesOnlyAlignmentChanges();
     void layoutInfoWindowNeverAppliesAnEmptySize();
     void appletAlternativesUseLattesOwnDialogOnPlasma65();
     void layerShellSetScreenGuardPreventsBuildRegression();
@@ -6382,6 +6383,21 @@ void SourceContractTest::viewForwardsPointerMovesForWidgetScrolling()
     const QString containmentSource = QString::fromUtf8(containment.readAll());
     QVERIFY(containmentSource.contains(QStringLiteral("property: \"pointerPollingEnabled\"")));
     QVERIFY(containmentSource.contains(QStringLiteral("value: root.autoScrollAppletsEnabled")));
+}
+
+void SourceContractTest::widgetViewportAnimatesOnlyAlignmentChanges()
+{
+    QFile file(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/layouts/AppletsViewport.qml"));
+    QVERIFY(file.open(QFile::ReadOnly));
+    const QString source = withoutComments(QString::fromUtf8(file.readAll()));
+
+    // Geometry follows the parabolic layout on every frame. Animating a
+    // geometry binding also eases changes caused by the hovered icon.
+    const QRegularExpression geometryBehavior(QStringLiteral(R"(\bBehavior\s+on\s+(?:x|y|positionAlongEdge)\b)"));
+    QVERIFY(!geometryBehavior.match(source).hasMatch());
+    const QRegularExpression alignmentTransition(QStringLiteral(
+        R"(\btransitions\s*:\s*Transition\s*\{[^{}]*\bNumberAnimation\s*\{[^{}]*\bproperties\s*:\s*"positionAlongEdge")"));
+    QVERIFY(alignmentTransition.match(source).hasMatch());
 }
 
 void SourceContractTest::layoutInfoWindowNeverAppliesAnEmptySize()

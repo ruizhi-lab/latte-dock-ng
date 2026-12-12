@@ -1,3 +1,20 @@
+## [v1.5.7]
+
+### Fixed
+
+- Stop the dock from drifting when the pointer hovers at an end or moves
+  between icons with parabolic zoom enabled.
+- Calculate widget scroll travel from the space overflowing widgets need.
+  Task icons use their own scrolling viewport.
+
+### Verification
+
+- Hover retesting passed on the local Plasma session and on Arch Plasma.
+  Debian stable verified startup and shutdown. Its isolated Plasma session
+  did not expose pointer input for the hover retest.
+- The local Qt tools could not compare deep QML diagnostics against the
+  KDE Neon baseline. The Build workflow checks that baseline.
+
 ## [v1.5.6]
 
 ### Added

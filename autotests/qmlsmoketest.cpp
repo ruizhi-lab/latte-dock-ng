@@ -93,6 +93,7 @@ private Q_SLOTS:
     void scrollingTasksKeepFillRequestsInModernDocks();
     void scrollingTasksShareRemainingModernDockLength();
     void widgetViewportScrollsAndRestoresContent();
+    void widgetViewportKeepsParabolicAlignment();
     void widgetViewportsShareAvailableLength();
     void appletIndexFollowsItsLayoutWithoutTransientInvalidation();
     void latteCoreQmlPluginLoadsFromBuildTree();
@@ -2083,6 +2084,93 @@ Item {
     QTRY_COMPARE(object->property("scrollPosition").toReal(), 0.0);
     QCOMPARE(viewport->property("visibleLength").toReal(), 512.0);
     QCOMPARE(viewport->property("contentsExceed").toBool(), false);
+}
+
+void QmlSmokeTest::widgetViewportKeepsParabolicAlignment()
+{
+    QQmlEngine engine;
+    QTemporaryDir importRoot;
+    addLatteCoreImport(engine, importRoot);
+
+    auto object = createQmlObject(engine, QByteArrayLiteral(R"(
+import QtQuick
+import org.kde.latte.core as LatteCore
+
+Item {
+    id: root
+    width: 1000
+    height: 1000
+    property bool scrollAppletsEnabled: false
+    property bool isHorizontal: true
+    readonly property bool isVertical: !isHorizontal
+    property var myView: ({itemShadow: {shadowSolidColor: "black"}})
+    property var metrics: ({iconSize: 64})
+    property var animations: ({speedFactor: {current: 0}, duration: {large: 0, proposed: 200}})
+    property real spacerLength: 0
+    readonly property Item widgetViewport: viewport
+    function widgetPosition() {
+        const point = widget.mapToItem(root, 0, 0);
+        return isHorizontal ? point.x : point.y;
+    }
+
+    AppletsViewport {
+        id: viewport
+        containmentRoot: root
+        maximumLength: 64
+        positionAnimationsEnabled: true
+        alignment: root.isHorizontal ? LatteCore.types.BottomEdgeCenterAlign : LatteCore.types.LeftEdgeCenterAlign
+        offset: -root.spacerLength / 2
+        layout.ignoredLength: root.spacerLength
+
+        layout.data: [
+            Item {
+                property bool isParabolicEdgeSpacer: true
+                width: root.isHorizontal ? root.spacerLength : 1
+                height: root.isHorizontal ? 1 : root.spacerLength
+            },
+            Rectangle {
+                id: widget
+                width: 64
+                height: 64
+            },
+            Item {
+                property bool isAutoFillApplet: true
+                property bool indexerIsSupported: true
+                property int appletPreferredLength: 512
+                property QtObject applet: QtObject { property bool scrollingEnabled: true }
+                width: root.isHorizontal ? 128 : 64
+                height: root.isHorizontal ? 64 : 128
+            }
+        ]
+    }
+}
+)"), QUrl::fromLocalFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/layouts/widget-viewport-alignment-test.qml")));
+    QVERIFY(object);
+    QObject *viewport = object->property("widgetViewport").value<QObject *>();
+    QVERIFY(viewport);
+    QObject *layout = viewport->property("layout").value<QObject *>();
+    QVERIFY(layout);
+
+    for (const bool horizontal : {true, false}) {
+        QVERIFY(object->setProperty("isHorizontal", horizontal));
+        for (const bool scrolling : {false, true}) {
+            QVERIFY(object->setProperty("scrollAppletsEnabled", scrolling));
+            for (const qreal spacerLength : {0.0, 40.0, 0.0}) {
+                QVERIFY(object->setProperty("spacerLength", spacerLength));
+                QVERIFY(QMetaObject::invokeMethod(layout, "forceLayout"));
+                QCOMPARE(viewport->property("visibleLength").toReal(), 192.0 + spacerLength);
+                QCOMPARE(layout->property("length").toReal(), 192.0);
+                QVariant position;
+                QVERIFY(QMetaObject::invokeMethod(object.get(), "widgetPosition", Q_RETURN_ARG(QVariant, position)));
+                QCOMPARE(position.toReal(), 404.0);
+                QCOMPARE(viewport->property("contentsExceed").toBool(), false);
+            }
+        }
+    }
+
+    QVERIFY(viewport->setProperty("maximumLength", 32.0));
+    QCOMPARE(viewport->property("contentsExtraSpace").toReal(), 32.0);
+    QCOMPARE(viewport->property("visibleLength").toReal(), 160.0);
 }
 
 void QmlSmokeTest::widgetViewportsShareAvailableLength()
