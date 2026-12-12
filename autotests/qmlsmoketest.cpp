@@ -2058,6 +2058,23 @@ Item {
     QVERIFY(handled.toBool());
     QTRY_COMPARE(object->property("scrollPosition").toReal(), 0.0);
 
+    QTest::qWait(420);
+    for (int event = 0; event < 6; ++event) {
+        QVERIFY(QMetaObject::invokeMethod(viewport, "scrollByWheel", Q_RETURN_ARG(QVariant, handled),
+                                          Q_ARG(QVariant, 0), Q_ARG(QVariant, -15)));
+        QVERIFY(handled.toBool());
+    }
+    QCOMPARE(object->property("scrollPosition").toReal(), 0.0);
+    QVERIFY(QMetaObject::invokeMethod(viewport, "scrollByWheel", Q_RETURN_ARG(QVariant, handled),
+                                      Q_ARG(QVariant, 0), Q_ARG(QVariant, -15)));
+    QVERIFY(handled.toBool());
+    QTRY_COMPARE(object->property("scrollPosition").toReal(), 212.0);
+
+    QTest::qWait(420);
+    QVERIFY(QMetaObject::invokeMethod(viewport, "scrollByWheel", Q_RETURN_ARG(QVariant, handled),
+                                      Q_ARG(QVariant, 0), Q_ARG(QVariant, 120)));
+    QTRY_COMPARE(object->property("scrollPosition").toReal(), 0.0);
+
     QVERIFY(object->setProperty("manualScrollAppletsType", 0));
     QVERIFY(QMetaObject::invokeMethod(viewport, "scrollByWheel", Q_RETURN_ARG(QVariant, handled),
                                       Q_ARG(QVariant, 0), Q_ARG(QVariant, -120)));

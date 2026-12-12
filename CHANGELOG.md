@@ -6,6 +6,11 @@
   between icons with parabolic zoom enabled.
 - Calculate widget scroll travel from the space overflowing widgets need.
   Task icons use their own scrolling viewport.
+- Accumulate small wheel deltas so high-resolution wheels can scroll
+  overflowing widgets.
+- Restore Space and accessible button activation for minimized window icons.
+- Respect CPU and memory limits on the source installer's cgroup and its
+  ancestors when choosing the build job count.
 - Fix builds against KDE Frameworks 6.33 while preserving synchronous saves
   for settings dialogs.
 

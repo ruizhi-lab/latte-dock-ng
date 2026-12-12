@@ -94,7 +94,9 @@ AbilityItem.BasicItem {
     indicator.iconBackgroundColor: taskIcon.backgroundColor
     indicator.iconGlowColor: taskIcon.glowColor
 
+    Accessible.role: Accessible.Button
     Accessible.name: displayTitle
+    Accessible.onPressAction: activateWindow()
     QtControls.ToolTip.text: Accessible.name
     QtControls.ToolTip.delay: visualContainsMouse ? 400 : 0
     QtControls.ToolTip.visible: enabled && (visualContainsMouse || visualFocus)
@@ -102,6 +104,11 @@ AbilityItem.BasicItem {
 
     function animationStarted() { inBlockingAnimation = true; }
     function animationEnded() { inBlockingAnimation = false; }
+
+    function activateWindow() {
+        if (enabled)
+            taskHost.minimizedWindows?.activate(windowId);
+    }
 
     function isolatedPreviewAnchor() {
         const anchor = tooltipVisualParent;
@@ -174,7 +181,7 @@ AbilityItem.BasicItem {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton
         hoverEnabled: true
-        onClicked: taskItem.taskHost.minimizedWindows?.activate(taskItem.windowId)
+        onClicked: taskItem.activateWindow()
         onWheel: wheel => {
             wheel.accepted = taskItem.taskHost.wheelOnMinimizedWindow(wheel.x, wheel.y,
                 wheel.angleDelta.x, wheel.angleDelta.y, taskItem);
@@ -242,7 +249,14 @@ AbilityItem.BasicItem {
 
     Component.onCompleted: publishEntryGeometry.restart()
     onEntryWindowChanged: publishEntryGeometry.restart()
-    Keys.onReturnPressed: taskItem.taskHost.minimizedWindows?.activate(windowId)
+    Keys.onReturnPressed: activateWindow()
+    Keys.onSpacePressed: event => { event.accepted = true; }
+    Keys.onReleased: event => {
+        if (event.key === Qt.Key_Space && !event.isAutoRepeat) {
+            activateWindow();
+            event.accepted = true;
+        }
+    }
     onActiveFocusChanged: {
         if (activeFocus && taskItem.taskHost.scrollingEnabled)
             viewport.focusOn(taskItem);

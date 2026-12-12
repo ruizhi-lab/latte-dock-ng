@@ -720,6 +720,30 @@ esac
     (cgroup_root / "cpu.max").write_text("max 100000\n")
     assert cgroup_values() == []
 
+    parent = cgroup_root / "user.slice"
+    scope = parent / "build:scope"
+    scope.mkdir(parents=True)
+    (parent / "memory.max").write_text("1073741824\n")
+    (parent / "memory.current").write_text("536870912\n")
+    (parent / "cpu.max").write_text("100000 100000\n")
+    (scope / "memory.max").write_text("max\n")
+    (scope / "cpu.max").write_text("400000 100000\n")
+    membership = test_root / "cgroup-membership"
+    membership.write_text("0::/user.slice/build:scope\n")
+
+    def build_limits():
+        return subprocess.check_output([
+            "bash", "-c", 'source "$1"; cgroup_build_limits "$2" "$3"',
+            "bash", str(cgroup_helpers), str(cgroup_root), str(membership),
+        ], text=True).split()
+
+    assert build_limits() == ["524288", "1"]
+    (scope / "memory.max").write_text("268435456\n")
+    (cgroup_root / "cpu.max").write_text("50000 100000\n")
+    assert build_limits() == ["262144", "1"]
+    membership.write_text("0::/\n")
+    assert build_limits() == ["-", "1"]
+
     # Use a real CMake build to verify what the installed binary reports
     # after changing the build type and clearing the version override.
     real_source = test_root / "real-cmake-src"

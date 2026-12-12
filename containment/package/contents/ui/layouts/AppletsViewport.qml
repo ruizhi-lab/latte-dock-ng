@@ -20,6 +20,7 @@ Item {
     property real maximumLength: 0
     property real offset: 0
     property bool positionAnimationsEnabled: false
+    property int pendingWheelDelta: 0
 
     readonly property real allocatedFixedLength: appletsViewport.root.scrollAppletsEnabled
                                                  ? Math.max(0, Math.min(maximumLength, grid.fixedContentLength))
@@ -143,12 +144,25 @@ Item {
         }
 
         const delta = verticalWheel ? deltaY : deltaX;
-        if (!wheelDelayer.running && Math.abs(delta) > 96) {
-            if (delta > 0) {
+        if (delta === 0) {
+            return false;
+        }
+        if (!wheelDelayer.running) {
+            if (pendingWheelDelta * delta < 0) {
+                pendingWheelDelta = 0;
+            }
+            pendingWheelDelta += delta;
+            wheelGestureTimeout.restart();
+            if (Math.abs(pendingWheelDelta) <= 96) {
+                return true;
+            }
+            if (pendingWheelDelta > 0) {
                 decreasePos();
             } else {
                 increasePos();
             }
+            wheelGestureTimeout.stop();
+            pendingWheelDelta = 0;
             wheelDelayer.start();
         }
         return true;
@@ -269,5 +283,11 @@ Item {
         id: wheelDelayer
         interval: 400
         repeat: false
+    }
+
+    Timer {
+        id: wheelGestureTimeout
+        interval: wheelDelayer.interval
+        onTriggered: appletsViewport.pendingWheelDelta = 0
     }
 }

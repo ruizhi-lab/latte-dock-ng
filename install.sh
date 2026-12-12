@@ -42,14 +42,42 @@ cgroup_cpu_limit() {
     printf '%d\n' "$(( quota < period ? 1 : quota / period ))"
 }
 
+cgroup_build_limits() {
+    local root="$1" membership="$2" relative="" hierarchy controllers path
+    local memory=- cpus=- group_memory group_cpus
+    if [[ -r "$membership" ]]; then
+        while IFS=: read -r hierarchy controllers path; do
+            if [[ "$hierarchy" == 0 && -z "$controllers" && "$path" == /* && "$path/" != */../* ]]; then
+                relative="${path%/}"
+                break
+            fi
+        done < "$membership"
+    fi
+
+    # A parent can limit the build even when the current scope is unlimited.
+    while :; do
+        group_memory="$(cgroup_memory_available_kb "$root$relative")"
+        group_cpus="$(cgroup_cpu_limit "$root$relative")"
+        if [[ -n "$group_memory" ]] && { [[ "$memory" == - ]] || ((group_memory < memory)); }; then
+            memory="$group_memory"
+        fi
+        if [[ -n "$group_cpus" ]] && { [[ "$cpus" == - ]] || ((group_cpus < cpus)); }; then
+            cpus="$group_cpus"
+        fi
+        [[ -n "$relative" ]] || break
+        relative="${relative%/*}"
+    done
+    printf '%s %s\n' "$memory" "$cpus"
+}
+
 # Auto-detect parallel jobs based on available memory (each job needs ~2GB)
 detect_build_jobs() {
-    local mem_kb=0 cgroup_available_kb
+    local mem_kb=0 cgroup_available_kb cpus cgroup_cpus
     if [[ -r /proc/meminfo ]]; then
         mem_kb=$(awk '/MemAvailable/ {print $2}' /proc/meminfo 2>/dev/null)
         [[ -z "$mem_kb" ]] && mem_kb=$(awk '/MemTotal/ {print $2}' /proc/meminfo 2>/dev/null)
     fi
-    cgroup_available_kb="$(cgroup_memory_available_kb /sys/fs/cgroup)"
+    read -r cgroup_available_kb cgroup_cpus < <(cgroup_build_limits /sys/fs/cgroup /proc/self/cgroup)
     if [[ "$cgroup_available_kb" =~ ^[0-9]+$ ]] &&
             ((mem_kb == 0 || cgroup_available_kb < mem_kb)); then
         mem_kb="$cgroup_available_kb"
@@ -57,9 +85,7 @@ detect_build_jobs() {
     local mem_gb=$((mem_kb / 1048576))
     ((mem_gb < 1)) && mem_gb=1
 
-    local cpus cgroup_cpus
     cpus=$(nproc 2>/dev/null || echo 1)
-    cgroup_cpus="$(cgroup_cpu_limit /sys/fs/cgroup)"
     if [[ "$cgroup_cpus" =~ ^[1-9][0-9]*$ ]] && ((cgroup_cpus < cpus)); then
         cpus="$cgroup_cpus"
     fi
