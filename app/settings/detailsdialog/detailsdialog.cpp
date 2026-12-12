@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
+#include <kconfigsync.h>
 #include <latte_debug.h>
 #include "detailsdialog.h"
 
@@ -108,7 +109,7 @@ void DetailsDialog::loadConfig()
 void DetailsDialog::saveConfig()
 {
     m_storage.writeEntry(QStringLiteral("windowSize"), size());
-    m_storage.sync();
+    syncConfig(m_storage);
 }
 
 }

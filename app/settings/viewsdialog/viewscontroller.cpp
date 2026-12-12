@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
+#include <kconfigsync.h>
 #include <latte_debug.h>
 #include "../../tools/commontools.h"
 #include "viewscontroller.h"
@@ -1138,7 +1139,7 @@ void Views::saveConfig()
     m_storage.writeEntry(QStringLiteral("columnWidths"), m_viewColumnWidths);
     m_storage.writeEntry(QStringLiteral("sortColumn"), m_viewSortColumn);
     m_storage.writeEntry(QStringLiteral("sortOrder"), static_cast<int>(m_viewSortOrder));
-    m_storage.sync();
+    syncConfig(m_storage);
 }
 
 }

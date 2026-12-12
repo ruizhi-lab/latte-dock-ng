@@ -6,6 +6,8 @@
   between icons with parabolic zoom enabled.
 - Calculate widget scroll travel from the space overflowing widgets need.
   Task icons use their own scrolling viewport.
+- Fix builds against KDE Frameworks 6.33 while preserving synchronous saves
+  for settings dialogs.
 
 ### Verification
 
