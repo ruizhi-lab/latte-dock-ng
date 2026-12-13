@@ -1,24 +1,24 @@
 Architectures: amd64
 Codename: trixie
 Components: main
-Date: Sat, 12 Dec 2026 16:01:41 +0000
+Date: Sun, 13 Dec 2026 02:22:01 +0000
 Description: Latte Dock NG packages
 Label: Latte Dock NG
 Origin: ruizhi-lab
 Suite: trixie
 MD5Sum:
- 3c2d3edc4c32d81df5e4c462d5409531              183 Release
- 50bee140daeee41f120c3b47571dd1d9            53214 main/binary-amd64/Packages
- 21c02a39085caf8510ddd873f020efb5             3956 main/binary-amd64/Packages.gz
+ 035880421097a8c17fce91d720299687              183 Release
+ de5cf4ee606a7a67c2cf0f39ce7818aa            55308 main/binary-amd64/Packages
+ 317b0be0365fcc062fb4e39019085e49             4069 main/binary-amd64/Packages.gz
 SHA1:
- 1c914c8fce03b5a2499a52edc35ee96ae67fd941              183 Release
- e79f49b9a3c422a9194eb05601d1cdf5399b2a0d            53214 main/binary-amd64/Packages
- f1744e091888172925a1227ed5f92a348ba9cb04             3956 main/binary-amd64/Packages.gz
+ 19208b4c19fc05130f8efd7eca8c734af0769605              183 Release
+ 3cd0c01ec5c8aaa4659adf2bc0f36d5d8af62b45            55308 main/binary-amd64/Packages
+ 58d0a4c8162c3096d5446b854956ff48ad6aebb8             4069 main/binary-amd64/Packages.gz
 SHA256:
- 1a1806611ee1673790a18f5d7a123a5bdc82fce0a7b5400d5deaf90702b29513              183 Release
- 9b3a5eb7b89bd6d0704bc7bafa5d7e859cd6e62b2211e9228c1d0a0a599f8ce0            53214 main/binary-amd64/Packages
- 758c8a9c0b9d66c825ed79f7ea6d5d9ee33ffad832ab6844e7edfbcfdfd3b6ab             3956 main/binary-amd64/Packages.gz
+ 771f71d793ab9d2a2780c07b3645321d84b6ad331f6eda8c15ab73c3235e879e              183 Release
+ cc0048e14731aebb16e170feebee49b1d21ec12906b551ebb7fbf0d039cc503f            55308 main/binary-amd64/Packages
+ 87292eff696948d84698a44d9acfa8900be49ddf8d1dcb9b2b46f44abddd14ad             4069 main/binary-amd64/Packages.gz
 SHA512:
- c4da9581e90dd0fb7c182ff26150cabfd7fbd523b07ef487e1ae0993d7d855f45ccc5c0b61a82f6ea5594743b0302c9e23a15e7ba0ff4b2bc12571c9356151a2              183 Release
- 6c46cb8eb2b48eeb61761762de0a0e377b1a8e8eeb401654b62accb6c945276b2ff96da02174202117702a9780e760b6c5425f88d66597741ece67a0b9d2cdae            53214 main/binary-amd64/Packages
- d28424efca5d0d75451cd715f012d860ad2cc258aa0806b6e1f06cd4956bcd66621d972814dbc6d55def2fd796d562ba73343f291e9c0d98eb7e07d55c0ceb09             3956 main/binary-amd64/Packages.gz
+ bd9448f21423f459717a1ea66e242184702d63fc69163d53bfcb8d8eed1f2a32339b737b0222fb985558ef8eb00e1a97ab1d6089c3095f9d7cdbf5727b3669ce              183 Release
+ 3d1d620b686c51957072f09557a0eb85d8d1aa843fa256fbdbfa6d50180a6e884d174a3131603535c7f5813975c91fece2b0271394d1b6f69a8d023759032ac2            55308 main/binary-amd64/Packages
+ 8acaff3a389932d55c1f3b07c8eeb58de1c40617d945835b3956a4d5ef85481f5536f64358420227461f4f24e80bb61a2c550b6018f6955e560a69398d1bf4e9             4069 main/binary-amd64/Packages.gz
