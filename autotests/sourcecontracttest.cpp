@@ -215,6 +215,7 @@ private Q_SLOTS:
     void modernDockBackgroundShadowDefaultIsCompact();
     void classicCustomRadiusPreservesThemeDefaultShadow();
     void panelShadowSelectionMatrixIsStable();
+    void switchingDockTypePreservesWheelAction();
     void layoutDetailsExposeCustomColorSchemeSelector();
     void showWindowAnimationContractMovedToQmlSmokeTest();
     void parabolicItemContractMovedToQmlSmokeTest();
@@ -2097,6 +2098,25 @@ void SourceContractTest::panelShadowSelectionMatrixIsStable()
     QVERIFY(backgroundSource.contains(QStringLiteral("|| !root.panelShadowsActive\n                                           || !themeHasShadow\n                                           || barLine.customShadowIsEnabled")));
 }
 
+void SourceContractTest::switchingDockTypePreservesWheelAction()
+{
+    // Switching a view between Dock and Panel presets must not clear the user's
+    // mouse-wheel action; a dock on a secondary screen lost it that way and
+    // stopped cycling tasks while the primary dock kept working.
+    QFile behaviorConfig(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/pages/BehaviorConfig.qml"));
+    QVERIFY(behaviorConfig.open(QFile::ReadOnly));
+    const QString source = withoutComments(QString::fromUtf8(behaviorConfig.readAll()));
+
+    const int functionStart = source.indexOf(QStringLiteral("function applyViewType(panel)"));
+    QVERIFY(functionStart >= 0);
+    const int functionEnd = source.indexOf(QStringLiteral("\n    }"), functionStart);
+    QVERIFY(functionEnd > functionStart);
+    const QString functionBody = source.mid(functionStart, functionEnd - functionStart);
+
+    QVERIFY(!functionBody.contains(QStringLiteral("scrollAction")));
+    QVERIFY(source.contains(QStringLiteral("plasmoid.configuration.scrollAction = currentIndex")));
+}
+
 void SourceContractTest::layoutDetailsExposeCustomColorSchemeSelector()
 {
     QFile detailsUi(QStringLiteral(LATTE_SOURCE_DIR "/app/settings/detailsdialog/detailsdialog.ui"));
@@ -3086,10 +3106,15 @@ SourceContractTest::scrollToggleMinimizedUsesAllScreensTrackerForMinimizeAndMaxi
         // Both ScrollToggleMinimized branches (upward Ctrl and
         // downward) should access allScreens.lastActiveWindow for
         // the minimize / maximize-toggle actions.
-        // Match action branches, not references in the preceding routing policy.
-        const QString branch = QStringLiteral("else if (root.scrollAction === LatteContainment.types.ScrollToggleMinimized)");
-        const int first = src.indexOf(branch);
-        const int second = src.indexOf(branch, first + branch.length());
+        // Match action branches, not references in the preceding routing policy,
+        // and allow the containment bridge's resolved effective action.
+        const QRegularExpression branchPattern(QStringLiteral(
+            "else if \\((?:root\\.scrollAction|effectiveScrollAction) === LatteContainment\\.types\\.ScrollToggleMinimized\\)"));
+        QRegularExpressionMatchIterator matches = branchPattern.globalMatch(src);
+        QVERIFY(matches.hasNext());
+        const int first = matches.next().capturedStart();
+        QVERIFY(matches.hasNext());
+        const int second = matches.next().capturedStart();
         QVERIFY(first >= 0);
         QVERIFY(second > first);
 

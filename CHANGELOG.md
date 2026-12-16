@@ -1,3 +1,12 @@
+## [Unreleased]
+
+### Fixed
+
+- Preserve the Behavior mouse-wheel action when switching a dock between Dock
+  and Panel types.
+- Apply the Tasks applet Wheel setting over task icons instead of ignoring it
+  in the containment wheel bridge.
+
 ## [v1.5.8]
 
 ### Fixed

@@ -1095,6 +1095,8 @@ Item {
     readonly property bool manualScrollTasksEnabled: scrollingEnabled && manualScrollTasksType !== 0
     property int manualScrollTasksType: 2
     property int scrollAction: 0
+    property int taskScrollAction: 1
+    property bool taskUnderPointer: false
     property int windowActions: 0
     property bool audioHandled: false
     property int minimized: 0
@@ -1117,6 +1119,10 @@ Item {
     function adjustVolumeForAudioBadge(x, y, delta, item) { return audioHandled; }
     function emptyAreasWheel(wheel) { windowActions++; }
     Item { id: layoutsContainer; anchors.fill: parent }
+    Item {
+        id: icList
+        function childAtPos(x, y, ignoredItem) { return root.taskUnderPointer ? root : null; }
+    }
     Flickable {
         id: scrollableList
         x: 40; y: 40; width: 160; height: 160
@@ -1203,6 +1209,39 @@ Item {
     QVERIFY(object->setProperty("audioHandled", true));
     sendWheel(QPoint(0, -120));
     QCOMPARE(object->property("minimized").toInt(), beforeAudio);
+
+    // The Tasks applet Wheel option applies over task icons without breaking
+    // the containment fallback on empty space.
+    QTest::qWait(420);
+    QVERIFY(object->setProperty("audioHandled", false));
+    QVERIFY(object->setProperty("scrollAction", 3));
+    QVERIFY(object->setProperty("manualScrollTasksType", 0));
+    QVERIFY(object->setProperty("overflow", false));
+    QVERIFY(object->setProperty("taskUnderPointer", true));
+    QVERIFY(object->setProperty("taskScrollAction", 2));
+    const int beforeToggleMinimized = object->property("minimized").toInt();
+    const int beforeToggleActions = object->property("windowActions").toInt();
+    sendWheel(QPoint(0, -120));
+    QCOMPARE(object->property("minimized").toInt(), beforeToggleMinimized + 1);
+    QCOMPARE(object->property("windowActions").toInt(), beforeToggleActions);
+    QTest::qWait(220);
+    sendWheel(QPoint(0, 120));
+    QCOMPARE(object->property("windowActions").toInt(), beforeToggleActions + 1);
+    QTest::qWait(220);
+    QVERIFY(object->setProperty("taskScrollAction", 0));
+    const int beforeNoneMinimized = object->property("minimized").toInt();
+    const int beforeNoneActions = object->property("windowActions").toInt();
+    sendWheel(QPoint(0, -120));
+    QCOMPARE(object->property("minimized").toInt(), beforeNoneMinimized);
+    QCOMPARE(object->property("windowActions").toInt(), beforeNoneActions);
+    QTest::qWait(220);
+    QVERIFY(object->setProperty("taskScrollAction", 1));
+    sendWheel(QPoint(0, -120));
+    QCOMPARE(object->property("windowActions").toInt(), beforeNoneActions + 1);
+    QTest::qWait(220);
+    QVERIFY(object->setProperty("taskUnderPointer", false));
+    sendWheel(QPoint(0, -120));
+    QCOMPARE(object->property("windowActions").toInt(), beforeNoneActions + 2);
 }
 
 void

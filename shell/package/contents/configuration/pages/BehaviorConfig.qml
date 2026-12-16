@@ -49,7 +49,6 @@ PlasmaComponents.Page {
             config.backgroundRadius = -1;
             config.backgroundShadowSize = -1;
         } else {
-            config.scrollAction = LatteContainment.types.ScrollNone;
             config.solidBackgroundForMaximized = false;
         }
 

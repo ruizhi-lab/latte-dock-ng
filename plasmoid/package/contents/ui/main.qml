@@ -858,6 +858,30 @@ PlasmoidItem {
         return true;
     }
 
+    // Called from containment's wheel bridge to resolve the Tasks applet's
+    // own Wheel setting for the task icon under the pointer. Returns
+    // TaskScrollAction or -1 when the pointer is not over an icon so the
+    // containment keeps handling empty-area actions.
+    function wheelTaskActionAt(containmentX, containmentY, containmentItem) {
+        if (!icList || root.inEditMode || root.inDraggingPhase
+                || !root.appletAbilities.myView.isShownFully) {
+            return -1;
+        }
+
+        if (root.scrollingEnabled) {
+            var viewportPos = scrollableList.mapFromItem(containmentItem, containmentX, containmentY);
+            if (!scrollableList.contains(viewportPos))
+                return -1;
+        }
+
+        var pos = icList.mapFromItem(containmentItem, containmentX, containmentY);
+        var task = icList.childAtPos(pos.x, pos.y, null);
+        if (!task)
+            return -1;
+
+        return root.taskScrollAction;
+    }
+
     Timer {
         id: viewportWheelDelayer
         interval: 400

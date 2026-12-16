@@ -1559,28 +1559,50 @@ ContainmentItem {
             // viewport unless the user selected task cycling. Those actions
             // keep their wheel semantics even with overflow; TaskItem's active
             // state notification reveals the selected task through focusOn().
-            var cyclesTasks = root.scrollAction === LatteContainment.types.ScrollTasks
-                    || root.scrollAction === LatteContainment.types.ScrollToggleMinimized;
             // The var-typed reference keeps this Plasma-owned list available
             // in MouseArea scope; resolve the runtime property dynamically
             // because the static QObject type does not declare the list.
             var appletsPropertyName = ["app", "lets"].join("");
             var applets = root.plasmoidReference[appletsPropertyName];
+            var tasksItem = null;
+            var taskWheelAction = -1;
             for (var ti = 0; ti < applets.length; ++ti) {
                 var tasksApplet = applets[ti];
                 if (tasksApplet.pluginName !== "org.kde.latte.plasmoid") continue;
-                var tasksItem = fastLayoutManager.resolveAppletQuickItem(tasksApplet);
+                var resolvedTasksItem = fastLayoutManager.resolveAppletQuickItem(tasksApplet);
                 // The DropArea also covers the minimized entries. Let an
                 // entry handle its own window before the containment cycles.
                 const entryWheelMethod = ["wheelOn", "MinimizedWindow"].join("");
-                const entryWheel = tasksItem ? tasksItem[entryWheelMethod] : null;
+                const entryWheel = resolvedTasksItem ? resolvedTasksItem[entryWheelMethod] : null;
                 if (typeof entryWheel === "function"
-                        && entryWheel.call(tasksItem, wheel.x, wheel.y,
+                        && entryWheel.call(resolvedTasksItem, wheel.x, wheel.y,
                                            wheel.angleDelta.x, wheel.angleDelta.y, parent)) {
                     return;
                 }
 
-                var scrollTaskViewport = cyclesTasks ? null : taskViewportScrollMethod(tasksItem);
+                tasksItem = resolvedTasksItem;
+                const taskActionMethod = ["wheelTask", "ActionAt"].join("");
+                const taskActionAt = resolvedTasksItem ? resolvedTasksItem[taskActionMethod] : null;
+                if (typeof taskActionAt === "function") {
+                    taskWheelAction = taskActionAt.call(resolvedTasksItem, wheel.x, wheel.y, parent);
+                }
+            }
+
+            // TaskScrollAction: 0 None, 1 Tasks, 2 ToggleMinimized. The
+            // default Tasks value inherits the containment action so existing
+            // Behavior settings keep working over task icons; explicit None
+            // or ToggleMinimized selections override it for those icons.
+            var effectiveScrollAction = root.scrollAction;
+            if (taskWheelAction === 0) {
+                effectiveScrollAction = LatteContainment.types.ScrollNone;
+            } else if (taskWheelAction === 2) {
+                effectiveScrollAction = LatteContainment.types.ScrollToggleMinimized;
+            }
+
+            var cyclesTasks = effectiveScrollAction === LatteContainment.types.ScrollTasks
+                    || effectiveScrollAction === LatteContainment.types.ScrollToggleMinimized;
+            if (tasksItem && !cyclesTasks) {
+                var scrollTaskViewport = taskViewportScrollMethod(tasksItem);
                 if (typeof scrollTaskViewport === "function"
                         && scrollTaskViewport.call(tasksItem, wheel.x, wheel.y,
                                                    wheel.angleDelta.x, wheel.angleDelta.y, parent)) {
@@ -1588,8 +1610,10 @@ ContainmentItem {
                 }
             }
 
-            if (root.scrollAction === LatteContainment.types.ScrollNone) {
-                root.emptyAreasWheel(wheel);
+            if (effectiveScrollAction === LatteContainment.types.ScrollNone) {
+                if (taskWheelAction < 0) {
+                    root.emptyAreasWheel(wheel);
+                }
                 return;
             }
 
@@ -1604,11 +1628,11 @@ ContainmentItem {
 
             if (angle > 10) {
                 // Scroll UP = go LEFT (previous item in visual order)
-                if (root.scrollAction === LatteContainment.types.ScrollDesktops) {
+                if (effectiveScrollAction === LatteContainment.types.ScrollDesktops) {
                     latteView.windowsTracker.switchToPreviousVirtualDesktop();
-                } else if (root.scrollAction === LatteContainment.types.ScrollActivities) {
+                } else if (effectiveScrollAction === LatteContainment.types.ScrollActivities) {
                     latteView.windowsTracker.switchToPreviousActivity();
-                } else if (root.scrollAction === LatteContainment.types.ScrollToggleMinimized) {
+                } else if (effectiveScrollAction === LatteContainment.types.ScrollToggleMinimized) {
                     if (!ctrlPressed) rootWheelActivateTask(false);
                     else if (!latteView.windowsTracker.allScreens.lastActiveWindow.isMaximized)
                         latteView.windowsTracker.allScreens.lastActiveWindow.requestToggleMaximized();
@@ -1617,11 +1641,11 @@ ContainmentItem {
                 }
             } else if (angle < -10) {
                 // Scroll DOWN = go RIGHT (next item in visual order)
-                if (root.scrollAction === LatteContainment.types.ScrollDesktops) {
+                if (effectiveScrollAction === LatteContainment.types.ScrollDesktops) {
                     latteView.windowsTracker.switchToNextVirtualDesktop();
-                } else if (root.scrollAction === LatteContainment.types.ScrollActivities) {
+                } else if (effectiveScrollAction === LatteContainment.types.ScrollActivities) {
                     latteView.windowsTracker.switchToNextActivity();
-                } else if (root.scrollAction === LatteContainment.types.ScrollToggleMinimized) {
+                } else if (effectiveScrollAction === LatteContainment.types.ScrollToggleMinimized) {
                     if (!ctrlPressed) {
                         var lw = latteView.windowsTracker.allScreens.lastActiveWindow;
                         if (lw.isValid && !lw.isMinimized && lw.isMaximized) lw.requestToggleMaximized();
