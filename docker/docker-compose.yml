@@ -8,7 +8,6 @@ x-latte-verify: &latte-verify
 x-latte-build: &latte-build
   network: host
 
-# Compose defaults to DaoCloud's Docker Hub mirror for restricted networks.
 # Each image stays overridable with LATTE_*_IMAGE; Dockerfiles retain upstream defaults for CI.
 
 services:
@@ -19,8 +18,7 @@ services:
       context: .
       dockerfile: Dockerfile.arch
       args:
-        BASE_IMAGE: ${LATTE_ARCH_IMAGE:-docker.m.daocloud.io/library/archlinux}
-        USE_MIRRORS: "true"
+        BASE_IMAGE: ${LATTE_ARCH_IMAGE:-archlinux}
     command: bash /src/docker/verify-install.sh ARCH
 
   fedora:
@@ -30,8 +28,7 @@ services:
       context: .
       dockerfile: Dockerfile.fedora
       args:
-        BASE_IMAGE: ${LATTE_FEDORA_IMAGE:-docker.m.daocloud.io/library/fedora}
-        USE_MIRRORS: "true"
+        BASE_IMAGE: ${LATTE_FEDORA_IMAGE:-fedora}
     command: bash /src/docker/verify-install.sh FEDORA
 
   opensuse:
@@ -41,8 +38,7 @@ services:
       context: .
       dockerfile: Dockerfile.opensuse
       args:
-        BASE_IMAGE: ${LATTE_OPENSUSE_IMAGE:-docker.m.daocloud.io/opensuse/tumbleweed}
-        USE_MIRRORS: "true"
+        BASE_IMAGE: ${LATTE_OPENSUSE_IMAGE:-opensuse/tumbleweed}
     command: bash /src/docker/verify-install.sh OPENSUSE
 
   ubuntu:
@@ -52,8 +48,7 @@ services:
       context: .
       dockerfile: Dockerfile.ubuntu
       args:
-        BASE_IMAGE: ${LATTE_UBUNTU_IMAGE:-docker.m.daocloud.io/library/ubuntu}
-        USE_MIRRORS: "true"
+        BASE_IMAGE: ${LATTE_UBUNTU_IMAGE:-ubuntu}
     command: bash /src/docker/verify-install.sh UBUNTU
 
   mageia:
@@ -63,9 +58,8 @@ services:
       context: .
       dockerfile: Dockerfile.mageia
       args:
-        BASE_IMAGE: ${LATTE_MAGEIA_IMAGE:-docker.m.daocloud.io/library/mageia}
+        BASE_IMAGE: ${LATTE_MAGEIA_IMAGE:-mageia}
         MAGEIA_VERSION: ${LATTE_MAGEIA_VERSION:-cauldron}
-        USE_MIRRORS: "true"
     command: bash /src/docker/verify-install.sh MAGEIA
 
   debian:
@@ -75,8 +69,7 @@ services:
       context: .
       dockerfile: Dockerfile.debian
       args:
-        BASE_IMAGE: ${LATTE_DEBIAN_IMAGE:-docker.m.daocloud.io/library/debian}
-        USE_MIRRORS: "true"
+        BASE_IMAGE: ${LATTE_DEBIAN_IMAGE:-debian}
     command: bash /src/docker/verify-install.sh debian13
 
   gentoo:
@@ -86,8 +79,7 @@ services:
       context: .
       dockerfile: Dockerfile.gentoo
       args:
-        BASE_IMAGE: ${LATTE_GENTOO_IMAGE:-docker.m.daocloud.io/gentoo/stage3}
-        USE_MIRRORS: "true"
+        BASE_IMAGE: ${LATTE_GENTOO_IMAGE:-gentoo/stage3}
     command: bash /src/docker/verify-ebuild-gentoo.sh
 
   nixos:
@@ -97,10 +89,6 @@ services:
       context: .
       dockerfile: Dockerfile.nixos
       args:
-        BASE_IMAGE: ${LATTE_NIXOS_IMAGE:-docker.m.daocloud.io/nixos/nix}
+        BASE_IMAGE: ${LATTE_NIXOS_IMAGE:-nixos/nix}
         NIX_VERSION: ${LATTE_NIX_VERSION:-2.36.0}
-        NIXPKGS_CHANNEL_URL: https://mirrors.tuna.tsinghua.edu.cn/nix-channels/nixpkgs-unstable
-    environment:
-      NIX_CONFIG: >-
-        substituters = https://mirrors.tuna.tsinghua.edu.cn/nix-channels/store https://cache.nixos.org/
     command: bash /src/docker/verify-nix-nixos.sh

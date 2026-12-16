@@ -1,14 +1,6 @@
 ARG BASE_IMAGE=opensuse/tumbleweed
 FROM ${BASE_IMAGE}:latest
 
-ARG USE_MIRRORS=false
-
-RUN if [ "$USE_MIRRORS" = "true" ]; then \
-      zypper --non-interactive mr -d repo-oss repo-non-oss repo-update && \
-      zypper --non-interactive ar -cfg 'https://mirrors.ustc.edu.cn/opensuse/tumbleweed/repo/oss/' ustc-oss && \
-      zypper --non-interactive ar -cfg 'https://mirrors.ustc.edu.cn/opensuse/tumbleweed/repo/non-oss/' ustc-non-oss ; \
-    fi
-
 RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     zypper --non-interactive install \
       cmake extra-cmake-modules \

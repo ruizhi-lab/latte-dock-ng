@@ -3,15 +3,6 @@ FROM ${BASE_IMAGE}:26.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-ARG USE_MIRRORS=false
-
-RUN if [ "$USE_MIRRORS" = "true" ]; then \
-      find /etc/apt -maxdepth 2 -type f \( -name '*.sources' -o -name sources.list \) \
-        -exec sed -i -E \
-          's#https?://(archive|security|ports).ubuntu.com/ubuntu(-ports)?#http://mirrors.ustc.edu.cn/ubuntu#g' \
-          {} + ; \
-    fi
-
 RUN apt-get update && apt-get install -y --no-install-recommends \
       cmake extra-cmake-modules \
       qt6-base-dev qt6-base-dev-tools qt6-declarative-dev qt6-declarative-private-dev qt6-wayland-dev \

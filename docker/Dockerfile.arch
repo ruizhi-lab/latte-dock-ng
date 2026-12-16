@@ -1,12 +1,6 @@
 ARG BASE_IMAGE=archlinux
 FROM ${BASE_IMAGE}:latest
 
-ARG USE_MIRRORS=false
-
-RUN if [ "$USE_MIRRORS" = "true" ]; then \
-      echo 'Server = https://mirrors.ustc.edu.cn/archlinux/$repo/os/$arch' > /etc/pacman.d/mirrorlist ; \
-    fi
-
 RUN pacman -Syu --noconfirm && \
     printf '\n\n' | pacman -S --noconfirm --needed \
       cmake extra-cmake-modules \

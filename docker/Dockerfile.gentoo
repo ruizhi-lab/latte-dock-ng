@@ -1,40 +1,27 @@
 ARG BASE_IMAGE=gentoo/stage3
 FROM ${BASE_IMAGE}:latest
 
-ARG USE_MIRRORS=false
 ARG JOBS=4
 ARG GENTOO_SYNC_URI=rsync://rsync.gentoo.org/gentoo-portage
-ARG GENTOO_SYNC_URI_CN=rsync://mirrors.tuna.tsinghua.edu.cn/gentoo-portage
 ARG GENTOO_MIRRORS_URI=https://distfiles.gentoo.org
-ARG GENTOO_MIRRORS_URI_CN=https://mirrors.tuna.tsinghua.edu.cn/gentoo
 ARG GENTOO_BINHOST_URI=https://distfiles.gentoo.org/releases/amd64/binpackages/23.0/x86-64
-ARG GENTOO_BINHOST_URI_CN=https://mirrors.tuna.tsinghua.edu.cn/gentoo/releases/amd64/binpackages/23.0/x86-64
 
 # Match binpkg USE flags: the shared binhost can otherwise mix incompatible
 # systemd/elogind or Qt configurations. Matching signed packages are preferred;
 # anything else falls back to source.
-RUN if [ "${USE_MIRRORS}" = "true" ]; then \
-      sync_uri="${GENTOO_SYNC_URI_CN}" ; \
-      mirrors_uri="${GENTOO_MIRRORS_URI_CN}" ; \
-      binhost_uri="${GENTOO_BINHOST_URI_CN}" ; \
-    else \
-      sync_uri="${GENTOO_SYNC_URI}" ; \
-      mirrors_uri="${GENTOO_MIRRORS_URI}" ; \
-      binhost_uri="${GENTOO_BINHOST_URI}" ; \
-    fi && \
-    mkdir -p /etc/portage/repos.conf /etc/portage/binrepos.conf && \
+RUN mkdir -p /etc/portage/repos.conf /etc/portage/binrepos.conf && \
     rm -f /etc/portage/binrepos.conf/* && \
     printf '%s\n' \
       '[gentoo]' \
       'location = /var/db/repos/gentoo' \
       'sync-type = rsync' \
-      "sync-uri = ${sync_uri}" \
+      "sync-uri = ${GENTOO_SYNC_URI}" \
       'auto-sync = yes' \
       > /etc/portage/repos.conf/gentoo.conf && \
     printf '%s\n' \
       '[gentoo]' \
       'priority = 1' \
-      "sync-uri = ${binhost_uri}" \
+      "sync-uri = ${GENTOO_BINHOST_URI}" \
       'location = /var/cache/binhost/gentoo' \
       'verify-signature = true' \
       > /etc/portage/binrepos.conf/gentoo.conf && \
@@ -42,7 +29,7 @@ RUN if [ "${USE_MIRRORS}" = "true" ]; then \
       'FEATURES="getbinpkg -usersandbox -network-sandbox -pid-sandbox -ipc-sandbox"' \
       'USE="X cups dbus elogind gui opengl qml wayland widgets"' \
       'LLVM_SLOT="21"' \
-      "GENTOO_MIRRORS=\"${mirrors_uri}\"" \
+      "GENTOO_MIRRORS=\"${GENTOO_MIRRORS_URI}\"" \
       'EMERGE_DEFAULT_OPTS="--jobs='"${JOBS}"' --load-average='"${JOBS}"' --getbinpkg --usepkg --binpkg-respect-use=y --autounmask-write=y --autounmask-continue=y --verbose"' \
       >> /etc/portage/make.conf && \
     mkdir -p /etc/portage/package.use && \

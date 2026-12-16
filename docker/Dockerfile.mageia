@@ -2,17 +2,11 @@ ARG BASE_IMAGE=mageia
 ARG MAGEIA_VERSION=cauldron
 FROM ${BASE_IMAGE}:${MAGEIA_VERSION}
 
-ARG USE_MIRRORS=false
-
 # Cauldron mirrors can expose different repository snapshots. Read metadata and
 # RPMs from the same upstream mirror; otherwise a stale repomd.xml can reference
-# files already removed from every fallback mirror. China mirrors remain local opt-ins.
+# files already removed from every fallback mirror.
 RUN sed -i 's|^mirrorlist=|#mirrorlist=|g' /etc/yum.repos.d/*.repo && \
-    if [ "$USE_MIRRORS" = "true" ]; then \
-      sed -i 's|^#baseurl=https://mirrors.kernel.org/mageia/|baseurl=https://mirrors.tuna.tsinghua.edu.cn/mageia/|g' /etc/yum.repos.d/*.repo ; \
-    else \
-      sed -i 's|^#baseurl=https://mirrors.kernel.org/mageia/|baseurl=https://mirrors.kernel.org/mageia/|g' /etc/yum.repos.d/*.repo ; \
-    fi
+    sed -i 's|^#baseurl=https://mirrors.kernel.org/mageia/|baseurl=https://mirrors.kernel.org/mageia/|g' /etc/yum.repos.d/*.repo
 
 # Mageia package naming differs from Fedora/openSUSE:
 #   Fedora kf6-k<name>-devel          -> Mageia lib64kf6<name>-devel

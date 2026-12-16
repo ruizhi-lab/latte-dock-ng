@@ -67,15 +67,15 @@ void PackagingContractTest::distroInstallPackagingContractsStayInSync()
     const QString dockerSource = QString::fromUtf8(dockerCompose.readAll());
     QVERIFY(dockerSource.contains(QStringLiteral("${LATTE_SRC:-..}:/src:ro")));
     QVERIFY(dockerSource.contains(QStringLiteral("bash /src/docker/verify-install.sh")));
-    QVERIFY(dockerSource.contains(QStringLiteral("LATTE_DEBIAN_IMAGE:-docker.m.daocloud.io/library/debian")));
+    QVERIFY(dockerSource.contains(QStringLiteral("LATTE_DEBIAN_IMAGE:-debian")));
     QVERIFY(dockerSource.contains(QStringLiteral("bash /src/docker/verify-install.sh debian13")));
     QVERIFY(dockerSource.contains(QStringLiteral("dockerfile: Dockerfile.gentoo")));
     QVERIFY(dockerSource.contains(QStringLiteral("bash /src/docker/verify-ebuild-gentoo.sh")));
-    QVERIFY(dockerSource.contains(QStringLiteral(
-            "NIXPKGS_CHANNEL_URL: https://mirrors.tuna.tsinghua.edu.cn/nix-channels/nixpkgs-unstable")));
-    QVERIFY(dockerSource.contains(QStringLiteral(
-            "substituters = https://mirrors.tuna.tsinghua.edu.cn/nix-channels/store https://cache.nixos.org/")));
-    QCOMPARE(dockerSource.count(QStringLiteral("USE_MIRRORS: \"true\"")), 7);
+    QVERIFY(dockerSource.contains(QStringLiteral("LATTE_NIXOS_IMAGE:-nixos/nix")));
+    QVERIFY(!dockerSource.contains(QStringLiteral("daocloud.io")));
+    QVERIFY(!dockerSource.contains(QStringLiteral("USE_MIRRORS")));
+    QVERIFY(!dockerSource.contains(QStringLiteral("mirrors.ustc.edu.cn")));
+    QVERIFY(!dockerSource.contains(QStringLiteral("mirrors.tuna.tsinghua.edu.cn")));
     QVERIFY(!dockerSource.contains(QStringLiteral("/data/projects/latte-dock-ng:/src:ro")));
 
     const QStringList distroDockerfiles{
@@ -86,7 +86,9 @@ void PackagingContractTest::distroInstallPackagingContractsStayInSync()
         QFile dockerfile(QStringLiteral(LATTE_SOURCE_DIR "/docker/Dockerfile.") + distro);
         QVERIFY(dockerfile.open(QFile::ReadOnly));
         const QString dockerfileSource = QString::fromUtf8(dockerfile.readAll());
-        QVERIFY2(dockerfileSource.contains(QStringLiteral("ARG USE_MIRRORS=false")), qPrintable(distro));
+        QVERIFY2(!dockerfileSource.contains(QStringLiteral("USE_MIRRORS")), qPrintable(distro));
+        QVERIFY2(!dockerfileSource.contains(QStringLiteral("mirrors.ustc.edu.cn")), qPrintable(distro));
+        QVERIFY2(!dockerfileSource.contains(QStringLiteral("mirrors.tuna.tsinghua.edu.cn")), qPrintable(distro));
     }
 
     QFile mageiaDockerfile(QStringLiteral(LATTE_SOURCE_DIR "/docker/Dockerfile.mageia"));
@@ -149,10 +151,10 @@ void PackagingContractTest::distroInstallPackagingContractsStayInSync()
     QVERIFY(gentooDockerfile.open(QFile::ReadOnly));
     const QString gentooDockerfileSource = QString::fromUtf8(gentooDockerfile.readAll());
     QVERIFY(gentooDockerfileSource.contains(QStringLiteral("gentoo/stage3")));
-    QVERIFY(gentooDockerfileSource.contains(QStringLiteral("ARG USE_MIRRORS=false")));
+    QVERIFY(!gentooDockerfileSource.contains(QStringLiteral("USE_MIRRORS")));
+    QVERIFY(!gentooDockerfileSource.contains(QStringLiteral("_CN")));
     QVERIFY(gentooDockerfileSource.contains(QStringLiteral("GENTOO_MIRRORS=")));
     QVERIFY(gentooDockerfileSource.contains(QStringLiteral("binrepos.conf")));
-    QVERIFY(gentooDockerfileSource.contains(QStringLiteral("GENTOO_BINHOST_URI_CN")));
     QVERIFY(gentooDockerfileSource.contains(QStringLiteral("rm -f /etc/portage/binrepos.conf/")));
     QVERIFY(gentooDockerfileSource.contains(QStringLiteral("emerge-webrsync --quiet || emerge-webrsync --quiet --no-pgp-verify")));
     QVERIFY(gentooDockerfileSource.contains(QStringLiteral("FEATURES=\"getbinpkg -usersandbox -network-sandbox -pid-sandbox -ipc-sandbox\"")));
@@ -250,10 +252,8 @@ void PackagingContractTest::distroInstallPackagingContractsStayInSync()
     QFile buildWorkflow(QStringLiteral(LATTE_SOURCE_DIR "/.github/workflows/build.yml"));
     QVERIFY(buildWorkflow.open(QFile::ReadOnly));
     const QString buildWorkflowSource = QString::fromUtf8(buildWorkflow.readAll());
-    QCOMPARE(buildWorkflowSource.count(QStringLiteral("use_mirrors=false")), 1);
-    QCOMPARE(buildWorkflowSource.count(QStringLiteral("use_mirrors=true")), 0);
-    QCOMPARE(buildWorkflowSource.count(QStringLiteral("--build-arg \"USE_MIRRORS=${use_mirrors}\"")), 1);
-    QVERIFY(!buildWorkflowSource.contains(QStringLiteral("--build-arg USE_MIRRORS=${{ matrix.distro == 'opensuse' }}")));
+    QVERIFY(!buildWorkflowSource.contains(QStringLiteral("USE_MIRRORS")));
+    QVERIFY(!buildWorkflowSource.contains(QStringLiteral("use_mirrors")));
     QCOMPARE(buildWorkflowSource.count(QStringLiteral("docker build --pull --no-cache")), 1);
     QCOMPARE(buildWorkflowSource.count(QStringLiteral("latte-package-${{ matrix.distro }}")), 3);
     QVERIFY(buildWorkflowSource.contains(QStringLiteral("name: Retain validated release package")));

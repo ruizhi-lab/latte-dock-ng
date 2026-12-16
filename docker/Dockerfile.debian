@@ -4,15 +4,6 @@ FROM ${BASE_IMAGE}:${DEBIAN_BASE}
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-ARG USE_MIRRORS=false
-
-RUN if [ "$USE_MIRRORS" = "true" ]; then \
-      sed -i 's|//deb.debian.org|//mirrors.ustc.edu.cn|g' /etc/apt/sources.list.d/*.sources 2>/dev/null || \
-      sed -i 's|//deb.debian.org|//mirrors.ustc.edu.cn|g' /etc/apt/sources.list ; \
-      sed -i 's|//security.debian.org|//mirrors.ustc.edu.cn|g' /etc/apt/sources.list.d/*.sources 2>/dev/null || \
-      sed -i 's|//security.debian.org|//mirrors.ustc.edu.cn|g' /etc/apt/sources.list ; \
-    fi
-
 RUN apt-get update && apt-get install -y --no-install-recommends \
       cmake extra-cmake-modules \
       qt6-base-dev qt6-base-dev-tools qt6-declarative-dev qt6-declarative-private-dev qt6-wayland-dev \

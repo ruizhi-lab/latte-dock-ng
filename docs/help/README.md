@@ -35,9 +35,9 @@ global preferences have different scopes. Independent copies and linked clones
 must remain distinct throughout the guide: an independent copy is created with
 Duplicate Dock and is configured separately; a clone is created by the original
 dock’s On All Screens or On All Secondary Screens mode and is configured through
-its original. Use the UI terms for clones (`克隆` in `zh_CN`, `複本` in
-`zh_TW`), `小部件` in `zh_CN` and `元件` in `zh_TW`; do not mix in `小程序`,
-`组件` or untranslated English labels for the same control.
+its original. Use the UI terms for clones and widgets consistently within each
+Chinese guide; do not mix in alternative terms or untranslated English labels
+for the same control.
 
 ## Translation status
 

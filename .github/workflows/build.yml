@@ -363,7 +363,6 @@ jobs:
         run: |
           set -euo pipefail
           build_args=()
-          use_mirrors=false
           if [ -n "${{ matrix.build_args }}" ]; then
             build_args+=(--build-arg "${{ matrix.build_args }}")
           fi
@@ -371,7 +370,7 @@ jobs:
             build_args+=(--build-arg "MAGEIA_VERSION=${{ matrix.mageia_version }}")
           fi
           build_command=(docker build --pull --no-cache --progress=plain --file "docker/${{ matrix.dockerfile }}")
-          build_command+=(--build-arg "USE_MIRRORS=${use_mirrors}" "${build_args[@]}" --tag "latte-package-${{ matrix.distro }}" docker)
+          build_command+=("${build_args[@]}" --tag "latte-package-${{ matrix.distro }}" docker)
           if [ -n "${{ matrix.mageia_version }}" ]; then
             bash scripts/retry-mageia-mirror-build.sh "${build_command[@]}"
           else

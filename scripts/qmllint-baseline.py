@@ -336,6 +336,39 @@ def _validate_report(report: Any, label: str) -> None:
         identities.add(identity)
 
 
+def _tracked_qml_inventory(source_root: Path) -> list[str]:
+    script = source_root / "scripts" / "qmllint-files.sh"
+    if not script.is_file():
+        raise BaselineError(f"QML inventory script is missing: {script}")
+    try:
+        completed = subprocess.run(
+            ["bash", str(script), str(source_root)],
+            cwd=source_root, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            check=False,
+        )
+    except OSError as error:
+        raise BaselineError(f"cannot run QML inventory script: {error}") from error
+    if completed.returncode != 0:
+        detail = completed.stderr.strip() or f"exit code {completed.returncode}"
+        raise BaselineError(f"cannot discover tracked QML files: {detail}")
+    values = [line.strip() for line in completed.stdout.splitlines() if line.strip()]
+    return _canonical_expected_files(values, source_root)
+
+
+def check_baseline_coverage(baseline: Any, source_root: Path) -> None:
+    _validate_report(baseline, "baseline")
+    actual = _tracked_qml_inventory(source_root)
+    baseline_files = baseline["manifest"]["attemptedFiles"]
+    if baseline_files != actual:
+        missing = sorted(set(actual) - set(baseline_files))
+        unexpected = sorted(set(baseline_files) - set(actual))
+        raise BaselineError(
+            "QML file coverage differs from the reviewed baseline "
+            f"(missing={missing}, unexpected={unexpected}); refresh docs/qmllint-baseline.json "
+            "from a CI toolchain report"
+        )
+
+
 def compare_reports(baseline: Any, current: Any) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     _validate_report(baseline, "baseline")
     _validate_report(current, "current")
@@ -414,6 +447,19 @@ def _compare(args: argparse.Namespace) -> int:
             Path(args.output).write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         print(json.dumps(result, indent=2, sort_keys=True))
         return 1 if added else 0
+    except (BaselineError, OSError, UnicodeError) as error:
+        print(f"qmllint-baseline: error: {error}", file=sys.stderr)
+        return 2
+
+
+def _check_coverage(args: argparse.Namespace) -> int:
+    try:
+        baseline = _load_json(Path(args.baseline), "baseline")
+        source_root = Path(args.source_root).resolve()
+        check_baseline_coverage(baseline, source_root)
+        print(f"qmllint-baseline: baseline QML coverage matches "
+              f"{len(baseline['manifest']['attemptedFiles'])} tracked files")
+        return 0
     except (BaselineError, OSError, UnicodeError) as error:
         print(f"qmllint-baseline: error: {error}", file=sys.stderr)
         return 2
@@ -590,6 +636,12 @@ def _argument_parser() -> argparse.ArgumentParser:
     compare.add_argument("--current", required=True)
     compare.add_argument("--output", help="optional additions/removals JSON report")
     compare.set_defaults(handler=_compare)
+
+    coverage = commands.add_parser(
+        "check-coverage", help="verify baseline attempted files match the tracked QML inventory")
+    coverage.add_argument("--baseline", required=True)
+    coverage.add_argument("--source-root", required=True)
+    coverage.set_defaults(handler=_check_coverage)
 
     run = commands.add_parser("run", help="lint a complete QML inventory and retain raw evidence")
     run.add_argument("--qmllint", required=True)

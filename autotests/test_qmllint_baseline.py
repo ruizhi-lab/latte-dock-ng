@@ -7,6 +7,7 @@ import copy
 import importlib.util
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -227,6 +228,32 @@ class QmllintBaselineTest(unittest.TestCase):
                 capture_output=True, text=True, check=False,
             )
             self.assertEqual(comparison.returncode, 1, comparison.stdout + comparison.stderr)
+
+    def test_check_coverage_cli_rejects_tracked_inventory_drift(self) -> None:
+        repository = self.root / "repo"
+        (repository / "scripts").mkdir(parents=True)
+        shutil.copy(ROOT / "scripts" / "qmllint-files.sh", repository / "scripts" / "qmllint-files.sh")
+        (repository / "a.qml").write_text("Item {}\n", encoding="utf-8")
+        (repository / "b.qml").write_text("Item {}\n", encoding="utf-8")
+        subprocess.run(["git", "init", "-q", str(repository)], check=True)
+        subprocess.run(["git", "-C", str(repository), "add", "--", "a.qml", "b.qml"], check=True)
+
+        baseline = self.build_json_report()
+        baseline_path = repository / "baseline.json"
+        baseline_path.write_text(json.dumps(baseline), encoding="utf-8")
+        command = [
+            sys.executable, str(ROOT / "scripts" / "qmllint-baseline.py"), "check-coverage",
+            "--baseline", str(baseline_path), "--source-root", str(repository),
+        ]
+        passed = subprocess.run(command, capture_output=True, text=True, check=False)
+        self.assertEqual(passed.returncode, 0, passed.stdout + passed.stderr)
+        self.assertIn("matches 2 tracked files", passed.stdout)
+
+        (repository / "c.qml").write_text("Item {}\n", encoding="utf-8")
+        subprocess.run(["git", "-C", str(repository), "add", "--", "c.qml"], check=True)
+        drifted = subprocess.run(command, capture_output=True, text=True, check=False)
+        self.assertEqual(drifted.returncode, 2)
+        self.assertIn("missing=['c.qml']", drifted.stderr)
 
     def test_run_collects_all_chunks_raw_logs_and_exit_codes(self) -> None:
         with tempfile.TemporaryDirectory() as output_dir:

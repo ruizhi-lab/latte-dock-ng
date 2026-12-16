@@ -105,10 +105,21 @@ their plugin libraries and typeinfo files.
 
 ```bash
 bash scripts/qmllint.sh
+python3 scripts/qmllint-baseline.py check-coverage \
+    --baseline docs/qmllint-baseline.json --source-root .
 bash scripts/qmllint-deep.sh build/modernization/gcc-debug
 python3 scripts/qmllint-baseline.py compare \
     --baseline docs/qmllint-baseline.json \
     --current build/modernization/gcc-debug/qmllint-baseline/current.json
+```
+
+For QML development, record a local reference on a clean tree and run the local
+gate before pushing. The local reference catches diagnostics added by the
+change with the local toolchain, independently of the CI baseline fingerprint:
+
+```bash
+bash scripts/qmllint-local-check.sh build/modernization/gcc-debug --record
+bash scripts/qmllint-local-check.sh build/modernization/gcc-debug
 ```
 
 Baseline comparison requires the reviewed Ubuntu 26.04/KDE Neon `release
@@ -116,7 +127,10 @@ resolute` toolchain fingerprint. A local run with another fingerprint can check
 syntax, imports, and coverage, but cannot validate the CI baseline. Never copy
 a current report over the baseline to clear a failure. For a toolchain revision
 change, collect a complete CI-toolchain report and review all diagnostic
-additions and removals before updating the baseline.
+additions and removals before updating the baseline. When QML files are added,
+removed, or renamed, run `check-coverage` (or `ctest`, which includes
+`qmllintbaselinecoveragetest`) before pushing and refresh the baseline inventory
+from a CI toolchain report.
 
 Resolve diagnostics against the runtime owner of Plasma context properties,
 delegate roles, and `QObject`/`QQuickItem` references. Avoid fake declarations

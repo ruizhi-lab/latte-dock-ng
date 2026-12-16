@@ -454,8 +454,6 @@ nix-build
 ## Docker Build Verification
 
 Docker images are provided to verify the build on each supported distribution.
-Local Docker runs use USTC mirrors by default for fast package downloads in
-China; GitHub Actions explicitly uses each distribution's official mirrors.
 
 ```bash
 cd docker

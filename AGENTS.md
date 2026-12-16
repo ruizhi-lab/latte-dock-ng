@@ -5,8 +5,7 @@
   On other branches, requested implementations may be committed and pushed
   after verification. Preserve published history, announce branch switches,
   and follow applicable remote checks unless explicitly authorized to bypass them.
-  Tags and other remote mutations require separate authorization. Retry
-  GitHub network failures through `http://127.0.0.1:10808`.
+  Tags and other remote mutations require separate authorization.
 - **Scope and writing** — Reuse existing logic, trace consumers before removal,
   and avoid unrelated cleanup. Use English for source, base docs, commits, and
   release notes. Localize translations and omit attribution trailers. Keep docs

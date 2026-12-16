@@ -2,11 +2,20 @@
 # Type-resolution QML lint against a configured and built build tree.
 # Raw output, execution manifests and normalized diagnostics stay under the
 # build directory so a failed CI job can be compared without rerunning it.
+#
+# Usage: scripts/qmllint-deep.sh [BUILD_DIR] [--no-baseline]
+#   --no-baseline runs lint and records evidence without comparing it to the
+#   reviewed CI baseline; scripts/qmllint-local-check.sh uses this for local
+#   toolchain reference comparisons.
 
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 build_dir="${1:-$root/build}"
+skip_baseline_compare=0
+if [[ "${2:-}" == "--no-baseline" ]]; then
+    skip_baseline_compare=1
+fi
 
 qmllint=""
 for candidate in qmllint-qt6 qmllint /usr/lib/qt6/bin/qmllint /usr/lib64/qt6/bin/qmllint; do
@@ -24,6 +33,16 @@ module_root="$build_dir/qml/org/kde/latte"
 if [[ ! -d "$module_root/core" ]]; then
     echo "error: $module_root/core not found — configure and build QML modules first" >&2
     exit 1
+fi
+
+# File additions/removals always require a reviewed baseline refresh and are
+# checked independently of the local qmllint toolchain fingerprint.
+if [[ -f "$root/docs/qmllint-baseline.json" ]]; then
+    if ! python3 "$root/scripts/qmllint-baseline.py" check-coverage \
+        --baseline "$root/docs/qmllint-baseline.json" --source-root "$root"; then
+        echo "qmllint-deep: FAILED — tracked QML file set differs from docs/qmllint-baseline.json" >&2
+        exit 1
+    fi
 fi
 
 stage="$(mktemp -d)"
@@ -110,7 +129,7 @@ for category, count in counts.most_common():
 PY
 fi
 
-if [[ -f "$root/docs/qmllint-baseline.json" && -f "$evidence/current.json" ]]; then
+if [[ $skip_baseline_compare -eq 0 && -f "$root/docs/qmllint-baseline.json" && -f "$evidence/current.json" ]]; then
     if ! python3 "$root/scripts/qmllint-baseline.py" compare \
         --baseline "$root/docs/qmllint-baseline.json" --current "$evidence/current.json" \
         --output "$evidence/comparison.json" >"$evidence/comparison.log" 2>&1; then
