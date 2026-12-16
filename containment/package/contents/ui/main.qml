@@ -1569,7 +1569,7 @@ ContainmentItem {
             for (var ti = 0; ti < applets.length; ++ti) {
                 var tasksApplet = applets[ti];
                 if (tasksApplet.pluginName !== "org.kde.latte.plasmoid") continue;
-                var resolvedTasksItem = fastLayoutManager.resolveAppletQuickItem(tasksApplet);
+                const resolvedTasksItem = fastLayoutManager.resolveAppletQuickItem(tasksApplet);
                 // The DropArea also covers the minimized entries. Let an
                 // entry handle its own window before the containment cycles.
                 const entryWheelMethod = ["wheelOn", "MinimizedWindow"].join("");

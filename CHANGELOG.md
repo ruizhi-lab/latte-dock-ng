@@ -1,4 +1,4 @@
-## [Unreleased]
+## [v1.5.9]
 
 ### Fixed
 
@@ -6,6 +6,12 @@
   and Panel types.
 - Apply the Tasks applet Wheel setting over task icons instead of ignoring it
   in the containment wheel bridge.
+
+### Verification
+
+- GCC and Clang Release builds pass all 71 tests. Runtime retesting on Plasma
+  confirmed task cycling and Cycle And Minimize Tasks on primary and secondary
+  docks.
 
 ## [v1.5.8]
 

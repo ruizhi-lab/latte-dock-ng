@@ -869,13 +869,13 @@ PlasmoidItem {
         }
 
         if (root.scrollingEnabled) {
-            var viewportPos = scrollableList.mapFromItem(containmentItem, containmentX, containmentY);
+            const viewportPos = scrollableList.mapFromItem(containmentItem, containmentX, containmentY);
             if (!scrollableList.contains(viewportPos))
                 return -1;
         }
 
-        var pos = icList.mapFromItem(containmentItem, containmentX, containmentY);
-        var task = icList.childAtPos(pos.x, pos.y, null);
+        const pos = icList.mapFromItem(containmentItem, containmentX, containmentY);
+        const task = icList.childAtPos(pos.x, pos.y, null);
         if (!task)
             return -1;
 
