@@ -1,3 +1,21 @@
+## [v1.5.10]
+
+### Fixed
+
+- Open the offline user guide through KIO so a cancelled desktop-portal request
+  no longer leaves the Help action silent.
+
+### Changed
+
+- Refresh the application, widget, and Configure/Edit Dock icons with a new
+  vector icon set that scales cleanly and keeps transparent backgrounds.
+
+### Verification
+
+- GCC and Clang Release builds pass all 72 tests. Runtime retesting on Plasma
+  confirmed the user guide opens from the Debug installation and the updated
+  icons appear in the application menu and Configure/Edit Dock windows.
+
 ## [v1.5.9]
 
 ### Fixed

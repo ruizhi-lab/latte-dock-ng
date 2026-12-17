@@ -154,7 +154,7 @@ void Menu::restore(const KConfigGroup &)
     });*/
 
     //! Edit Dock...
-    m_actions[Latte::Data::ContextMenu::EDITVIEWACTION()] = new QAction(QIcon::fromTheme(QStringLiteral("document-edit")), QStringLiteral("Edit Dock..."), this);
+    m_actions[Latte::Data::ContextMenu::EDITVIEWACTION()] = new QAction(QIcon::fromTheme(QStringLiteral("latte-dock-ng")), QStringLiteral("Edit Dock..."), this);
     connect(m_actions[Latte::Data::ContextMenu::EDITVIEWACTION()], &QAction::triggered, this, &Menu::requestConfiguration);
     registerContainmentAction(this->containment(), Latte::Data::ContextMenu::EDITVIEWACTION(), m_actions[Latte::Data::ContextMenu::EDITVIEWACTION()], 0);
 
@@ -198,7 +198,7 @@ void Menu::restore(const KConfigGroup &)
     connect(m_moveToLayoutMenu, &QMenu::triggered, this, &Menu::moveToLayout);
 
     //! Configure Latte
-    m_actions[Latte::Data::ContextMenu::PREFERENCESACTION()] = new QAction(QIcon::fromTheme(QStringLiteral("configure")), i18nc("global settings window", "&Configure Latte..."), this);
+    m_actions[Latte::Data::ContextMenu::PREFERENCESACTION()] = new QAction(QIcon::fromTheme(QStringLiteral("latte-dock-ng")), i18nc("global settings window", "&Configure Latte..."), this);
     registerContainmentAction(this->containment(), Latte::Data::ContextMenu::PREFERENCESACTION(), m_actions[Latte::Data::ContextMenu::PREFERENCESACTION()], 0);
     connect(m_actions[Latte::Data::ContextMenu::PREFERENCESACTION()], &QAction::triggered, this, [=]() {
         callLatte(QStringLiteral("showSettingsWindow"),
