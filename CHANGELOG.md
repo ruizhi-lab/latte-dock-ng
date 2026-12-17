@@ -1,3 +1,11 @@
+## [v1.5.11]
+
+### Fixed
+
+- Point the notification and indicator icons at the `latte-dock-ng` icon name
+  so icon themes that ship a legacy `latte-dock` icon stop overriding the new
+  application icon.
+
 ## [v1.5.10]
 
 ### Fixed
