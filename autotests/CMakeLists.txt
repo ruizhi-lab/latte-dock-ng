@@ -1129,7 +1129,7 @@ target_link_libraries(clonedviewpolicytest Qt6::Core Qt6::Test)
 latte_add_test(clonedviewpolicytest)
 
 add_executable(handbooktest EXCLUDE_FROM_ALL handbooktest.cpp ../app/settings/handbook.cpp)
-target_link_libraries(handbooktest Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Test KF6::I18n KF6::XmlGui)
+target_link_libraries(handbooktest Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Test KF6::I18n KF6::KIOGui KF6::XmlGui)
 latte_add_test(handbooktest)
 
 add_executable(helpmenuqmltest EXCLUDE_FROM_ALL helpmenuqmltest.cpp)

@@ -6,12 +6,14 @@
 
 #include <utility>
 
-#include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
 #include <QLocale>
+#include <QObject>
 #include <QStandardPaths>
 
+#include <KIO/OpenUrlJob>
+#include <KJob>
 #include <KLocalizedString>
 #include <KMessageBox>
 
@@ -64,8 +66,23 @@ openHandbook(const QString &section)
     const QUrl url = handbookUrl(KLocalizedString::languages(), section, QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation));
     if (url.isEmpty()) {
         KMessageBox::error(nullptr, i18nc("@info", "The Latte Dock NG user guide is not installed. Reinstall Latte Dock NG to restore the help files."));
-    } else if (!QDesktopServices::openUrl(url)) {
-        KMessageBox::error(nullptr, i18nc("@info", "Could not open the user guide. Check that a default web browser is configured."));
+        return;
     }
+
+    // QDesktopServices goes through the desktop portal's OpenURI on Wayland.
+    // When no portal backend implements it, the request is cancelled while
+    // openUrl() still reports success. KIO launches the default browser
+    // directly and also reports launch failures through the job.
+    auto *job = new KIO::OpenUrlJob(url);
+    job->setRunExecutables(false);
+    job->setShowOpenOrExecuteDialog(false);
+    QObject::connect(job, &KJob::finished, job, [job]() {
+        const bool failed = job->error() != KJob::NoError;
+        job->deleteLater();
+        if (failed) {
+            KMessageBox::error(nullptr, i18nc("@info", "Could not open the user guide. Check that a default web browser is configured."));
+        }
+    });
+    job->start();
 }
 }
