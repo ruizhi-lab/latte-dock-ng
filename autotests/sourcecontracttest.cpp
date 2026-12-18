@@ -196,6 +196,7 @@ private Q_SLOTS:
     void plasmaKickerActionAddsLaunchersToLatteDock();
     void containmentClearsParabolicStateWhenEdgeChanges();
     void duplicateInstanceExitsWithoutQGuiAppExit();
+    void applicationIconBypassesSimilarNameFallback();
     void allScreensCloneAppletSyncContracts();
     void layoutManagerRepairSkipsAppletsInDestruction();
     void layoutManagerScheduledDestructionTogglesItemVisibility();
@@ -887,6 +888,54 @@ void SourceContractTest::duplicateInstanceExitsWithoutQGuiAppExit()
     QVERIFY(!forwardBlock.contains(QStringLiteral("SharedQmlEngine")));
     QVERIFY(!forwardBlock.contains(QStringLiteral("globalEngine()")));
     QVERIFY(forwardBlock.contains(QStringLiteral("i18n(\"An instance is already running!, use --replace to restart Latte\")")));
+}
+
+void SourceContractTest::applicationIconBypassesSimilarNameFallback()
+{
+    QFile mainSource(QStringLiteral(LATTE_SOURCE_DIR "/app/main.cpp"));
+    QVERIFY(mainSource.open(QFile::ReadOnly));
+    const QString source = QString::fromUtf8(mainSource.readAll());
+
+    //! The application icon must not be resolved through KIconLoader's
+    //! similar-name fallback, which strips `-<suffix>` and repaints the
+    //! historical `latte-dock` artwork from an icon theme instead of the
+    //! application's own entry in hicolor. The window icon and the About logo
+    //! must both go through the exact-name resolver, and that resolver must
+    //! walk the theme inheritance chain via iconPathByName and prefer the
+    //! scalable vector over one fixed-size raster.
+    const int helper = source.indexOf(QStringLiteral("inline QIcon applicationIcon()"));
+    QVERIFY(helper >= 0);
+    const int helperEnd = source.indexOf(QStringLiteral("\n}\n"), helper);
+    QVERIFY(helperEnd > helper);
+    const QString helperBlock = source.mid(helper, helperEnd - helper);
+    QVERIFY(helperBlock.contains(QStringLiteral("currentSize(KIconLoader::Desktop)")));
+    QVERIFY(helperBlock.contains(QStringLiteral("inherits()")));
+    QVERIFY(helperBlock.contains(QStringLiteral("iconPathByName")));
+    QVERIFY(helperBlock.contains(QStringLiteral("hicolor")));
+    QVERIFY(helperBlock.contains(QStringLiteral("QIcon::fromTheme(iconName)")));
+    //! A scalable vector is preferred so the window icon stays crisp instead of
+    //! being upscaled from one fixed-size raster (visible as an inset/black rim).
+    QVERIFY(helperBlock.contains(QStringLiteral(".svg")));
+    QVERIFY(helperBlock.contains(QStringLiteral("iconPath(")));
+
+    QVERIFY(source.contains(QStringLiteral("app.setWindowIcon(applicationIcon());")));
+    QVERIFY(source.contains(QStringLiteral("about.setProgramLogo(applicationIcon());")));
+    //! The bare themed lookup must no longer feed the window icon or logo.
+    QVERIFY(!source.contains(QStringLiteral("setWindowIcon(QIcon::fromTheme(Latte::App::ICONNAME))")));
+    QVERIFY(!source.contains(QStringLiteral("setProgramLogo(QIcon::fromTheme(Latte::App::ICONNAME))")));
+
+    //! KWin composites the window icon into the Breeze title bar, where the
+    //! anti-aliased semi-transparent rim on the rounded corners turns into a
+    //! coloured fringe.  The rasterised icon is therefore reduced to fully
+    //! opaque or fully transparent pixels.
+    const int cleanup = source.indexOf(QStringLiteral("inline QIcon iconWithCleanEdges(const QIcon &icon)"));
+    QVERIFY(cleanup >= 0);
+    const int cleanupEnd = source.indexOf(QStringLiteral("\n}\n"), cleanup);
+    QVERIFY(cleanupEnd > cleanup);
+    const QString cleanupBlock = source.mid(cleanup, cleanupEnd - cleanup);
+    QVERIFY(cleanupBlock.contains(QStringLiteral("alpha < 128")));
+    QVERIFY(cleanupBlock.contains(QStringLiteral("qRgba(qRed(pixel), qGreen(pixel), qBlue(pixel), 255)")));
+    QVERIFY(source.contains(QStringLiteral("return iconWithCleanEdges(icon);")));
 }
 
 void SourceContractTest::allScreensCloneAppletSyncContracts()
@@ -5802,13 +5851,13 @@ void SourceContractTest::applicationMetadataUsesCurrentIconName()
     QFile appdata(QStringLiteral(LATTE_SOURCE_DIR "/app/org.kde.latte-dock.appdata.xml.cmake"));
     QVERIFY(appdata.open(QFile::ReadOnly));
     const QString appdataSource = QString::fromUtf8(appdata.readAll());
-    QVERIFY(appdataSource.contains(QStringLiteral("<icon type=\"stock\">latte-dock-ng</icon>")));
+    QVERIFY(appdataSource.contains(QStringLiteral("<icon type=\"stock\">org.kde.latte-dock-ng</icon>")));
     QVERIFY(!appdataSource.contains(QStringLiteral("<icon type=\"stock\">latte-dock</icon>")));
 
     QFile plasmoid(QStringLiteral(LATTE_SOURCE_DIR "/plasmoid/package/metadata.json"));
     QVERIFY(plasmoid.open(QFile::ReadOnly));
     const QString plasmoidSource = QString::fromUtf8(plasmoid.readAll());
-    QVERIFY(plasmoidSource.contains(QStringLiteral("\"Icon\": \"latte-dock-ng\"")));
+    QVERIFY(plasmoidSource.contains(QStringLiteral("\"Icon\": \"org.kde.latte-dock-ng\"")));
     QVERIFY(!plasmoidSource.contains(QStringLiteral("\"Icon\": \"latte-dock\"")));
 }
 

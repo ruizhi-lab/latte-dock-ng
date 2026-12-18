@@ -8,7 +8,7 @@
             }
         ],
         "Description": "Send window color schemes to Latte Dock NG",
-        "Icon": "latte-dock-ng",
+        "Icon": "org.kde.latte-dock-ng",
         "Id": "lattewindowcolors",
         "License": "GPL-2.0-or-later",
         "Name": "Latte Window Colors"

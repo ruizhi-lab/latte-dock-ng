@@ -51,6 +51,9 @@
 #include <QTextStream>
 #include <QQmlComponent>
 #include <QUrl>
+#include <QIcon>
+#include <QImage>
+#include <QPixmap>
 
 // KDE
 #include <KLocalizedString>
@@ -58,6 +61,8 @@
 #include <KConfigGroup>
 #include <KCoreAddons/KSignalHandler>
 #include <KDBusService>
+#include <KIconThemes/KIconLoader>
+#include <KIconThemes/KIconTheme>
 #include <KSharedConfig>
 #include <KWindowSystem>
 #include <QQmlEngine>
@@ -369,6 +374,101 @@ inline int runPrivateAppHostSmoke()
     return 0;
 }
 
+//! Returns the application icon without KIconLoader's similar-name fallback.
+//!
+//! KIconLoader resolves a missing icon name by stripping `-<suffix>` and
+//! retrying (used for `foo-symbolic`), which makes `latte-dock-ng` resolve to
+//! an icon theme's stale `latte-dock` artwork instead of hicolor's exact
+//! `latte-dock-ng` entry.  Look the exact name up down the theme inheritance
+//! chain first; only when no theme provides it, fall back to the ordinary
+//! themed lookup.
+//!
+//! A scalable SVG is preferred over the fixed-size PNG the themed lookup would
+//! pick, so the window icon stays crisp at every title-bar and task-bar size
+//! instead of being upscaled from one raster size.
+//!
+//! The rasterised icon is made fully opaque or fully transparent before it
+//! goes to the window manager: KIconLoader/KSvg anti-aliasing leaves a rim of
+//! partially transparent pixels on the rounded corners, and KWin's title-bar
+//! compositing (Breeze decoration) turns that semi-transparent rim into a
+//! coloured fringe around the icon.  Dropping the intermediate alpha removes
+//! the fringe in both light and dark colour schemes.
+inline QIcon iconWithCleanEdges(const QIcon &icon)
+{
+    QIcon clean;
+
+    for (int size : {16, 22, 24, 32, 48, 64, 128, 256}) {
+        const QPixmap pixmap = icon.pixmap(size, size);
+
+        if (pixmap.isNull()) {
+            continue;
+        }
+
+        QImage image = pixmap.toImage().convertToFormat(QImage::Format_ARGB32);
+
+        for (int y = 0; y < image.height(); ++y) {
+            QRgb *line = reinterpret_cast<QRgb *>(image.scanLine(y));
+
+            for (int x = 0; x < image.width(); ++x) {
+                const QRgb pixel = line[x];
+                const int alpha = qAlpha(pixel);
+
+                if (alpha < 128) {
+                    line[x] = 0;
+                } else {
+                    line[x] = qRgba(qRed(pixel), qGreen(pixel), qBlue(pixel), 255);
+                }
+            }
+        }
+
+        image.setDevicePixelRatio(pixmap.devicePixelRatio());
+        clean.addPixmap(QPixmap::fromImage(image));
+    }
+
+    return clean.isNull() ? icon : clean;
+}
+
+inline QIcon applicationIcon()
+{
+    const QString iconName = Latte::App::ICONNAME;
+    const int size = KIconLoader::global()->currentSize(KIconLoader::Desktop);
+    QStringList pending;
+
+    if (const KIconTheme *activeTheme = KIconLoader::global()->theme()) {
+        pending << activeTheme->name() << activeTheme->inherits();
+    }
+
+    pending << QStringLiteral("hicolor");
+    pending.removeDuplicates();
+
+    for (const QString &themeName : pending) {
+        const KIconTheme theme(themeName);
+        QString path;
+
+        for (const QString &extension : {QStringLiteral(".svg"), QStringLiteral(".svgz")}) {
+            path = theme.iconPath(iconName + extension, size, KIconLoader::MatchBest);
+
+            if (!path.isEmpty()) {
+                break;
+            }
+        }
+
+        if (path.isEmpty()) {
+            path = theme.iconPathByName(iconName, size, KIconLoader::MatchBest);
+        }
+
+        if (!path.isEmpty()) {
+            const QIcon icon(path);
+
+            if (!icon.isNull()) {
+                return iconWithCleanEdges(icon);
+            }
+        }
+    }
+
+    return QIcon::fromTheme(iconName);
+}
+
 //! Translation domain, QML disk cache policy, KNS compat, window icon and quit policy for the QApplication.
 inline void prepareApplication(QApplication &app)
 {
@@ -385,7 +485,7 @@ inline void prepareApplication(QApplication &app)
     //! DrawerHandle.qml without modifying system files.
     ensureKnsCompat();
 
-    app.setWindowIcon(QIcon::fromTheme(Latte::App::ICONNAME));
+    app.setWindowIcon(applicationIcon());
     //protect from closing app when changing to "alternative session" and back
     app.setQuitOnLastWindowClosed(false);
 }
@@ -1226,7 +1326,7 @@ inline void configureAboutData()
 
     about.setHomepage(QStringLiteral(WEBSITE));
     about.setBugAddress(BUG_ADDRESS);
-    about.setProgramLogo(QIcon::fromTheme(Latte::App::ICONNAME));
+    about.setProgramLogo(applicationIcon());
     about.setDesktopFileName(QString::fromLatin1(Latte::App::DESKTOPFILENAME));
     about.setProductName(QByteArray("lattedock"));
 

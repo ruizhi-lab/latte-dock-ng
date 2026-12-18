@@ -21,10 +21,28 @@ install(FILES sc-apps-latte-dock.png
         DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/apps
         RENAME latte-dock.png)
 
-# Use a new icon name for the current application artwork.  Keeping the
-# legacy latte-dock files above preserves compatibility with existing themes,
-# while the versioned name prevents KDE's icon cache from returning a stale
-# icon after an upgrade.
+# The application icon name must not share the `latte-dock` prefix: KIconLoader
+# resolves a missing name by stripping `-<suffix>` and retrying, so
+# `latte-dock-ng` resolves to an icon theme's stale `latte-dock` artwork before
+# the application's own hicolor entry is considered.  The namespaced name keeps
+# the application icon reachable through QIcon::fromTheme for the start menu,
+# the task manager and the window title bar.
+foreach(_latte_icon_size 16 22 24 32 48)
+    install(FILES ${_latte_icon_size}-apps-latte-dock.svg
+            DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/${_latte_icon_size}x${_latte_icon_size}/apps
+            RENAME org.kde.latte-dock-ng.svg)
+    install(FILES ${_latte_icon_size}-apps-latte-dock.png
+            DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/${_latte_icon_size}x${_latte_icon_size}/apps
+            RENAME org.kde.latte-dock-ng.png)
+endforeach()
+install(FILES sc-apps-latte-dock.svg
+        DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/apps
+        RENAME org.kde.latte-dock-ng.svg)
+install(FILES sc-apps-latte-dock.png
+        DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/apps
+        RENAME org.kde.latte-dock-ng.png)
+
+# Keep the legacy names for launchers and themes that still reference them.
 foreach(_latte_icon_size 16 22 24 32 48)
     install(FILES ${_latte_icon_size}-apps-latte-dock.svg
             DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/${_latte_icon_size}x${_latte_icon_size}/apps

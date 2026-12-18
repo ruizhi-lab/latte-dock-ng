@@ -1,3 +1,22 @@
+## [v1.5.12]
+
+### Fixed
+
+- Use the namespaced `org.kde.latte-dock-ng` icon name for the application and
+  its metadata. KIconLoader resolves a missing name by stripping `-<suffix>`,
+  so the old `latte-dock-ng` name resolved to an icon theme's stale
+  `latte-dock` artwork in the start menu, the task manager and the window title
+  bar before the bundled hicolor entry was considered. The legacy
+  `latte-dock` and `latte-dock-ng` files are still installed for compatibility.
+- Resolve the window and About-logo application icon by exact theme name
+  instead of `QIcon::fromTheme`, because KIconLoader's similar-name fallback
+  strips the `-ng` suffix and repaints a theme's stale `latte-dock` artwork in
+  the dock window title bar. The scalable SVG is preferred so the icon stays
+  crisp at every title-bar size instead of being upscaled from one raster size.
+- Make the window icon fully opaque or fully transparent before handing it to
+  the window manager, so the Breeze title bar no longer shows a coloured fringe
+  around the icon's rounded corners in light and dark colour schemes.
+
 ## [v1.5.11]
 
 ### Fixed

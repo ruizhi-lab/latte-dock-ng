@@ -8,7 +8,7 @@
             }
         ],
         "Description": "Remove decorations from maximized windows for the active Latte layout",
-        "Icon": "latte-dock-ng",
+        "Icon": "org.kde.latte-dock-ng",
         "Id": "latteborderless",
         "License": "GPL-2.0-or-later",
         "Name": "Latte Borderless Maximized"
