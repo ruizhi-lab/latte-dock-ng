@@ -30,6 +30,7 @@
 // C++
 #include <functional>
 #include <memory>
+#include <utility>
 
 // Qt
 #include <QApplication>
@@ -441,7 +442,7 @@ inline QIcon applicationIcon()
     pending << QStringLiteral("hicolor");
     pending.removeDuplicates();
 
-    for (const QString &themeName : pending) {
+    for (const QString &themeName : std::as_const(pending)) {
         const KIconTheme theme(themeName);
         QString path;
 
