@@ -4,40 +4,40 @@ Hash: SHA512
 Architectures: amd64
 Codename: trixie
 Components: main
-Date: Sat, 19 Dec 2026 02:47:57 +0000
+Date: Sat, 19 Dec 2026 02:52:53 +0000
 Description: Latte Dock NG packages
 Label: Latte Dock NG
 Origin: ruizhi-lab
 Suite: trixie
 MD5Sum:
- ab17eb6726bcc9d955f0f293e990ebfc              183 Release
+ fda3e7a7695a9d23b9db5ca72c431b07              183 Release
  fae108c774a7a3eb13df060c1ec72e22            63690 main/binary-amd64/Packages
  995cb9084a9f407e6dea8784b9c0a71e             4521 main/binary-amd64/Packages.gz
 SHA1:
- d07e48a76bb09f4e516e0ff9d122edbd882e1f24              183 Release
+ b7a882f0be6127ff1a28fdd113a8b12a4877d3f7              183 Release
  fea9e1c49946170bd848aa2311e7fd9d29fbe8da            63690 main/binary-amd64/Packages
  db8871f51d6e13aa321144c80d37c72b25f817d0             4521 main/binary-amd64/Packages.gz
 SHA256:
- 906fe1832f6bf78a01f80299f71da4b87e759965d9f02f08a10b074b735c3c61              183 Release
+ 755ba72b46d6b0d1f27c29f7e48014f1e4bcfb34e84f5b7fc1a73c786c7d2782              183 Release
  ae2eb6df8d530414886a9a4792e7557f0be4b834735116849807f502ccbe1a22            63690 main/binary-amd64/Packages
  cdc48ccd84ca009d440a08291c883deb9d737c42be0253fa34e7b09fc3b36bbb             4521 main/binary-amd64/Packages.gz
 SHA512:
- 1cd348b212193fc66b967830ddb0cbb396a006853566c760a4eb768771697a6ec342429d212a18b1346f71b9a2e0a8c0ca05b1f6e14c85ed1421305fbabcd840              183 Release
+ b22f88b7fed4c80526f5cd53d1a3bc14c446963dff766e50cb1c51e5a07f39c68ee5b3d383b6bae0a5e6ce4f3c619cc6eadf7df0bfaf31c1d6214da4ec7548bf              183 Release
  3926c809de2bd26ab1b6fbc6c00e15d14bb76cee0457f715f137da415bb658353f85503c1793db18b2eaf7262824e0998e406ecd477d9449c497ef5885a1cb78            63690 main/binary-amd64/Packages
  3cebbad50d2e443659ed9ce6ee21c827af4df6924f9a105e8dcd5295e5f4ec2c687a3c963798f0f5473a40e72f54f4e746f2576038a23026b37c2c858eec76dc             4521 main/binary-amd64/Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iQIzBAEBCgAdFiEEnfrcz1BaroS8cs9SGXWUTxnyCdQFAmsl8F0ACgkQGXWUTxny
-CdRHBA//U+K0erKYHgXcDZQjN6Y4OTdKNEBMgnkQbl7NXFQ6qWdj+GXeGxw2cr1j
-dh4JfcvN47rwvzDZ5V4js/8F9KxUMRa49FtD3pnjhAkqkMgIvMzWWobLKgJVkL5b
-2WIDVeIhyLyuSz/x1dNIqr3LPXI7XZk1lUO0kotz+d98UqTGqP9KIX9dorKBrUqG
-KJ7eWH2ITHBuv4HPqrsdIfCnsZ68voM9jypEDeLrottXWQCFMu8OYPsFFekKAAoO
-pzgdACS4sfbO4ZCZBfwvOtPw/ssG+Hy0bA/Pamj3VVErW0xZvsIiy4CBxYgN6b8s
-k389OaMuJ4Ugiu4uCiF4tJOiM3rk1RurnadJICW6ye9Es00SIqd13Xeusfg3rcPi
-77RkbJnX74HraZbU4gN9KDPvruvwFpLaWMQlf6AB7O/b60l+6B3c266VaM/tBfBg
-JIje6bDjf1COEzeFjzxkEcErBCRDDfOPLVsg5tQOhyWTP2hEZok0yUjMXsGI+xaM
-E0r6e2RyXjZdy6B6H49VX7iNx1rW4e/PamiQMEwwvtPMdFBvXK8+3SApxpyPhYU0
-2/KKkaPP0xKRz7ZYv4WQzoa3bC6XofrAtiysVlbk9un8jaMo7FWIIUs4iED00C3F
-5i5Z9Whs3tUOcd7k7ypQ8pR8ccPHpMa+YqglFFE81OhA40alIbo=
-=8IUH
+iQIzBAEBCgAdFiEEnfrcz1BaroS8cs9SGXWUTxnyCdQFAmsl8YUACgkQGXWUTxny
+CdTZFBAAqsceqxSstoTVcehuQK05oSMTsKDr51DSq5Vl2aaMXLkXCQPsw7UnNHmc
+3UQ5mZH/qTQescRliLIjKU7lds9Wv074cX0jYxpFk4zXq3VRgJSOK5gMku8uUjZc
+03Eu19qC7d2dPcb6ImQPtEhm8DViADIJIufnkHxoituTUhysBjL2zihLMqulqnTH
+m/UqGBDl5cXQLWOHTCigEnBCd7Wc76r286YE+4pKt0zdUIthuSvpsTqrhMM1VmVs
+BZtLsWtDOB1MZTovC5hI9ilXbBUDEK5qQpJif5PE2rT/Ep0asolxS3edPvMdfyw8
+SAGYvy/AXNyduAkuFhckEQO20UtGCI0POkMiFSIjF0IDKEt3gWEDDqDj+2QkCMTn
+jhWgokhg7m6aORQS8qI2Ne/JGeMPHHrYWNQkGI89ZhdoePoPudC2Wozu3BxmWhU0
+tInAfTdanOFUao/K7MnAARv6sNKGetNLG7mFCN2a2u341XNM95XPlRZd5ENEa/gv
+UjWqDxUbIlRx5eL0NZQwIVzLyUupxSfsUBPpK5w60+W7+6LrzXf1XMFrXgWt1nRd
+2ZebySe6C2NMVz4nepBy2tehwV2XNSZShWAonQrX9SLmR2PmNRu+xoAmfYzSszGo
+C4mLbzo9vtapuxgx/WBxFqmFa1H5SIeacyq17qqqsSooxiYDWuU=
+=czkc
 -----END PGP SIGNATURE-----
