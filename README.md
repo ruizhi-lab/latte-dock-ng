@@ -100,7 +100,7 @@ or activating **Latte Dock NG** from the applications menu.
 
 Contributors
 ============
-- [Ruizhi Zhong](https://github.com/ruizhi-lab): Maintainer of this fork (Plasma 6.5+ / Wayland).
+- [Ruizhi Zhong](https://github.com/ruizhi-lab): Maintainer of this fork (Plasma 6.3+ / Wayland).
 - [Varlesh](https://github.com/varlesh): Logos and Icons.
 - Original Latte Dock authors and contributors: thank you for the upstream foundation.
 

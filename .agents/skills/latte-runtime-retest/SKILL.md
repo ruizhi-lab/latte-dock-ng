@@ -1,6 +1,6 @@
 ---
 name: latte-runtime-retest
-description: Verify Latte Dock NG runtime changes in a Plasma desktop session, including QML behavior, clean quit, and crash A/B checks.
+description: Use when verifying Latte Dock NG runtime changes in a Plasma desktop session, including QML behavior, clean quit, and crash A/B checks.
 ---
 
 # Latte runtime retest

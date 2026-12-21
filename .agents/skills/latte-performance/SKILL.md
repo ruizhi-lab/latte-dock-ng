@@ -1,6 +1,6 @@
 ---
 name: latte-performance
-description: Measure Latte Dock NG performance and validate optimizations with comparable A/B runs, functional checks, and reproducible evidence.
+description: Use when measuring Latte Dock NG performance or validating an optimization with comparable A/B runs, functional checks, and reproducible evidence.
 ---
 
 # Latte performance

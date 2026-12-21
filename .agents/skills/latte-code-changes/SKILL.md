@@ -1,6 +1,6 @@
 ---
 name: latte-code-changes
-description: Apply Latte Dock NG coding conventions and verify changes to C++, QML, build scripts, packaging, and user help.
+description: Use when implementing or changing Latte Dock NG C++, QML, build scripts, packaging, or user help, and when verifying the change.
 ---
 
 # Latte code changes
@@ -20,4 +20,3 @@ description: Apply Latte Dock NG coding conventions and verify changes to C++, Q
 - Use the [build, test, and QML gates](../../../docs/development-testing-guide.md#required-verification).
   Build with `-j8` where practical. Use the [runtime skill](../latte-runtime-retest/SKILL.md)
   for desktop changes. Run `handbookdocumenttest` for direct handbook edits.
-- Debian stable and Arch VMs cover lower and upper Plasma baselines.

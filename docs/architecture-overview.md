@@ -126,13 +126,3 @@ attached-type lookup.
 
 Extract shared policy when it resolves an ownership defect, removes duplication
 or provides a measured maintenance or build benefit.
-
-## Qt reference semantics
-
-- [QPointer](https://doc.qt.io/qt-6/qpointer.html): a guarded, non-owning QObject
-  reference; use it when a retained object can disappear independently.
-- [QObject](https://doc.qt.io/qt-6/qobject.html): parent ownership, thread affinity
-  and context-bound connection behavior.
-- [Exposing C++ attributes to QML](https://doc.qt.io/qt-6/qtqml-cppintegration-exposecppattributes.html):
-  property notification and constant properties. Check API availability against
-  the project's supported Qt floor when consulting newer documentation.

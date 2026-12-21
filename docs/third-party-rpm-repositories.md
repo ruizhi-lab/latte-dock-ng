@@ -10,8 +10,8 @@ See the [`release workflow`](release-workflow.md) for per-chroot validation.
 ## COPR project configuration
 
 The project is `ruizhi-lab/latte-dock-ng`. Enable the chroots needed for the
-supported RPM targets (Fedora 44, Mageia Cauldron for Mageia 11 development,
-and openSUSE Tumbleweed, x86_64).
+supported RPM targets (current Fedora stable, Mageia Cauldron for Mageia 11
+development, and openSUSE Tumbleweed, x86_64).
 On the project's **Packages** page, its SCM package uses:
 
 - Package name: `latte-dock-ng`
@@ -49,7 +49,6 @@ instructions on the [COPR project page](https://copr.fedorainfracloud.org/coprs/
 Confirm that the selected distribution's latest build succeeded before
 installing. Compare its package version with the GitHub Release if you need a
 specific release. On openSUSE, use the Tumbleweed chroot.
-
 
 ## Plasma soname rebuilds
 

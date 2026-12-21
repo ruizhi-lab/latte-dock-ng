@@ -1,6 +1,6 @@
 ---
 name: latte-release
-description: Prepare, validate, and publish an explicitly requested Latte Dock NG release through the repository's versioned GitHub workflows.
+description: Use when preparing, validating, or publishing an explicitly requested Latte Dock NG release through the repository's versioned GitHub workflows.
 ---
 
 # Latte release

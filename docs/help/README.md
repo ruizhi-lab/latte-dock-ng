@@ -21,8 +21,7 @@ messages rather than silently failing.
 The language switcher is a native `<select>` dropdown, not a flat row of links.
 It lists every translated guide. The select uses
 one inline `onchange` handler to navigate; the table of contents and all guide
-links still work without scripts. When adding a translation, add its option to
-the select and keep `handbookdocumenttest` green.
+links still work without scripts.
 
 Keep every language's section IDs, group rows, advanced badges, option coverage
 and table row counts aligned. The left directory stays visible beside the option

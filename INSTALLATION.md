@@ -9,7 +9,7 @@ from source. KCMUtils, Kirigami and NewStuff QML modules are runtime
 requirements. Plasma Wayland Protocols supplies build-time XML definitions;
 it is not a separate runtime requirement. Match packages to your distribution
 and Plasma ABI: Debian 13 ships `libPlasma.so.6`, Debian testing and Ubuntu
-26.04 ship `.so.7`, and Plasma 6.8 (Fedora 44, openSUSE Tumbleweed, Arch)
+26.04 ship `.so.7`, and Plasma 6.8 (Fedora 45, openSUSE Tumbleweed, Arch)
 ships `.so.8`. Distributions that split the runtime package name it after that
 soname (`libplasma6`, `libplasma7`, openSUSE's `libPlasma8`). Upstream
 `libplasma` bumps the soname when a Plasma cycle breaks ABI (6 to 7 in Plasma
@@ -24,8 +24,8 @@ A Latte package built for the previous `libplasma` soname cannot start against
 the new libraries. Fedora, Mageia and openSUSE refuse the Plasma upgrade while
 the old soname requirement is installed. Arch accepts the system upgrade because
 its `libplasma` package has no soname provides, and the dock then fails at
-startup with `libPlasma.so.7: cannot open shared object file`. On Fedora 44 with
-Plasma 6.8.2 the transaction fails with:
+startup with `libPlasma.so.7: cannot open shared object file`. A Fedora package
+transaction can fail with:
 
 ```
 Problem: conflicting requests
@@ -40,7 +40,7 @@ mismatched symbols. Remove Latte, finish the Plasma upgrade, reboot, then
 install the rebuilt package once it is published:
 
 ```bash
-# Fedora 44 and Mageia Cauldron (COPR)
+# Fedora and Mageia Cauldron (COPR)
 sudo dnf remove latte-dock-ng
 sudo dnf --refresh upgrade
 sudo reboot
@@ -82,13 +82,9 @@ autostart. Delete that file or update its `Exec=` to
 NixOS is unaffected because the flake links the Plasma libraries from its own
 pinned nixpkgs; a system update and `nixos-rebuild` move both sides together.
 
-## Kubuntu / KDE Neon (26.04+)
-
-Use the Debian/Ubuntu source-build dependencies below. The same package list applies.
-
 ## Debian and Ubuntu
 
-Debian 13 (trixie) is the minimum supported release. The source-build instructions also apply to Debian testing and Ubuntu 26.04+.
+Debian 13 (trixie) is the minimum supported release. The source-build instructions also apply to Debian testing, Ubuntu 26.04+ and Kubuntu/KDE Neon 26.04+.
 
 The signed [Latte Dock NG APT repository](https://ruizhi-lab.github.io/latte-dock-ng/)
 supports amd64. Add its signing key:
@@ -193,7 +189,7 @@ emaint sync -r ruizhi-overlay
 emerge -av kde-misc/latte-dock-ng
 ```
 
-## Fedora (44+)
+## Fedora (45+)
 
 Install the prebuilt package from Fedora COPR:
 
@@ -236,9 +232,8 @@ openSUSE-specific repository instructions shown on the
 [COPR project page](https://copr.fedorainfracloud.org/coprs/ruizhi-lab/latte-dock-ng/).
 
 Use COPR on Tumbleweed x86_64 only; openSUSE Leap with Plasma 5 is unsupported.
-Tumbleweed 20261030 moved to Plasma 6.8.2 and `libPlasma.so.8`; if `zypper dup`
-reports an unsatisfiable `libPlasma.so.7`, follow [Upgrading Plasma across a
-libplasma soname
+If `zypper dup` reports an unsatisfiable `libPlasma.so.7`, follow [Upgrading
+Plasma across a libplasma soname
 bump](#upgrading-plasma-across-a-libplasma-soname-bump).
 To build from source instead, install these dependencies:
 
@@ -302,7 +297,6 @@ bash install.sh
 ```
 
 The install script automatically:
-- Caps parallel compile jobs using available RAM, CPUs, and cgroup v2 limits
 - Handles user-level (`~/.local`) vs system-level (`/usr`) installation
 - Removes obsolete files on clean upgrades and clears caches after publication
 
@@ -463,18 +457,16 @@ docker compose run --rm opensuse   # openSUSE Tumbleweed
 docker compose run --rm mageia     # Mageia Cauldron (Mageia 11 development)
 docker compose run --rm ubuntu     # Ubuntu 26.04
 docker compose run --rm debian     # Debian 13 (current stable)
+docker compose run --rm gentoo     # Gentoo
 docker compose run --rm nixos      # NixOS (nixos-unstable)
 ```
 
-For Debian testing and Gentoo, run the corresponding verifier directly:
+For Debian testing, run the verifier directly:
 
 ```bash
 docker build -f Dockerfile.debian-testing -t latte-debian-testing .
 docker run --rm -v "$PWD/..:/src:ro" --tmpfs /build:exec -w /build \
   latte-debian-testing bash /src/docker/verify-install.sh debian-testing
-docker build -f Dockerfile.gentoo -t latte-gentoo .
-docker run --rm -v "$PWD/..:/src:ro" --tmpfs /build:exec -w /build \
-  latte-gentoo bash /src/docker/verify-ebuild-gentoo.sh
 ```
 
 Each command builds a container with all dependencies installed, then runs
