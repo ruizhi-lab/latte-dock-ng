@@ -19,10 +19,14 @@
 #include "../lattecorona.h"
 #include "../screenpool.h"
 #include "../layouts/manager.h"
+#include "../layouts/synchronizer.h"
 #include "../wm/abstractwindowinterface.h"
 
 // Qt
 #include <QDebug>
+
+// C++
+#include <utility>
 
 // KDE
 #include <KWindowSystem>
@@ -67,6 +71,20 @@ VisibilityManager::VisibilityManager(PlasmaQuick::ContainmentView *view)
     connect(this, &VisibilityManager::modeChanged, this, &VisibilityManager::updateSidebarState);
 
     connect(this, &VisibilityManager::isFloatingGapWindowEnabledChanged, this, &VisibilityManager::onIsFloatingGapWindowEnabledChanged);
+    connect(this, &VisibilityManager::showOnMouseScreenChanged, this, &VisibilityManager::scheduleMouseScreenGhostWindowsUpdate);
+    connect(this, &VisibilityManager::modeChanged, this, &VisibilityManager::scheduleMouseScreenGhostWindowsUpdate);
+
+    m_mouseScreenGhostTimer.setSingleShot(true);
+    connect(&m_mouseScreenGhostTimer, &QTimer::timeout, this, &VisibilityManager::updateMouseScreenGhostWindows);
+
+    connect(qGuiApp, &QGuiApplication::screenAdded, this, &VisibilityManager::scheduleMouseScreenGhostWindowsUpdate);
+    connect(qGuiApp, &QGuiApplication::screenRemoved, this, &VisibilityManager::scheduleMouseScreenGhostWindowsUpdate);
+    connect(m_latteView->positioner(), &Latte::ViewPart::Positioner::currentScreenChanged, this, &VisibilityManager::scheduleMouseScreenGhostWindowsUpdate);
+    connect(m_corona->layoutsManager(), &Layouts::Manager::centralLayoutsChanged, this, [this]() {
+        updateMouseScreenLayoutConnections();
+        scheduleMouseScreenGhostWindowsUpdate();
+    });
+    updateMouseScreenLayoutConnections();
 
     connect(this, &VisibilityManager::mustBeShown, this, [this]() {
         if (m_latteView && !m_latteView->isVisible()) {
@@ -85,6 +103,7 @@ VisibilityManager::VisibilityManager(PlasmaQuick::ContainmentView *view)
             //! Resend frame extents because their geometry has changed
             const bool forceUpdate{true};
             publishFrameExtents(forceUpdate);
+            scheduleMouseScreenGhostWindowsUpdate();
         });
 
         connect(m_latteView, &Latte::View::typeChanged, this, [this]() {
@@ -154,6 +173,7 @@ VisibilityManager::VisibilityManager(PlasmaQuick::ContainmentView *view)
 
     //! connect save values after they have been restored
     connect(this, &VisibilityManager::enableKWinEdgesChanged, this, &VisibilityManager::saveConfig);
+    connect(this, &VisibilityManager::showOnMouseScreenChanged, this, &VisibilityManager::saveConfig);
     connect(this, &VisibilityManager::modeChanged, this, &VisibilityManager::saveConfig);
     connect(this, &VisibilityManager::raiseOnDesktopChanged, this, &VisibilityManager::saveConfig);
     connect(this, &VisibilityManager::raiseOnActivityChanged, this, &VisibilityManager::saveConfig);
@@ -164,6 +184,7 @@ VisibilityManager::VisibilityManager(PlasmaQuick::ContainmentView *view)
 VisibilityManager::~VisibilityManager()
 {
     qCDebug(latteView) << "VisibilityManager deleting...";
+    deleteMouseScreenGhostWindows();
     m_wm->removeViewStruts(*m_latteView);
 
     if (m_edgeGhostWindow) {
@@ -593,6 +614,34 @@ void VisibilityManager::setIsFloatingGapWindowEnabled(bool enabled)
     Q_EMIT isFloatingGapWindowEnabledChanged();
 }
 
+bool VisibilityManager::showOnMouseScreen() const
+{
+    return m_showOnMouseScreen;
+}
+
+void VisibilityManager::setShowOnMouseScreen(bool enabled)
+{
+    if (m_showOnMouseScreen == enabled) {
+        return;
+    }
+
+    m_showOnMouseScreen = enabled;
+    Q_EMIT showOnMouseScreenChanged();
+}
+
+bool VisibilityManager::mouseScreenFollowingIsActive() const
+{
+    const bool supportedMode = (m_mode == Types::AlwaysVisible || m_mode == Types::AutoHide);
+
+    if (!m_showOnMouseScreen || !supportedMode || m_latteView->location() != Plasma::Types::BottomEdge
+        || qGuiApp->screens().count() < 2) {
+        return false;
+    }
+
+    const auto views = m_corona->layoutsManager()->synchronizer()->currentViews();
+    return views.count() == 1 && views.constFirst() == m_latteView;
+}
+
 bool VisibilityManager::hasBlockHidingEvent(const QString &type)
 {
     return m_blockHidingEvents.hasEvent(type);
@@ -714,23 +763,25 @@ void VisibilityManager::setHelperWindowsSuspended(bool suspended)
 
     if (suspended) {
         deleteEdgeGhostWindow();
+        deleteMouseScreenGhostWindows();
         deleteFloatingGapWindow();
         return;
     }
 
     updateKWinEdgesSupport();
+    updateMouseScreenGhostWindows();
     onIsFloatingGapWindowEnabledChanged();
     updateGhostWindowState();
 }
 
 void VisibilityManager::updateGhostWindowState()
 {
-    if (supportsKWinEdges()) {
-        bool inCurrentLayout = (m_corona->layoutsManager()->memoryUsage() == MemoryUsage::SingleLayout ||
-                                (m_corona->layoutsManager()->memoryUsage() == MemoryUsage::MultipleLayouts
-                                 && m_latteView->layout() && !m_latteView->positioner()->inRelocationAnimation()
-                                 && m_latteView->layout()->isCurrent()));
+    const bool inCurrentLayout = (m_corona->layoutsManager()->memoryUsage() == MemoryUsage::SingleLayout ||
+                                  (m_corona->layoutsManager()->memoryUsage() == MemoryUsage::MultipleLayouts
+                                   && m_latteView->layout() && !m_latteView->positioner()->inRelocationAnimation()
+                                   && m_latteView->layout()->isCurrent()));
 
+    if (supportsKWinEdges()) {
         if (inCurrentLayout) {
             if (m_mode == Latte::Types::WindowsCanCover) {
                 m_wm->setActiveEdge(m_edgeGhostWindow, m_isBelowLayer && !m_containsMouse);
@@ -742,6 +793,11 @@ void VisibilityManager::updateGhostWindowState()
         } else {
             m_wm->setActiveEdge(m_edgeGhostWindow, false);
         }
+    }
+
+    for (auto *window : std::as_const(m_mouseScreenGhostWindows)) {
+        const bool active = m_isHidden || m_mode == Types::AlwaysVisible;
+        m_wm->setActiveEdge(window, inCurrentLayout && active);
     }
 }
 
@@ -869,6 +925,10 @@ void VisibilityManager::applyActivitiesToHiddenWindows(const QStringList &activi
     if (m_floatingGapWindow) {
         m_wm->setWindowOnActivities(m_floatingGapWindow->trackedWindowId(), activities);
     }
+
+    for (auto *window : std::as_const(m_mouseScreenGhostWindows)) {
+        m_wm->setWindowOnActivities(window->trackedWindowId(), activities);
+    }
 }
 
 void VisibilityManager::startTimerHide(const int &msec)
@@ -932,6 +992,7 @@ void VisibilityManager::saveConfig()
     auto config = m_latteView->containment()->config();
 
     config.writeEntry(QStringLiteral("enableKWinEdges"), m_enableKWinEdgesFromUser);
+    config.writeEntry(QStringLiteral("showOnMouseScreen"), m_showOnMouseScreen);
     config.writeEntry(QStringLiteral("timerShow"), m_timerShow.interval());
     config.writeEntry(QStringLiteral("timerHide"), m_timerHideInterval);
     config.writeEntry(QStringLiteral("raiseOnDesktopChange"), m_raiseOnDesktopChange);
@@ -947,6 +1008,7 @@ void VisibilityManager::restoreConfig()
     setTimerHide(qMax(HIDEMINIMUMINTERVAL, config.readEntry(QStringLiteral("timerHide"), 700)));
     setTimerShow(config.readEntry(QStringLiteral("timerShow"), 0));
     setEnableKWinEdges(config.readEntry(QStringLiteral("enableKWinEdges"), true));
+    setShowOnMouseScreen(config.readEntry(QStringLiteral("showOnMouseScreen"), false));
     setRaiseOnDesktop(config.readEntry(QStringLiteral("raiseOnDesktopChange"), false));
     setRaiseOnActivity(config.readEntry(QStringLiteral("raiseOnActivityChange"), false));
 
@@ -1120,6 +1182,88 @@ void VisibilityManager::deleteEdgeGhostWindow()
         }
 
         Q_EMIT supportsKWinEdgesChanged();
+    }
+}
+
+void VisibilityManager::scheduleMouseScreenGhostWindowsUpdate()
+{
+    m_mouseScreenGhostTimer.start();
+}
+
+void VisibilityManager::updateMouseScreenLayoutConnections()
+{
+    for (auto &connection : m_mouseScreenLayoutConnections) {
+        disconnect(connection);
+    }
+
+    m_mouseScreenLayoutConnections.clear();
+
+    const auto layouts = m_corona->layoutsManager()->currentLayouts();
+
+    for (auto *layout : layouts) {
+        if (layout) {
+            m_mouseScreenLayoutConnections << connect(layout, &Layout::GenericLayout::viewsCountChanged,
+                                                      this, &VisibilityManager::scheduleMouseScreenGhostWindowsUpdate);
+        }
+    }
+}
+
+void VisibilityManager::updateMouseScreenGhostWindows()
+{
+    deleteMouseScreenGhostWindows();
+
+    auto *positioner = m_latteView->positioner();
+    const bool active = mouseScreenFollowingIsActive();
+
+    if (!active && !positioner->inRelocationAnimation() && positioner->screenToFollow()
+        && positioner->currentScreenName() != positioner->screenToFollow()->name()) {
+        m_latteView->reconsiderScreen();
+    }
+
+    if (!active || m_helperWindowsSuspended) {
+        return;
+    }
+
+    for (const auto screens = qGuiApp->screens(); auto *screen : screens) {
+        if (!screen || screen == positioner->screenToFollow()) {
+            continue;
+        }
+
+        auto *window = new ScreenEdgeGhostWindow(m_latteView, screen);
+        m_mouseScreenGhostWindows.append(window);
+        const QPointer<ScreenEdgeGhostWindow> guardedWindow(window);
+
+        connect(window, &ScreenEdgeGhostWindow::containsMouseChanged, this, [this, guardedWindow](bool contains) {
+            if (!contains || !guardedWindow || !mouseScreenFollowingIsActive()) {
+                return;
+            }
+
+            QScreen *targetScreen = guardedWindow->targetScreen();
+
+            if (!targetScreen) {
+                return;
+            }
+
+            if (m_latteView->positioner()->screenToFollow() != targetScreen) {
+                m_latteView->positioner()->setScreenToFollow(targetScreen, false);
+                m_latteView->positioner()->immediateSyncGeometry();
+            }
+
+            raiseView(true);
+        });
+
+        m_wm->setActiveEdge(window, m_isHidden || m_mode == Types::AlwaysVisible);
+    }
+}
+
+void VisibilityManager::deleteMouseScreenGhostWindows()
+{
+    const auto windows = m_mouseScreenGhostWindows;
+    m_mouseScreenGhostWindows.clear();
+
+    for (auto *window : windows) {
+        window->hideWithMask();
+        window->deleteLater();
     }
 }
 

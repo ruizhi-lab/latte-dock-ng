@@ -13,7 +13,9 @@
 
 // Qt
 #include <QObject>
+#include <QPointer>
 #include <QQuickView>
+#include <QScreen>
 #include <QTimer>
 
 namespace KWayland {
@@ -52,10 +54,11 @@ class ScreenEdgeGhostWindow : public SubWindow
     Q_OBJECT
 
 public:
-    ScreenEdgeGhostWindow(Latte::View *view);
+    ScreenEdgeGhostWindow(Latte::View *view, QScreen *targetScreen = nullptr);
     ~ScreenEdgeGhostWindow() override;
 
     bool containsMouse() const;
+    QScreen *targetScreen() const;
 
 Q_SIGNALS:
     void containsMouseChanged(bool contains);
@@ -73,6 +76,7 @@ private:
     bool m_delayedContainsMouse{false};
     bool m_containsMouse{false};
 
+    QPointer<QScreen> m_targetScreen;
     QTimer m_delayedMouseTimer;
 };
 

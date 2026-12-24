@@ -651,6 +651,26 @@ PlasmaComponents.Page {
 
                     onViewRelevantVisibilityModeChanged: plasmoid.configuration.lastSidebarVisibilityMode = page.latteView.visibility.mode;
                 }
+                LatteComponents.CheckBoxesColumn {
+                    Layout.leftMargin: page.units.smallSpacing * 2
+                    Layout.rightMargin: page.units.smallSpacing * 2
+                    visible: screenRow.visible
+
+                    LatteComponents.CheckBox {
+                        id: showOnMouseScreenChk
+                        Layout.maximumWidth: page.dialog.optionsWidth
+                        enabled: (page.latteView.visibility.mode === LatteCore.types.AlwaysVisible
+                                  || page.latteView.visibility.mode === LatteCore.types.AutoHide)
+                                 && page.latteView.location === PlasmaCore.Types.BottomEdge
+                        // qmllint disable unqualified
+                        text: i18n("Show on the screen with the mouse")
+                        tooltip: i18n("With a single bottom dock in Always Visible or Auto Hide mode, touching its bottom screen edge on any screen moves the dock there and shows it")
+                        // qmllint enable unqualified
+                        value: page.latteView.visibility.showOnMouseScreen
+
+                        onClicked: page.latteView.visibility.showOnMouseScreen = showOnMouseScreenChk.checked;
+                    }
+                }
 
             }
         }

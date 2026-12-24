@@ -648,6 +648,7 @@ void WaylandInterface::setActiveEdge(QWindow *view, bool active)
             || mode == Types::DodgeMaximized
             || mode == Types::DodgeAllWindows
             || mode == Types::AutoHide
+            || mode == Types::AlwaysVisible
             || mode == Types::SidebarAutoHide)) {
         if (active) {
             window->showWithMask();

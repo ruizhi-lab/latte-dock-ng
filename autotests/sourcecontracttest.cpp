@@ -184,6 +184,7 @@ private Q_SLOTS:
     void globalMenuUsesNativeVisibilityAndSizing();
     void widgetsZoomCanBeDisabledIndependently();
     void sidebarsAreConfigurableWithoutEdgeActivationOrWorkArea();
+    void mouseScreenDockFollowsSingleDockAcrossScreens();
     void animationsSpeedFactorMapsToDurationMultipliers();
     void effectsConfigAnimationButtonsMatchDurationValues();
     void appletShadowFadesInsteadOfPoppingWhileWidgetsZoom();
@@ -582,6 +583,94 @@ void SourceContractTest::sidebarsAreConfigurableWithoutEdgeActivationOrWorkArea(
     QVERIFY(!sidebarBehavior.contains(QStringLiteral("PanelBehavior::AutoHide")));
     QVERIFY(!sidebarBehavior.contains(QStringLiteral("PanelBehavior::AlwaysVisible")));
     QVERIFY(!sidebarBehavior.contains(QStringLiteral("PanelBehavior::WindowsCanCover")));
+}
+
+void SourceContractTest::mouseScreenDockFollowsSingleDockAcrossScreens()
+{
+    QFile headerFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/visibilitymanager.h"));
+    QVERIFY(headerFile.open(QFile::ReadOnly));
+    const QString header = QString::fromUtf8(headerFile.readAll());
+    QVERIFY(header.contains(QStringLiteral("Q_PROPERTY(bool showOnMouseScreen READ showOnMouseScreen WRITE setShowOnMouseScreen NOTIFY showOnMouseScreenChanged)")));
+
+    QFile managerFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/visibilitymanager.cpp"));
+    QVERIFY(managerFile.open(QFile::ReadOnly));
+    const QString manager = withoutComments(QString::fromUtf8(managerFile.readAll()));
+    QVERIFY(manager.contains(QStringLiteral("config.writeEntry(QStringLiteral(\"showOnMouseScreen\"), m_showOnMouseScreen);")));
+    QVERIFY(manager.contains(QStringLiteral("setShowOnMouseScreen(config.readEntry(QStringLiteral(\"showOnMouseScreen\"), false));")));
+
+    const int activeStart = manager.indexOf(QStringLiteral("bool VisibilityManager::mouseScreenFollowingIsActive() const"));
+    const int activeEnd = manager.indexOf(QStringLiteral("bool VisibilityManager::hasBlockHidingEvent"), activeStart);
+    QVERIFY(activeStart >= 0);
+    QVERIFY(activeEnd > activeStart);
+    const QString active = manager.mid(activeStart, activeEnd - activeStart);
+    QVERIFY(active.contains(QStringLiteral("!m_showOnMouseScreen")));
+    QVERIFY(active.contains(QStringLiteral("m_mode == Types::AlwaysVisible || m_mode == Types::AutoHide")));
+    QVERIFY(active.contains(QStringLiteral("m_latteView->location() != Plasma::Types::BottomEdge")));
+    QVERIFY(active.contains(QStringLiteral("qGuiApp->screens().count() < 2")));
+    QVERIFY(active.contains(QStringLiteral("synchronizer()->currentViews()")));
+    QVERIFY(active.contains(QStringLiteral("views.count() == 1 && views.constFirst() == m_latteView")));
+    QVERIFY(manager.contains(QStringLiteral("&Layout::GenericLayout::viewsCountChanged")));
+    QVERIFY(!manager.contains(QStringLiteral("&Plasma::Corona::availableScreenRectChanged")));
+
+    const int updateStart = manager.indexOf(QStringLiteral("void VisibilityManager::updateMouseScreenGhostWindows()"));
+    const int updateEnd = manager.indexOf(QStringLiteral("void VisibilityManager::deleteMouseScreenGhostWindows()"), updateStart);
+    QVERIFY(updateStart >= 0);
+    QVERIFY(updateEnd > updateStart);
+    const QString update = manager.mid(updateStart, updateEnd - updateStart);
+    QVERIFY(update.contains(QStringLiteral("new ScreenEdgeGhostWindow(m_latteView, screen)")));
+    QVERIFY(update.contains(QStringLiteral("setScreenToFollow(targetScreen, false)")));
+    QVERIFY(update.contains(QStringLiteral("immediateSyncGeometry()")));
+    QVERIFY(update.contains(QStringLiteral("raiseView(true)")));
+    QVERIFY(update.contains(QStringLiteral("m_latteView->reconsiderScreen()")));
+    QVERIFY(manager.contains(QStringLiteral("deleteMouseScreenGhostWindows();")));
+
+    QFile positionerFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/positioner.cpp"));
+    QVERIFY(positionerFile.open(QFile::ReadOnly));
+    const QString positioner = withoutComments(QString::fromUtf8(positionerFile.readAll()));
+    QVERIFY(positioner.contains(QStringLiteral("m_view->visibility()->mouseScreenFollowingIsActive()")));
+    QVERIFY(positioner.contains(QStringLiteral("!inRelocationAnimation()")));
+    QVERIFY(positioner.contains(QStringLiteral("qGuiApp->screens().contains(m_screenToFollow)")));
+    QVERIFY(positioner.contains(QStringLiteral("setScreenToFollow(m_screenToFollow, false)")));
+    QVERIFY(positioner.contains(QStringLiteral("immediateSyncGeometry()")));
+    const int screenChangeStart = positioner.indexOf(QStringLiteral("void Positioner::onScreenChanged(QScreen *scr)"));
+    const int screenChangeEnd = positioner.indexOf(QStringLiteral("void Positioner::syncGeometry()"), screenChangeStart);
+    QVERIFY(screenChangeStart >= 0);
+    QVERIFY(screenChangeEnd > screenChangeStart);
+    const QString screenChange = positioner.mid(screenChangeStart, screenChangeEnd - screenChangeStart);
+    QVERIFY(screenChange.contains(QStringLiteral("scr != m_screenToFollow")));
+    QVERIFY(screenChange.contains(QStringLiteral("mouseScreenFollowingIsActive()")));
+    QVERIFY(screenChange.contains(QStringLiteral("setScreenToFollow(m_screenToFollow, false)")));
+    QVERIFY(screenChange.contains(QStringLiteral("immediateSyncGeometry()")));
+
+    QFile ghostFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/helpers/screenedgeghostwindow.cpp"));
+    QVERIFY(ghostFile.open(QFile::ReadOnly));
+    const QString ghost = withoutComments(QString::fromUtf8(ghostFile.readAll()));
+    QVERIFY(ghost.contains(QStringLiteral("m_targetScreen(targetScreen)")));
+    QVERIFY(ghost.contains(QStringLiteral("setScreen(m_targetScreen)")));
+    QVERIFY(ghost.contains(QStringLiteral("m_targetScreen->geometry()")));
+    QVERIFY(ghost.contains(QStringLiteral("m_targetScreen->name()")));
+
+    QFile waylandFile(QStringLiteral(LATTE_SOURCE_DIR "/app/wm/waylandinterface.cpp"));
+    QVERIFY(waylandFile.open(QFile::ReadOnly));
+    const QString wayland = withoutComments(QString::fromUtf8(waylandFile.readAll()));
+    const int edgeStart = wayland.indexOf(QStringLiteral("void WaylandInterface::setActiveEdge"));
+    const int edgeEnd = wayland.indexOf(QStringLiteral("void WaylandInterface::setFrameExtents"), edgeStart);
+    QVERIFY(edgeStart >= 0);
+    QVERIFY(edgeEnd > edgeStart);
+    const QString edge = wayland.mid(edgeStart, edgeEnd - edgeStart);
+    QVERIFY(edge.contains(QStringLiteral("mode == Types::AlwaysVisible")));
+    QVERIFY(edge.contains(QStringLiteral("window->showWithMask();")));
+    QVERIFY(edge.contains(QStringLiteral("mode == Types::AutoHide || mode == Types::SidebarAutoHide")));
+
+    QFile behaviorFile(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/pages/BehaviorConfig.qml"));
+    QVERIFY(behaviorFile.open(QFile::ReadOnly));
+    const QString behavior = QString::fromUtf8(behaviorFile.readAll());
+    QVERIFY(behavior.contains(QStringLiteral("text: i18n(\"Show on the screen with the mouse\")")));
+    QVERIFY(behavior.contains(QStringLiteral("page.latteView.visibility.mode === LatteCore.types.AlwaysVisible")));
+    QVERIFY(behavior.contains(QStringLiteral("page.latteView.visibility.mode === LatteCore.types.AutoHide")));
+    QVERIFY(behavior.contains(QStringLiteral("page.latteView.location === PlasmaCore.Types.BottomEdge")));
+    QVERIFY(behavior.contains(QStringLiteral("value: page.latteView.visibility.showOnMouseScreen")));
+    QVERIFY(behavior.contains(QStringLiteral("onClicked: page.latteView.visibility.showOnMouseScreen = showOnMouseScreenChk.checked;")));
 }
 
 void SourceContractTest::animationsSpeedFactorMapsToDurationMultipliers()

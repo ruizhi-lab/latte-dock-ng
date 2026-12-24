@@ -432,6 +432,22 @@ void Positioner::reconsiderScreen()
     }
 
     qCDebug(latteView) << "reconsiderScreen() called...";
+
+    if (m_view->visibility()
+        && m_view->visibility()->mouseScreenFollowingIsActive()
+        && !inRelocationAnimation()
+        && m_screenToFollow
+        && qGuiApp->screens().contains(m_screenToFollow)) {
+        if (m_view->screen() != m_screenToFollow) {
+            setScreenToFollow(m_screenToFollow, false);
+            immediateSyncGeometry();
+        } else {
+            syncGeometry();
+        }
+
+        return;
+    }
+
     qCDebug(latteView) << "  Delayer  ";
 
     for (const auto screens = qGuiApp->screens(); const auto scr : screens) {
@@ -481,7 +497,16 @@ void Positioner::reconsiderScreen()
 
 void Positioner::onScreenChanged(QScreen *scr)
 {
-    Q_UNUSED(scr)
+    if (scr != m_screenToFollow
+        && m_view->visibility()
+        && m_view->visibility()->mouseScreenFollowingIsActive()
+        && !inRelocationAnimation()
+        && m_screenToFollow
+        && qGuiApp->screens().contains(m_screenToFollow)) {
+        setScreenToFollow(m_screenToFollow, false);
+        immediateSyncGeometry();
+        return;
+    }
 
     m_screenSyncTimer.start();
 

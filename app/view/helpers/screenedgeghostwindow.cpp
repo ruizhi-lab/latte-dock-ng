@@ -23,8 +23,9 @@
 namespace Latte {
 namespace ViewPart {
 
-ScreenEdgeGhostWindow::ScreenEdgeGhostWindow(Latte::View *view) :
-    SubWindow(view, QStringLiteral("Screen Ghost Window"))
+ScreenEdgeGhostWindow::ScreenEdgeGhostWindow(Latte::View *view, QScreen *targetScreen) :
+    SubWindow(view, QStringLiteral("Screen Ghost Window")),
+    m_targetScreen(targetScreen)
 {
     if (m_debugMode) {
         m_showColor = QColor("purple");
@@ -40,6 +41,16 @@ ScreenEdgeGhostWindow::ScreenEdgeGhostWindow(Latte::View *view) :
     setColor(m_showColor);
 
     connect(m_latteView->positioner(), &Latte::ViewPart::Positioner::slideOffsetChanged, this, &ScreenEdgeGhostWindow::updateGeometry);
+
+    if (m_targetScreen) {
+        setScreen(m_targetScreen);
+        connect(m_latteView, &QQuickView::screenChanged, this, [this]() {
+            if (m_targetScreen) {
+                setScreen(m_targetScreen);
+            }
+        });
+        connect(m_targetScreen, &QScreen::geometryChanged, this, &ScreenEdgeGhostWindow::updateGeometry);
+    }
 
     //! this timer is used in order to avoid fast enter/exit signals during first
     //! appearing after edge activation
@@ -63,6 +74,10 @@ ScreenEdgeGhostWindow::~ScreenEdgeGhostWindow()
 
 QString ScreenEdgeGhostWindow::validTitlePrefix() const
 {
+    if (m_targetScreen) {
+        return QStringLiteral("#subghostedge#") + m_targetScreen->name() + QStringLiteral("#");
+    }
+
     return QStringLiteral("#subghostedge#");
 }
 
@@ -72,7 +87,28 @@ void ScreenEdgeGhostWindow::updateGeometry()
         return;
     }
 
+    const QRect screenGeometry = m_targetScreen ? m_targetScreen->geometry() : m_latteView->screenGeometry();
     QRect newGeometry = m_latteView->absoluteGeometry();
+
+    if (m_targetScreen) {
+        if (m_latteView->formFactor() == Plasma::Types::Horizontal) {
+            if (m_latteView->alignment() == Latte::Types::Left) {
+                newGeometry.moveLeft(screenGeometry.left());
+            } else if (m_latteView->alignment() == Latte::Types::Right) {
+                newGeometry.moveRight(screenGeometry.right());
+            } else {
+                newGeometry.moveCenter(QPoint(screenGeometry.center().x(), newGeometry.center().y()));
+            }
+        } else {
+            if (m_latteView->alignment() == Latte::Types::Top) {
+                newGeometry.moveTop(screenGeometry.top());
+            } else if (m_latteView->alignment() == Latte::Types::Bottom) {
+                newGeometry.moveBottom(screenGeometry.bottom());
+            } else {
+                newGeometry.moveCenter(QPoint(newGeometry.center().x(), screenGeometry.center().y()));
+            }
+        }
+    }
 
     m_thickness = 6;
 
@@ -81,34 +117,34 @@ void ScreenEdgeGhostWindow::updateGeometry()
 
     if (m_latteView->formFactor() == Plasma::Types::Horizontal) {
         //! set minimum length to be 25% of screen width
-        length = qMax(m_latteView->screenGeometry().width() / 4, qMin(m_latteView->absoluteGeometry().width(), m_latteView->screenGeometry().width() - 1));
+        length = qMax(screenGeometry.width() / 4, qMin(m_latteView->absoluteGeometry().width(), screenGeometry.width() - 1));
         lengthDifference = qMax(0, length - m_latteView->absoluteGeometry().width()) / 2;
     } else {
         //! set minimum length to be 25% of screen height
-        length = qMax(m_latteView->screenGeometry().height() / 4, qMin(m_latteView->absoluteGeometry().height(), m_latteView->screenGeometry().height() - 1));
+        length = qMax(screenGeometry.height() / 4, qMin(m_latteView->absoluteGeometry().height(), screenGeometry.height() - 1));
         lengthDifference = qMax(0, length - m_latteView->absoluteGeometry().height()) / 2;
     }
 
     if (m_latteView->formFactor() == Plasma::Types::Horizontal) {
-        int leftF = qMax(m_latteView->screenGeometry().left(), m_latteView->absoluteGeometry().left() - lengthDifference);
-        int rightF = qMax(m_latteView->screenGeometry().left(), qMin(m_latteView->screenGeometry().right(), m_latteView->absoluteGeometry().right() + lengthDifference));
+        int leftF = qMax(screenGeometry.left(), newGeometry.left() - lengthDifference);
+        int rightF = qMax(screenGeometry.left(), qMin(screenGeometry.right(), newGeometry.right() + lengthDifference));
         newGeometry.setLeft(leftF);
         newGeometry.setRight(rightF);
     } else {
-        int topF = qMax(m_latteView->screenGeometry().top(), m_latteView->absoluteGeometry().top() - lengthDifference);
-        int bottomF = qMax(m_latteView->screenGeometry().top(), qMin(m_latteView->screenGeometry().bottom(), m_latteView->absoluteGeometry().bottom() + lengthDifference));
+        int topF = qMax(screenGeometry.top(), newGeometry.top() - lengthDifference);
+        int bottomF = qMax(screenGeometry.top(), qMin(screenGeometry.bottom(), newGeometry.bottom() + lengthDifference));
         newGeometry.setTop(topF);
         newGeometry.setBottom(bottomF);
     }
 
     if (m_latteView->location() == Plasma::Types::BottomEdge) {
-        newGeometry.moveTop(m_latteView->screenGeometry().bottom() - m_thickness);
+        newGeometry.moveTop(screenGeometry.bottom() - m_thickness);
     } else if (m_latteView->location() == Plasma::Types::TopEdge) {
-        newGeometry.moveTop(m_latteView->screenGeometry().top());
+        newGeometry.moveTop(screenGeometry.top());
     } else if (m_latteView->location() == Plasma::Types::LeftEdge) {
-        newGeometry.moveLeft(m_latteView->screenGeometry().left());
+        newGeometry.moveLeft(screenGeometry.left());
     } else if (m_latteView->location() == Plasma::Types::RightEdge) {
-        newGeometry.moveLeft(m_latteView->screenGeometry().right() - m_thickness);
+        newGeometry.moveLeft(screenGeometry.right() - m_thickness);
     }
 
     if (m_latteView->formFactor() == Plasma::Types::Horizontal) {
@@ -124,6 +160,11 @@ void ScreenEdgeGhostWindow::updateGeometry()
 bool ScreenEdgeGhostWindow::containsMouse() const
 {
     return m_containsMouse;
+}
+
+QScreen *ScreenEdgeGhostWindow::targetScreen() const
+{
+    return m_targetScreen;
 }
 
 void ScreenEdgeGhostWindow::setContainsMouse(bool contains)

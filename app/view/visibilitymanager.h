@@ -55,6 +55,7 @@ class VisibilityManager : public QObject
 
     //! Floating Gap Window to identify mouse between the screenEdge and the view when it does not accept any other
     //! user input
+    Q_PROPERTY(bool showOnMouseScreen READ showOnMouseScreen WRITE setShowOnMouseScreen NOTIFY showOnMouseScreenChanged)
     Q_PROPERTY(bool isFloatingGapWindowEnabled READ isFloatingGapWindowEnabled WRITE setIsFloatingGapWindowEnabled NOTIFY isFloatingGapWindowEnabledChanged)
 
     //! KWin Edges Support Options
@@ -98,6 +99,10 @@ public:
 
     bool isFloatingGapWindowEnabled() const;
     void setIsFloatingGapWindowEnabled(bool enabled);
+
+    bool showOnMouseScreen() const;
+    void setShowOnMouseScreen(bool enabled);
+    bool mouseScreenFollowingIsActive() const;
 
     int timerShow() const;
     void setTimerShow(int msec);
@@ -155,6 +160,7 @@ Q_SIGNALS:
     void raiseOnActivityChanged();
     void isBelowLayerChanged();
     void isFloatingGapWindowEnabledChanged();
+    void showOnMouseScreenChanged();
     void isHiddenChanged();
     void isSidebarChanged();
     void isShownFullyChanged();
@@ -195,6 +201,10 @@ private:
     void createEdgeGhostWindow();
     void deleteEdgeGhostWindow();
     void updateGhostWindowState();
+    void scheduleMouseScreenGhostWindowsUpdate();
+    void updateMouseScreenLayoutConnections();
+    void updateMouseScreenGhostWindows();
+    void deleteMouseScreenGhostWindows();
 
     //! Floating Gap Support functions
     void createFloatingGapWindow();
@@ -230,6 +240,8 @@ private:
 
     QTimer m_timerShow;
     QTimer m_timerHide;
+    QTimer m_mouseScreenGhostTimer;
+    QList<QMetaObject::Connection> m_mouseScreenLayoutConnections;
     QTimer m_timerPublishFrameExtents;
     //! This timer is very important because it blocks how fast struts are updated.
     //! By using this timer we help the window manager in order to correspond to new
@@ -241,6 +253,7 @@ private:
     bool m_isBelowLayer{false};
     bool m_isHidden{false};
     bool m_isFloatingGapWindowEnabled{false};
+    bool m_showOnMouseScreen{false};
     bool m_isSidebar{false};
     bool m_isShownFully{false};
     bool m_dragEnter{false};
@@ -269,6 +282,7 @@ private:
     bool m_enableKWinEdgesFromUser{true};
     std::array<QMetaObject::Connection, 1> m_connectionsKWinEdges;
     ScreenEdgeGhostWindow *m_edgeGhostWindow{nullptr};
+    QList<ScreenEdgeGhostWindow *> m_mouseScreenGhostWindows;
 
     //! Floating Gap
     FloatingGapWindow *m_floatingGapWindow{nullptr};
