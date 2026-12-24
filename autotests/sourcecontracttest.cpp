@@ -187,6 +187,7 @@ private Q_SLOTS:
     void mouseScreenDockFollowsSingleDockAcrossScreens();
     void mouseScreenOptionHasTranslationCatalogEntries();
     void scrollingOptionsShareCheckboxLeftEdge();
+    void primaryConfigViewStaysAboveDuringEditing();
     void animationsSpeedFactorMapsToDurationMultipliers();
     void effectsConfigAnimationButtonsMatchDurationValues();
     void appletShadowFadesInsteadOfPoppingWhileWidgetsZoom();
@@ -728,6 +729,31 @@ void SourceContractTest::scrollingOptionsShareCheckboxLeftEdge()
     QVERIFY(nestedEnd > nestedStart);
     const QString nested = behavior.mid(nestedStart, nestedEnd - nestedStart);
     QVERIFY(!nested.contains(QStringLiteral("Layout.leftMargin")));
+}
+
+void SourceContractTest::primaryConfigViewStaysAboveDuringEditing()
+{
+    QFile waylandFile(QStringLiteral(LATTE_SOURCE_DIR "/app/wm/waylandinterface.cpp"));
+    QVERIFY(waylandFile.open(QFile::ReadOnly));
+    const QString wayland = withoutComments(QString::fromUtf8(waylandFile.readAll()));
+    const int normalWindow = wayland.indexOf(QStringLiteral("if (mode == Latte::Types::NormalWindow)"));
+    const int nextBranch = wayland.indexOf(QStringLiteral("else if (!isPanelWindow"), normalWindow);
+    QVERIFY(normalWindow >= 0);
+    QVERIFY(nextBranch > normalWindow);
+    const QString branch = wayland.mid(normalWindow, nextBranch - normalWindow);
+    QVERIFY(branch.contains(QStringLiteral("setKeepBelow(winId, false);")));
+    QVERIFY(branch.contains(QStringLiteral("setKeepAbove(winId, qobject_cast<Latte::ViewPart::PrimaryConfigView *>(configView) != nullptr);")));
+
+    QFile primaryFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/settings/primaryconfigview.cpp"));
+    QVERIFY(primaryFile.open(QFile::ReadOnly));
+    const QString primary = withoutComments(QString::fromUtf8(primaryFile.readAll()));
+    const int activateStart = primary.indexOf(QStringLiteral("void PrimaryConfigView::requestActivate()"));
+    const int activateEnd = primary.indexOf(QStringLiteral("void PrimaryConfigView::showConfigWindow()"), activateStart);
+    QVERIFY(activateStart >= 0);
+    QVERIFY(activateEnd > activateStart);
+    const QString activate = primary.mid(activateStart, activateEnd - activateStart);
+    QVERIFY(activate.contains(QStringLiteral("m_corona->wm()->setKeepAbove(trackedWindowId(), true);")));
+    QVERIFY(activate.contains(QStringLiteral("SubConfigView::requestActivate();")));
 }
 
 void SourceContractTest::animationsSpeedFactorMapsToDurationMultipliers()

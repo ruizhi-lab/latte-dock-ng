@@ -15,6 +15,7 @@
 #include "../view/positioner.h"
 #include "../view/view.h"
 #include "../view/settings/subconfigview.h"
+#include "../view/settings/primaryconfigview.h"
 #include "../view/helpers/screenedgeghostwindow.h"
 #include "../lattecorona.h"
 #include "../notifications/notificationbridge.h"
@@ -426,7 +427,7 @@ void WaylandInterface::setViewExtraFlags(QObject *view, bool isPanelWindow, Latt
         //! Layer to be applied
         if (mode == Latte::Types::NormalWindow) {
             setKeepBelow(winId, false);
-            setKeepAbove(winId, false);
+            setKeepAbove(winId, qobject_cast<Latte::ViewPart::PrimaryConfigView *>(configView) != nullptr);
         } else if (!isPanelWindow && (mode == Latte::Types::WindowsCanCover || mode == Latte::Types::WindowsAlwaysCover)) {
             setKeepAbove(winId, false);
             setKeepBelow(winId, true);

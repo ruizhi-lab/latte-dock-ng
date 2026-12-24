@@ -242,6 +242,7 @@ void PrimaryConfigView::requestActivate()
         }
     }
 
+    m_corona->wm()->setKeepAbove(trackedWindowId(), true);
     SubConfigView::requestActivate();
 }
 
