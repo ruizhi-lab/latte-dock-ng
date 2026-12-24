@@ -3085,6 +3085,36 @@ msgstr ""
 "Sidebar can be shown only through an external applet, shortcut or script but "
 "it can also autohide itself when it does not contain mouse"
 
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:956
+#, kde-format
+msgid "Scroll widgets when they overflow"
+msgstr "Scroll widgets when they overflow"
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:957
+#, kde-format
+msgid "Keep widget sizes and scroll their icons when they exceed the available space"
+msgstr "Keep widget sizes and scroll their icons when they exceed the available space"
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:989
+#, kde-format
+msgid "Automatic edge scrolling"
+msgstr "Automatic edge scrolling"
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:990
+#, kde-format
+msgid "Scroll widgets while the pointer hovers near a viewport edge"
+msgstr "Scroll widgets while the pointer hovers near a viewport edge"
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:666
+#, kde-format
+msgid "Show on the screen with the mouse"
+msgstr "Show on the screen with the mouse"
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:667
+#, kde-format
+msgid "With multiple screens, a single bottom dock in Always Visible or Auto Hide mode can be moved to any screen by touching its bottom edge"
+msgstr "With multiple screens, a single bottom dock in Always Visible or Auto Hide mode can be moved to any screen by touching its bottom edge"
+
 #: shell/package/contents/configuration/pages/BehaviorConfig.qml:539
 #, kde-format
 msgid "Delay"

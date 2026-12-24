@@ -651,25 +651,20 @@ PlasmaComponents.Page {
 
                     onViewRelevantVisibilityModeChanged: plasmoid.configuration.lastSidebarVisibilityMode = page.latteView.visibility.mode;
                 }
-                LatteComponents.CheckBoxesColumn {
-                    Layout.leftMargin: page.units.smallSpacing * 2
-                    Layout.rightMargin: page.units.smallSpacing * 2
+                LatteComponents.CheckBox {
+                    id: showOnMouseScreenChk
+                    Layout.columnSpan: 2
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: page.dialog.optionsWidth
                     visible: screenRow.visible
+                    enabled: page.latteView.visibility.mouseScreenFollowingIsSupported
+                    // qmllint disable unqualified
+                    text: i18n("Show on the screen with the mouse")
+                    tooltip: i18n("With multiple screens, a single bottom dock in Always Visible or Auto Hide mode can be moved to any screen by touching its bottom edge")
+                    // qmllint enable unqualified
+                    value: page.latteView.visibility.showOnMouseScreen
 
-                    LatteComponents.CheckBox {
-                        id: showOnMouseScreenChk
-                        Layout.maximumWidth: page.dialog.optionsWidth
-                        enabled: (page.latteView.visibility.mode === LatteCore.types.AlwaysVisible
-                                  || page.latteView.visibility.mode === LatteCore.types.AutoHide)
-                                 && page.latteView.location === PlasmaCore.Types.BottomEdge
-                        // qmllint disable unqualified
-                        text: i18n("Show on the screen with the mouse")
-                        tooltip: i18n("With a single bottom dock in Always Visible or Auto Hide mode, touching its bottom screen edge on any screen moves the dock there and shows it")
-                        // qmllint enable unqualified
-                        value: page.latteView.visibility.showOnMouseScreen
-
-                        onClicked: page.latteView.visibility.showOnMouseScreen = showOnMouseScreenChk.checked;
-                    }
+                    onClicked: page.latteView.visibility.showOnMouseScreen = showOnMouseScreenChk.checked;
                 }
 
             }
@@ -966,7 +961,6 @@ PlasmaComponents.Page {
                     }
 
                     ColumnLayout {
-                        Layout.leftMargin: units.smallSpacing * 2
                         enabled: plasmoid.configuration.scrollAppletsEnabled
                         visible: scrollAppletsChk.visible
 

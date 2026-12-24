@@ -629,17 +629,22 @@ void VisibilityManager::setShowOnMouseScreen(bool enabled)
     Q_EMIT showOnMouseScreenChanged();
 }
 
-bool VisibilityManager::mouseScreenFollowingIsActive() const
+bool VisibilityManager::mouseScreenFollowingIsSupported() const
 {
     const bool supportedMode = (m_mode == Types::AlwaysVisible || m_mode == Types::AutoHide);
 
-    if (!m_showOnMouseScreen || !supportedMode || m_latteView->location() != Plasma::Types::BottomEdge
+    if (!supportedMode || m_latteView->location() != Plasma::Types::BottomEdge
         || qGuiApp->screens().count() < 2) {
         return false;
     }
 
     const auto views = m_corona->layoutsManager()->synchronizer()->currentViews();
     return views.count() == 1 && views.constFirst() == m_latteView;
+}
+
+bool VisibilityManager::mouseScreenFollowingIsActive() const
+{
+    return m_showOnMouseScreen && mouseScreenFollowingIsSupported();
 }
 
 bool VisibilityManager::hasBlockHidingEvent(const QString &type)
@@ -1187,7 +1192,20 @@ void VisibilityManager::deleteEdgeGhostWindow()
 
 void VisibilityManager::scheduleMouseScreenGhostWindowsUpdate()
 {
+    updateMouseScreenFollowingSupported();
     m_mouseScreenGhostTimer.start();
+}
+
+void VisibilityManager::updateMouseScreenFollowingSupported()
+{
+    const bool supported = mouseScreenFollowingIsSupported();
+
+    if (m_mouseScreenFollowingSupported == supported) {
+        return;
+    }
+
+    m_mouseScreenFollowingSupported = supported;
+    Q_EMIT mouseScreenFollowingIsSupportedChanged();
 }
 
 void VisibilityManager::updateMouseScreenLayoutConnections()

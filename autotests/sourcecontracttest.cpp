@@ -185,6 +185,8 @@ private Q_SLOTS:
     void widgetsZoomCanBeDisabledIndependently();
     void sidebarsAreConfigurableWithoutEdgeActivationOrWorkArea();
     void mouseScreenDockFollowsSingleDockAcrossScreens();
+    void mouseScreenOptionHasTranslationCatalogEntries();
+    void scrollingOptionsShareCheckboxLeftEdge();
     void animationsSpeedFactorMapsToDurationMultipliers();
     void effectsConfigAnimationButtonsMatchDurationValues();
     void appletShadowFadesInsteadOfPoppingWhileWidgetsZoom();
@@ -591,6 +593,7 @@ void SourceContractTest::mouseScreenDockFollowsSingleDockAcrossScreens()
     QVERIFY(headerFile.open(QFile::ReadOnly));
     const QString header = QString::fromUtf8(headerFile.readAll());
     QVERIFY(header.contains(QStringLiteral("Q_PROPERTY(bool showOnMouseScreen READ showOnMouseScreen WRITE setShowOnMouseScreen NOTIFY showOnMouseScreenChanged)")));
+    QVERIFY(header.contains(QStringLiteral("Q_PROPERTY(bool mouseScreenFollowingIsSupported READ mouseScreenFollowingIsSupported NOTIFY mouseScreenFollowingIsSupportedChanged)")));
 
     QFile managerFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/visibilitymanager.cpp"));
     QVERIFY(managerFile.open(QFile::ReadOnly));
@@ -598,17 +601,21 @@ void SourceContractTest::mouseScreenDockFollowsSingleDockAcrossScreens()
     QVERIFY(manager.contains(QStringLiteral("config.writeEntry(QStringLiteral(\"showOnMouseScreen\"), m_showOnMouseScreen);")));
     QVERIFY(manager.contains(QStringLiteral("setShowOnMouseScreen(config.readEntry(QStringLiteral(\"showOnMouseScreen\"), false));")));
 
+    const int supportedStart = manager.indexOf(QStringLiteral("bool VisibilityManager::mouseScreenFollowingIsSupported() const"));
     const int activeStart = manager.indexOf(QStringLiteral("bool VisibilityManager::mouseScreenFollowingIsActive() const"));
     const int activeEnd = manager.indexOf(QStringLiteral("bool VisibilityManager::hasBlockHidingEvent"), activeStart);
-    QVERIFY(activeStart >= 0);
+    QVERIFY(supportedStart >= 0);
+    QVERIFY(activeStart > supportedStart);
     QVERIFY(activeEnd > activeStart);
+    const QString supported = manager.mid(supportedStart, activeStart - supportedStart);
+    QVERIFY(supported.contains(QStringLiteral("m_mode == Types::AlwaysVisible || m_mode == Types::AutoHide")));
+    QVERIFY(supported.contains(QStringLiteral("m_latteView->location() != Plasma::Types::BottomEdge")));
+    QVERIFY(supported.contains(QStringLiteral("qGuiApp->screens().count() < 2")));
+    QVERIFY(supported.contains(QStringLiteral("synchronizer()->currentViews()")));
+    QVERIFY(supported.contains(QStringLiteral("views.count() == 1 && views.constFirst() == m_latteView")));
     const QString active = manager.mid(activeStart, activeEnd - activeStart);
-    QVERIFY(active.contains(QStringLiteral("!m_showOnMouseScreen")));
-    QVERIFY(active.contains(QStringLiteral("m_mode == Types::AlwaysVisible || m_mode == Types::AutoHide")));
-    QVERIFY(active.contains(QStringLiteral("m_latteView->location() != Plasma::Types::BottomEdge")));
-    QVERIFY(active.contains(QStringLiteral("qGuiApp->screens().count() < 2")));
-    QVERIFY(active.contains(QStringLiteral("synchronizer()->currentViews()")));
-    QVERIFY(active.contains(QStringLiteral("views.count() == 1 && views.constFirst() == m_latteView")));
+    QVERIFY(active.contains(QStringLiteral("return m_showOnMouseScreen && mouseScreenFollowingIsSupported();")));
+    QVERIFY(manager.contains(QStringLiteral("Q_EMIT mouseScreenFollowingIsSupportedChanged();")));
     QVERIFY(manager.contains(QStringLiteral("&Layout::GenericLayout::viewsCountChanged")));
     QVERIFY(!manager.contains(QStringLiteral("&Plasma::Corona::availableScreenRectChanged")));
 
@@ -666,11 +673,61 @@ void SourceContractTest::mouseScreenDockFollowsSingleDockAcrossScreens()
     QVERIFY(behaviorFile.open(QFile::ReadOnly));
     const QString behavior = QString::fromUtf8(behaviorFile.readAll());
     QVERIFY(behavior.contains(QStringLiteral("text: i18n(\"Show on the screen with the mouse\")")));
-    QVERIFY(behavior.contains(QStringLiteral("page.latteView.visibility.mode === LatteCore.types.AlwaysVisible")));
-    QVERIFY(behavior.contains(QStringLiteral("page.latteView.visibility.mode === LatteCore.types.AutoHide")));
-    QVERIFY(behavior.contains(QStringLiteral("page.latteView.location === PlasmaCore.Types.BottomEdge")));
+    QVERIFY(behavior.contains(QStringLiteral("enabled: page.latteView.visibility.mouseScreenFollowingIsSupported")));
+    QVERIFY(behavior.contains(QStringLiteral("Layout.columnSpan: 2")));
+    QVERIFY(behavior.contains(QStringLiteral("Layout.fillWidth: true")));
     QVERIFY(behavior.contains(QStringLiteral("value: page.latteView.visibility.showOnMouseScreen")));
     QVERIFY(behavior.contains(QStringLiteral("onClicked: page.latteView.visibility.showOnMouseScreen = showOnMouseScreenChk.checked;")));
+}
+
+void SourceContractTest::mouseScreenOptionHasTranslationCatalogEntries()
+{
+    const QString title = QStringLiteral("msgid \"Show on the screen with the mouse\"");
+    const QString tooltip = QStringLiteral("msgid \"With multiple screens, a single bottom dock in Always Visible or Auto Hide mode can be moved to any screen by touching its bottom edge\"");
+    const QString scrollTitle = QStringLiteral("msgid \"Scroll widgets when they overflow\"");
+    const QString automaticScrollTitle = QStringLiteral("msgid \"Automatic edge scrolling\"");
+    const QDir poRoot(QStringLiteral(LATTE_SOURCE_DIR "/po"));
+    const auto locales = poRoot.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    QVERIFY(locales.size() >= 30);
+
+    for (const auto &locale : locales) {
+        QFile catalog(poRoot.absoluteFilePath(locale + QStringLiteral("/latte-dock.po")));
+        QVERIFY2(catalog.open(QFile::ReadOnly), qPrintable(catalog.fileName()));
+        const QString source = QString::fromUtf8(catalog.readAll());
+        QVERIFY2(source.contains(title), qPrintable(locale));
+        QVERIFY2(source.contains(tooltip), qPrintable(locale));
+        QVERIFY2(source.contains(scrollTitle), qPrintable(locale));
+        QVERIFY2(source.contains(automaticScrollTitle), qPrintable(locale));
+    }
+
+    QFile simplified(poRoot.absoluteFilePath(QStringLiteral("zh_CN/latte-dock.po")));
+    QVERIFY(simplified.open(QFile::ReadOnly));
+    const QString chinese = QString::fromUtf8(simplified.readAll());
+    QVERIFY(chinese.contains(QStringLiteral("msgstr \"在鼠标所在屏幕显示\"")));
+    QVERIFY(chinese.contains(QStringLiteral("msgstr \"小部件超出可用空间时滚动\"")));
+    QVERIFY(chinese.contains(QStringLiteral("msgstr \"自动边缘滚动\"")));
+
+    QFile traditional(poRoot.absoluteFilePath(QStringLiteral("zh_TW/latte-dock.po")));
+    QVERIFY(traditional.open(QFile::ReadOnly));
+    const QString traditionalChinese = QString::fromUtf8(traditional.readAll());
+    QVERIFY(traditionalChinese.contains(QStringLiteral("msgstr \"在滑鼠所在螢幕顯示\"")));
+    QVERIFY(traditionalChinese.contains(QStringLiteral("msgstr \"小部件超出可用空間時捲動\"")));
+    QVERIFY(traditionalChinese.contains(QStringLiteral("msgstr \"自動邊緣捲動\"")));
+}
+
+void SourceContractTest::scrollingOptionsShareCheckboxLeftEdge()
+{
+    QFile behaviorFile(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/pages/BehaviorConfig.qml"));
+    QVERIFY(behaviorFile.open(QFile::ReadOnly));
+    const QString behavior = QString::fromUtf8(behaviorFile.readAll());
+    const int scrollStart = behavior.indexOf(QStringLiteral("id: scrollAppletsChk"));
+    const int nestedStart = behavior.indexOf(QStringLiteral("ColumnLayout {"), scrollStart);
+    const int nestedEnd = behavior.indexOf(QStringLiteral("RowLayout {"), nestedStart);
+    QVERIFY(scrollStart >= 0);
+    QVERIFY(nestedStart > scrollStart);
+    QVERIFY(nestedEnd > nestedStart);
+    const QString nested = behavior.mid(nestedStart, nestedEnd - nestedStart);
+    QVERIFY(!nested.contains(QStringLiteral("Layout.leftMargin")));
 }
 
 void SourceContractTest::animationsSpeedFactorMapsToDurationMultipliers()

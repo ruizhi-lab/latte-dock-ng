@@ -56,6 +56,7 @@ class VisibilityManager : public QObject
     //! Floating Gap Window to identify mouse between the screenEdge and the view when it does not accept any other
     //! user input
     Q_PROPERTY(bool showOnMouseScreen READ showOnMouseScreen WRITE setShowOnMouseScreen NOTIFY showOnMouseScreenChanged)
+    Q_PROPERTY(bool mouseScreenFollowingIsSupported READ mouseScreenFollowingIsSupported NOTIFY mouseScreenFollowingIsSupportedChanged)
     Q_PROPERTY(bool isFloatingGapWindowEnabled READ isFloatingGapWindowEnabled WRITE setIsFloatingGapWindowEnabled NOTIFY isFloatingGapWindowEnabledChanged)
 
     //! KWin Edges Support Options
@@ -102,6 +103,7 @@ public:
 
     bool showOnMouseScreen() const;
     void setShowOnMouseScreen(bool enabled);
+    bool mouseScreenFollowingIsSupported() const;
     bool mouseScreenFollowingIsActive() const;
 
     int timerShow() const;
@@ -161,6 +163,7 @@ Q_SIGNALS:
     void isBelowLayerChanged();
     void isFloatingGapWindowEnabledChanged();
     void showOnMouseScreenChanged();
+    void mouseScreenFollowingIsSupportedChanged();
     void isHiddenChanged();
     void isSidebarChanged();
     void isShownFullyChanged();
@@ -202,6 +205,7 @@ private:
     void deleteEdgeGhostWindow();
     void updateGhostWindowState();
     void scheduleMouseScreenGhostWindowsUpdate();
+    void updateMouseScreenFollowingSupported();
     void updateMouseScreenLayoutConnections();
     void updateMouseScreenGhostWindows();
     void deleteMouseScreenGhostWindows();
@@ -254,6 +258,7 @@ private:
     bool m_isHidden{false};
     bool m_isFloatingGapWindowEnabled{false};
     bool m_showOnMouseScreen{false};
+    bool m_mouseScreenFollowingSupported{false};
     bool m_isSidebar{false};
     bool m_isShownFully{false};
     bool m_dragEnter{false};

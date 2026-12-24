@@ -3044,6 +3044,36 @@ msgid ""
 msgstr ""
 "侧栏只能通过外部小程序，快捷键或者脚本来显示，但是可以在鼠标离开后自动隐藏"
 
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:956
+#, kde-format
+msgid "Scroll widgets when they overflow"
+msgstr "小部件超出可用空间时滚动"
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:957
+#, kde-format
+msgid "Keep widget sizes and scroll their icons when they exceed the available space"
+msgstr "当小部件超出可用空间时，保持其尺寸并滚动其中的图标"
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:989
+#, kde-format
+msgid "Automatic edge scrolling"
+msgstr "自动边缘滚动"
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:990
+#, kde-format
+msgid "Scroll widgets while the pointer hovers near a viewport edge"
+msgstr "当鼠标悬停在视口边缘附近时滚动小部件"
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:666
+#, kde-format
+msgid "Show on the screen with the mouse"
+msgstr "在鼠标所在屏幕显示"
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:667
+#, kde-format
+msgid "With multiple screens, a single bottom dock in Always Visible or Auto Hide mode can be moved to any screen by touching its bottom edge"
+msgstr "在多屏环境下，当唯一的 Dock 位于底部且可见性为“总是可见”或“自动隐藏”时，将鼠标移到任意屏幕的底部边缘，即可把 Dock 转移到该屏幕。"
+
 #: shell/package/contents/configuration/pages/BehaviorConfig.qml:539
 #, kde-format
 msgid "Delay"

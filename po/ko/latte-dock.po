@@ -3038,6 +3038,36 @@ msgstr ""
 "외부 애플릿, 단축키, 스크립트를 통해서만 사이드바를 표시할 수 있지만 마우스 "
 "포인터가 없을 때 자동으로 숨길 수 있습니다"
 
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:956
+#, kde-format
+msgid "Scroll widgets when they overflow"
+msgstr ""
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:957
+#, kde-format
+msgid "Keep widget sizes and scroll their icons when they exceed the available space"
+msgstr ""
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:989
+#, kde-format
+msgid "Automatic edge scrolling"
+msgstr ""
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:990
+#, kde-format
+msgid "Scroll widgets while the pointer hovers near a viewport edge"
+msgstr ""
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:666
+#, kde-format
+msgid "Show on the screen with the mouse"
+msgstr ""
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:667
+#, kde-format
+msgid "With multiple screens, a single bottom dock in Always Visible or Auto Hide mode can be moved to any screen by touching its bottom edge"
+msgstr ""
+
 #: shell/package/contents/configuration/pages/BehaviorConfig.qml:539
 #, kde-format
 msgid "Delay"
