@@ -138,13 +138,15 @@ PlasmaComponents.Page {
                     screensCount = page.universalSettings.screens.length;
                     screensModel.clear();
 
-                    var primary = {name: i18n("On Primary Screen"), icon: 'favorite'};
+                    // qmllint disable unqualified
+                    var primary = {name: i18n("On Primary Screen"), icon: 'favorite', toolTip: i18n("Default screen; the dock returns here when mouse following is disabled")};
+                    // qmllint enable unqualified
                     screensModel.append(primary);
 
-                    var allscreens = {name: i18n("On All Screens"), icon: 'favorite'};
+                    var allscreens = {name: i18n("On All Screens"), icon: 'favorite', toolTip: ""};
                     screensModel.append(allscreens);
 
-                    var allsecscreens = {name: i18n("On All Secondary Screens"), icon: 'favorite'};
+                    var allsecscreens = {name: i18n("On All Secondary Screens"), icon: 'favorite', toolTip: ""};
                     screensModel.append(allsecscreens);
 
                     //check if the screen exists, it is used in cases Latte is moving
@@ -194,6 +196,7 @@ PlasmaComponents.Page {
                     model: screensModel
                     textRole: "name"
                     iconRole: "icon"
+                    toolTipRole: "toolTip"
 
                     Component.onCompleted: screenRow.updateScreens();
 
@@ -659,12 +662,26 @@ PlasmaComponents.Page {
                     visible: screenRow.visible
                     enabled: page.latteView.visibility.mouseScreenFollowingIsSupported
                     // qmllint disable unqualified
-                    text: i18n("Show on the screen with the mouse")
-                    tooltip: i18n("With multiple screens, a single bottom dock in Always Visible or Auto Hide mode can be moved to any screen by touching its bottom edge")
+                    text: i18n("Follow the mouse between screens")
+                    tooltip: i18n("Touch the bottom edge on another screen to move the dock there")
                     // qmllint enable unqualified
                     value: page.latteView.visibility.showOnMouseScreen
 
                     onClicked: page.latteView.visibility.showOnMouseScreen = showOnMouseScreenChk.checked;
+                }
+
+                PlasmaComponents.Label {
+                    Layout.columnSpan: 2
+                    Layout.fillWidth: true
+                    Layout.leftMargin: showOnMouseScreenChk.indicator.width + showOnMouseScreenChk.spacing
+                    Layout.maximumWidth: page.dialog.optionsWidth
+                    visible: showOnMouseScreenChk.visible
+                    // qmllint disable unqualified
+                    text: i18n("Available only for a single bottom dock on multi-screen setups, in Always Visible or Auto Hide mode")
+                    // qmllint enable unqualified
+                    font.pixelSize: Math.round(page.units.gridUnit * 0.75)
+                    opacity: 0.65
+                    wrapMode: Text.WordWrap
                 }
 
             }
@@ -715,6 +732,12 @@ PlasmaComponents.Page {
                             Layout.preferredWidth: implicitWidth
                             text: page.latteView.visibility.timerShow
 
+                            PlasmaComponents.ToolTip {
+                                // qmllint disable unqualified
+                                text: i18n("Delay before showing the dock or moving it to the screen with the mouse")
+                                // qmllint enable unqualified
+                            }
+
                             onValueChanged: {
                                 page.latteView.visibility.timerShow = value
                             }
@@ -746,6 +769,12 @@ PlasmaComponents.Page {
                             Layout.preferredWidth: implicitWidth
                             text: page.latteView.visibility.timerHide
                             maxValue: 5000
+
+                            PlasmaComponents.ToolTip {
+                                // qmllint disable unqualified
+                                text: i18n("Delay before hiding the dock in Auto Hide mode")
+                                // qmllint enable unqualified
+                            }
 
                             onValueChanged: {
                                 page.latteView.visibility.timerHide = value

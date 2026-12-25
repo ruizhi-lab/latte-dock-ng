@@ -3064,15 +3064,35 @@ msgstr "自动边缘滚动"
 msgid "Scroll widgets while the pointer hovers near a viewport edge"
 msgstr "当鼠标悬停在视口边缘附近时滚动小部件"
 
-#: shell/package/contents/configuration/pages/BehaviorConfig.qml:666
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:141
 #, kde-format
-msgid "Show on the screen with the mouse"
-msgstr "在鼠标所在屏幕显示"
+msgid "Default screen; the dock returns here when mouse following is disabled"
+msgstr "默认屏幕；关闭鼠标跟随后，Dock 会返回此屏幕"
 
-#: shell/package/contents/configuration/pages/BehaviorConfig.qml:667
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:670
 #, kde-format
-msgid "With multiple screens, a single bottom dock in Always Visible or Auto Hide mode can be moved to any screen by touching its bottom edge"
-msgstr "在多屏环境下，当唯一的 Dock 位于底部且可见性为“总是可见”或“自动隐藏”时，将鼠标移到任意屏幕的底部边缘，即可把 Dock 转移到该屏幕。"
+msgid "Available only for a single bottom dock on multi-screen setups, in Always Visible or Auto Hide mode"
+msgstr "仅限多屏环境下的单个底部 Dock，支持总是可见和自动隐藏"
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:704
+#, kde-format
+msgid "Delay before showing the dock or moving it to the screen with the mouse"
+msgstr "显示 Dock 或将 Dock 移到鼠标所在屏幕前的延迟"
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:743
+#, kde-format
+msgid "Delay before hiding the dock in Auto Hide mode"
+msgstr "在自动隐藏模式下隐藏 Dock 前的延迟"
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:662
+#, kde-format
+msgid "Follow the mouse between screens"
+msgstr "在多屏间跟随鼠标"
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:663
+#, kde-format
+msgid "Touch the bottom edge on another screen to move the dock there"
+msgstr "将鼠标移到另一块屏幕的底部边缘，即可把 Dock 转移到该屏幕"
 
 #: shell/package/contents/configuration/pages/BehaviorConfig.qml:539
 #, kde-format

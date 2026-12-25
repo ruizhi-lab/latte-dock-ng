@@ -3114,14 +3114,34 @@ msgstr ""
 msgid "Scroll widgets while the pointer hovers near a viewport edge"
 msgstr ""
 
-#: shell/package/contents/configuration/pages/BehaviorConfig.qml:666
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:141
 #, kde-format
-msgid "Show on the screen with the mouse"
+msgid "Default screen; the dock returns here when mouse following is disabled"
 msgstr ""
 
-#: shell/package/contents/configuration/pages/BehaviorConfig.qml:667
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:670
 #, kde-format
-msgid "With multiple screens, a single bottom dock in Always Visible or Auto Hide mode can be moved to any screen by touching its bottom edge"
+msgid "Available only for a single bottom dock on multi-screen setups, in Always Visible or Auto Hide mode"
+msgstr ""
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:704
+#, kde-format
+msgid "Delay before showing the dock or moving it to the screen with the mouse"
+msgstr ""
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:743
+#, kde-format
+msgid "Delay before hiding the dock in Auto Hide mode"
+msgstr ""
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:662
+#, kde-format
+msgid "Follow the mouse between screens"
+msgstr ""
+
+#: shell/package/contents/configuration/pages/BehaviorConfig.qml:663
+#, kde-format
+msgid "Touch the bottom edge on another screen to move the dock there"
 msgstr ""
 
 #: shell/package/contents/configuration/pages/BehaviorConfig.qml:539

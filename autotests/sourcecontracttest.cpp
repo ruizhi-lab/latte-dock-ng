@@ -673,7 +673,9 @@ void SourceContractTest::mouseScreenDockFollowsSingleDockAcrossScreens()
     QFile behaviorFile(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/pages/BehaviorConfig.qml"));
     QVERIFY(behaviorFile.open(QFile::ReadOnly));
     const QString behavior = QString::fromUtf8(behaviorFile.readAll());
-    QVERIFY(behavior.contains(QStringLiteral("text: i18n(\"Show on the screen with the mouse\")")));
+    QVERIFY(behavior.contains(QStringLiteral("text: i18n(\"Follow the mouse between screens\")")));
+    QVERIFY(behavior.contains(QStringLiteral("toolTipRole: \"toolTip\"")));
+    QVERIFY(behavior.contains(QStringLiteral("Default screen; the dock returns here when mouse following is disabled")));
     QVERIFY(behavior.contains(QStringLiteral("enabled: page.latteView.visibility.mouseScreenFollowingIsSupported")));
     QVERIFY(behavior.contains(QStringLiteral("Layout.columnSpan: 2")));
     QVERIFY(behavior.contains(QStringLiteral("Layout.fillWidth: true")));
@@ -683,8 +685,12 @@ void SourceContractTest::mouseScreenDockFollowsSingleDockAcrossScreens()
 
 void SourceContractTest::mouseScreenOptionHasTranslationCatalogEntries()
 {
-    const QString title = QStringLiteral("msgid \"Show on the screen with the mouse\"");
-    const QString tooltip = QStringLiteral("msgid \"With multiple screens, a single bottom dock in Always Visible or Auto Hide mode can be moved to any screen by touching its bottom edge\"");
+    const QString title = QStringLiteral("msgid \"Follow the mouse between screens\"");
+    const QString tooltip = QStringLiteral("msgid \"Touch the bottom edge on another screen to move the dock there\"");
+    const QString conditions = QStringLiteral("msgid \"Available only for a single bottom dock on multi-screen setups, in Always Visible or Auto Hide mode\"");
+    const QString primaryTooltip = QStringLiteral("msgid \"Default screen; the dock returns here when mouse following is disabled\"");
+    const QString showDelay = QStringLiteral("msgid \"Delay before showing the dock or moving it to the screen with the mouse\"");
+    const QString hideDelay = QStringLiteral("msgid \"Delay before hiding the dock in Auto Hide mode\"");
     const QString scrollTitle = QStringLiteral("msgid \"Scroll widgets when they overflow\"");
     const QString automaticScrollTitle = QStringLiteral("msgid \"Automatic edge scrolling\"");
     const QDir poRoot(QStringLiteral(LATTE_SOURCE_DIR "/po"));
@@ -697,6 +703,10 @@ void SourceContractTest::mouseScreenOptionHasTranslationCatalogEntries()
         const QString source = QString::fromUtf8(catalog.readAll());
         QVERIFY2(source.contains(title), qPrintable(locale));
         QVERIFY2(source.contains(tooltip), qPrintable(locale));
+        QVERIFY2(source.contains(conditions), qPrintable(locale));
+        QVERIFY2(source.contains(primaryTooltip), qPrintable(locale));
+        QVERIFY2(source.contains(showDelay), qPrintable(locale));
+        QVERIFY2(source.contains(hideDelay), qPrintable(locale));
         QVERIFY2(source.contains(scrollTitle), qPrintable(locale));
         QVERIFY2(source.contains(automaticScrollTitle), qPrintable(locale));
     }
@@ -704,14 +714,22 @@ void SourceContractTest::mouseScreenOptionHasTranslationCatalogEntries()
     QFile simplified(poRoot.absoluteFilePath(QStringLiteral("zh_CN/latte-dock.po")));
     QVERIFY(simplified.open(QFile::ReadOnly));
     const QString chinese = QString::fromUtf8(simplified.readAll());
-    QVERIFY(chinese.contains(QStringLiteral("msgstr \"在鼠标所在屏幕显示\"")));
+    QVERIFY(chinese.contains(QStringLiteral("msgstr \"在多屏间跟随鼠标\"")));
+    QVERIFY(chinese.contains(QStringLiteral("msgstr \"仅限多屏环境下的单个底部 Dock，支持总是可见和自动隐藏\"")));
+    QVERIFY(chinese.contains(QStringLiteral("msgstr \"默认屏幕；关闭鼠标跟随后，Dock 会返回此屏幕\"")));
+    QVERIFY(chinese.contains(QStringLiteral("msgstr \"显示 Dock 或将 Dock 移到鼠标所在屏幕前的延迟\"")));
+    QVERIFY(chinese.contains(QStringLiteral("msgstr \"在自动隐藏模式下隐藏 Dock 前的延迟\"")));
     QVERIFY(chinese.contains(QStringLiteral("msgstr \"小部件超出可用空间时滚动\"")));
     QVERIFY(chinese.contains(QStringLiteral("msgstr \"自动边缘滚动\"")));
 
     QFile traditional(poRoot.absoluteFilePath(QStringLiteral("zh_TW/latte-dock.po")));
     QVERIFY(traditional.open(QFile::ReadOnly));
     const QString traditionalChinese = QString::fromUtf8(traditional.readAll());
-    QVERIFY(traditionalChinese.contains(QStringLiteral("msgstr \"在滑鼠所在螢幕顯示\"")));
+    QVERIFY(traditionalChinese.contains(QStringLiteral("msgstr \"在多螢幕間跟隨滑鼠\"")));
+    QVERIFY(traditionalChinese.contains(QStringLiteral("msgstr \"僅限多螢幕環境下的單一底部 Dock，支援永遠可見和自動隱藏\"")));
+    QVERIFY(traditionalChinese.contains(QStringLiteral("msgstr \"預設螢幕；關閉滑鼠跟隨後，Dock 會返回此螢幕\"")));
+    QVERIFY(traditionalChinese.contains(QStringLiteral("msgstr \"顯示 Dock 或將 Dock 移到滑鼠所在螢幕前的延遲\"")));
+    QVERIFY(traditionalChinese.contains(QStringLiteral("msgstr \"在自動隱藏模式下隱藏 Dock 前的延遲\"")));
     QVERIFY(traditionalChinese.contains(QStringLiteral("msgstr \"小部件超出可用空間時捲動\"")));
     QVERIFY(traditionalChinese.contains(QStringLiteral("msgstr \"自動邊緣捲動\"")));
 }

@@ -19,3 +19,10 @@
 - Position Wayland Plasma popups through `PlasmaQuick::Dialog::adjustGeometry()`.
   The compositor can ignore raw `QWindow::setPosition()`.
   [Dialog adapter](../declarativeimports/core/dialog.cpp)
+- `VisibilityManager` owns the per-screen edge helpers used by mouse following.
+  It is available only with multiple screens and one bottom dock in Always
+  Visible or Auto Hide mode. `Positioner` recomputes geometry on the target
+  output immediately and on screen-ownership changes. A temporary output does
+  not replace the configured screen; disabling the option or its conditions
+  restores that configuration. The primary Dock editor also keeps `keepAbove`
+  after its KWin window is registered.

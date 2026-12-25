@@ -1,3 +1,32 @@
+## [v1.5.13]
+
+### Added
+
+- Add an optional macOS-style mouse-following mode for a single bottom dock on
+  multi-screen setups. Touching the bottom edge on another screen moves the
+  dock there in both Always Visible and Auto Hide modes, with the configured
+  screen restored when the option or its required conditions are disabled.
+- Document the new option and its requirements in the offline handbook and all
+  41 translated guides.
+
+### Fixed
+
+- Recompute dock width and position immediately on the target screen and recover
+  from compositor screen-ownership changes, so the first cross-screen display is
+  centered correctly.
+- Keep the Dock editor above other windows while it is open, including when the
+  initial KWin window registration races with the first keep-above request.
+- Clarify the mouse-following option name, availability text, primary-screen
+  behavior and delay tooltips. Align the affected controls and complete the
+  translation catalogs.
+
+### Verification
+
+- GCC and Clang builds pass all 72 tests. Plasma retesting covers both visibility
+  modes, first and repeated cross-screen moves, editor stacking and clean logs.
+- Local Clazy was unavailable because `clazy-standalone` is not installed. The
+  release Build workflow remains the publication gate.
+
 ## [v1.5.12]
 
 ### Fixed
