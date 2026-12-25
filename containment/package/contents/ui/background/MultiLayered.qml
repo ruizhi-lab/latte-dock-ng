@@ -472,10 +472,8 @@ BackgroundProperties{
         }
 
         function updateEffectsArea() {
-            if (!updateEffectsAreaTimer.running) {
-                invUpdateEffectsArea(); // immediate update on first geometry change — eliminates compositor mask lag
-                updateEffectsAreaTimer.start(); // debounce subsequent rapid changes
-            }
+            invUpdateEffectsArea();
+            Qt.callLater(invUpdateEffectsArea);
         }
 
         function invUpdateEffectsArea(){
@@ -508,12 +506,6 @@ BackgroundProperties{
             }
 
             latteView.effects.rect = efGeometry;
-        }
-
-        Timer {
-            id: updateEffectsAreaTimer
-            interval: 11 //! 90Hz or 90calls/sec
-            onTriggered: solidBackground.invUpdateEffectsArea();
         }
 
         enabledBorders: latteView && latteView.effects ? latteView.effects.enabledBorders : KSvg.FrameSvg.NoBorder

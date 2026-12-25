@@ -499,9 +499,14 @@ void Effects::updateEffects()
         // Only skip when the user explicitly set near-opaque (>= 95%).
         bool skipForGhosting = (m_backgroundOpacity != -1.0f
                                 && m_backgroundOpacity >= 0.95f);
+        // KWin can downsample a blur four times; smaller regions can produce
+        // zero-sized framebuffer dimensions during that sequence.
+        constexpr int minBlurRegionSize{16};
 
         if (!m_rect.isNull() && !m_rect.isEmpty()
             && m_rect != VisibilityManager::ISHIDDENMASK
+            && m_rect.width() >= minBlurRegionSize
+            && m_rect.height() >= minBlurRegionSize
             && !skipForGhosting) {
             QRegion backMask;
 

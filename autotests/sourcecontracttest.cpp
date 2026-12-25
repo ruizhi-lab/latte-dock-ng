@@ -367,6 +367,7 @@ private Q_SLOTS:
     void mainQmlCreateAppletItemRetryCeilingAt80();
     void mainQmlRetryTimerUsesDeclaredComponentNotStringCompilation();
     void mainQmlPanelCfgSyncTransparencySevenInputClasses();
+    void backgroundBlurRegionUpdatesWithoutTimer();
     void mainQmlOnInStartupChangedMustCheckLatteViewExists();
     // itemForApplet migration — safe contexts vs regression-prone exclusions
     void appletItemForAppletInSafeContextsUsesPublicApi();
@@ -4849,6 +4850,22 @@ void SourceContractTest::mainQmlPanelCfgSyncTransparencySevenInputClasses()
         QVERIFY(src.contains(QStringLiteral("background.currentOpacity")));
         QVERIFY(src.contains(QStringLiteral("panelTransparency === -1")));
     }
+}
+
+void SourceContractTest::backgroundBlurRegionUpdatesWithoutTimer()
+{
+    QFile file(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/background/MultiLayered.qml"));
+    QVERIFY(file.open(QFile::ReadOnly));
+    const QString source = withoutComments(QString::fromUtf8(file.readAll()));
+
+    const int updateStart = source.indexOf(QStringLiteral("function updateEffectsArea()"));
+    const int updateEnd = source.indexOf(QStringLiteral("function invUpdateEffectsArea()"), updateStart);
+    QVERIFY(updateStart >= 0);
+    QVERIFY(updateEnd > updateStart);
+    const QString updateFunction = source.mid(updateStart, updateEnd - updateStart);
+    QVERIFY(updateFunction.contains(QStringLiteral("invUpdateEffectsArea();")));
+    QVERIFY(updateFunction.contains(QStringLiteral("Qt.callLater(invUpdateEffectsArea);")));
+    QVERIFY(!source.contains(QStringLiteral("updateEffectsAreaTimer")));
 }
 
 void SourceContractTest::mainQmlOnInStartupChangedMustCheckLatteViewExists()

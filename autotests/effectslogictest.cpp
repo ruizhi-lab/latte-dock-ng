@@ -93,6 +93,8 @@ bool shouldApplyBlur(float backgroundOpacity, const QRect &rect, bool drawEffect
 
     if (rect.isNull() || rect.isEmpty()) return false;
 
+    if (rect.width() < 16 || rect.height() < 16) return false;
+
     // Default (-1, theme-controlled) passes; custom values >= 0.95 are skipped
     if (backgroundOpacity >= 0.95f) return false;
 
@@ -125,6 +127,7 @@ private Q_SLOTS:
     void blurEnabledAtDefaultOpacity();
     void blurDisabledWhenDrawEffectsFalse();
     void blurDisabledWhenRectInvalid();
+    void blurDisabledWhenRectTooSmall();
 };
 
 void EffectsLogicTest::screenEdgeMarginEnabledKeepsAllBorders()
@@ -232,6 +235,13 @@ void EffectsLogicTest::blurDisabledWhenRectInvalid()
 {
     QVERIFY(!EffectsLogic::shouldApplyBlur(0.5f, QRect(), true));
     QVERIFY(!EffectsLogic::shouldApplyBlur(0.5f, QRect(0, 0, 0, 0), true));
+}
+
+void EffectsLogicTest::blurDisabledWhenRectTooSmall()
+{
+    QVERIFY(!EffectsLogic::shouldApplyBlur(0.5f, QRect(0, 0, 100, 15), true));
+    QVERIFY(!EffectsLogic::shouldApplyBlur(0.5f, QRect(0, 0, 15, 100), true));
+    QVERIFY(EffectsLogic::shouldApplyBlur(0.5f, QRect(0, 0, 16, 16), true));
 }
 
 QTEST_APPLESS_MAIN(EffectsLogicTest)

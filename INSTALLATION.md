@@ -18,6 +18,14 @@ for the soname of the installed Plasma. A build for one soname does not load
 against another; see [Upgrading Plasma across a libplasma soname
 bump](#upgrading-plasma-across-a-libplasma-soname-bump).
 
+Frame-synchronized background blur during dock animations requires **Plasma
+6.7.0 or newer** and **KDE Frameworks 6.24.0 or newer**. Plasma supplies the
+compositor-side `ext-background-effect-v1` protocol and KWindowSystem supplies
+the client side; both are required. Plasma 6.7 removed its legacy blur protocol,
+so Frameworks 6.24 is also the minimum for background blur on Plasma 6.7.
+These are runtime requirements only and do not raise Latte's source-build
+dependency floors.
+
 ## Upgrading Plasma across a libplasma soname bump
 
 A Latte package built for the previous `libplasma` soname cannot start against
