@@ -4866,10 +4866,13 @@ void SourceContractTest::backgroundBlurRegionUpdatesWithoutTimer()
     QVERIFY(updateFunction.contains(QStringLiteral("invUpdateEffectsArea();")));
     QVERIFY(updateFunction.contains(QStringLiteral("Qt.callLater(invUpdateEffectsArea);")));
     QVERIFY(!source.contains(QStringLiteral("updateEffectsAreaTimer")));
+    QVERIFY(source.contains(QStringLiteral("Qt.rgba(0, 0, 0, 0.25)")));
+    QVERIFY(source.contains(QStringLiteral("colorizerManager.outlineColor.b, 0.35)")));
 
     QFile effectsFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/effects.cpp"));
     QVERIFY(effectsFile.open(QFile::ReadOnly));
     const QString effectsSource = withoutComments(QString::fromUtf8(effectsFile.readAll()));
+    QVERIFY(effectsSource.contains(QStringLiteral("adjusted(2, 2, -2, -2)")));
     const int clipPosition = effectsSource.indexOf(QStringLiteral("fixedMask = fixedMask.intersected(QRect(0, 0, m_view->width(), m_view->height()));"));
     const int sizeCheckPosition = effectsSource.indexOf(QStringLiteral("fixedMask.boundingRect().width() >= minBlurRegionSize"));
     QVERIFY(clipPosition >= 0);

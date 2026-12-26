@@ -566,7 +566,7 @@ BackgroundProperties{
         }
 
         backgroundColor: colorizerManager.backgroundColor
-        shadowColor: barLine.modernDockStyle ? Qt.rgba(0, 0, 0, 0.35) : barLine.customShadowColor
+        shadowColor: barLine.modernDockStyle ? Qt.rgba(0, 0, 0, 0.25) : barLine.customShadowColor
         shadowSize: {
             if (barLine.modernDockStyle) {
                 if (!barLine.customShadowIsEnabled) {
@@ -581,7 +581,7 @@ BackgroundProperties{
         }
         borderWidth: barLine.modernDockStyle ? 1 : 0
         borderColor: barLine.modernDockStyle
-                     ? Qt.rgba(colorizerManager.outlineColor.r, colorizerManager.outlineColor.g, colorizerManager.outlineColor.b, 0.55)
+                     ? Qt.rgba(colorizerManager.outlineColor.r, colorizerManager.outlineColor.g, colorizerManager.outlineColor.b, 0.35)
                      : "transparent"
 
         roundness: {
