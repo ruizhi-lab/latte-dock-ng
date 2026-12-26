@@ -579,10 +579,14 @@ BackgroundProperties{
             }
             return barLine.customShadowIsEnabled ? barLine.customShadow : 0;
         }
-        borderWidth: barLine.modernDockStyle ? 1 : 0
-        borderColor: barLine.modernDockStyle
-                     ? Qt.rgba(colorizerManager.outlineColor.r, colorizerManager.outlineColor.g, colorizerManager.outlineColor.b, 0.55)
-                     : "transparent"
+        borderWidth: barLine.modernDockStyle ? (overlayedBackground.shadowSize > 0 ? 1 : 2) : 0
+        borderColor: !barLine.modernDockStyle ? "transparent"
+                     : overlayedBackground.shadowSize > 0
+                       ? Qt.rgba(colorizerManager.outlineColor.r, colorizerManager.outlineColor.g, colorizerManager.outlineColor.b, 0.55)
+                       : Qt.rgba(overlayedBackground.backgroundColor.r,
+                                 overlayedBackground.backgroundColor.g,
+                                 overlayedBackground.backgroundColor.b,
+                                 0.85)
 
         roundness: {
             if (barLine.customRadiusIsEnabled) {

@@ -2336,6 +2336,9 @@ void SourceContractTest::panelShadowSelectionMatrixIsStable()
     QVERIFY(backgroundSource.contains(QStringLiteral("if (!barLine.customShadowIsEnabled) {\n                    return 0; //! shadows toggled off by user")));
     QVERIFY(backgroundSource.contains(QStringLiteral("if (barLine.customUserShadowIsEnabled) {\n                    return barLine.customShadow; //! user explicitly set a shadow size")));
     QVERIFY(backgroundSource.contains(QStringLiteral("|| !root.panelShadowsActive\n                                           || !themeHasShadow\n                                           || barLine.customShadowIsEnabled")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("borderWidth: barLine.modernDockStyle ? (overlayedBackground.shadowSize > 0 ? 1 : 2) : 0")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("overlayedBackground.shadowSize > 0\n                       ? Qt.rgba(colorizerManager.outlineColor.r")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("overlayedBackground.backgroundColor.b,\n                                 0.85)")));
 }
 
 void SourceContractTest::switchingDockTypePreservesWheelAction()
