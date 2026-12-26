@@ -579,7 +579,7 @@ BackgroundProperties{
             }
             return barLine.customShadowIsEnabled ? barLine.customShadow : 0;
         }
-        borderWidth: barLine.modernDockStyle ? 1 : 0
+        borderWidth: 0
         borderColor: barLine.modernDockStyle
                      ? Qt.rgba(colorizerManager.outlineColor.r, colorizerManager.outlineColor.g, colorizerManager.outlineColor.b, 0.35)
                      : "transparent"

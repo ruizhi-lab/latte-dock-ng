@@ -4872,12 +4872,19 @@ void SourceContractTest::backgroundBlurRegionUpdatesWithoutTimer()
     QFile effectsFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/effects.cpp"));
     QVERIFY(effectsFile.open(QFile::ReadOnly));
     const QString effectsSource = withoutComments(QString::fromUtf8(effectsFile.readAll()));
-    QVERIFY(effectsSource.contains(QStringLiteral("adjusted(2, 2, -2, -2)")));
+    QVERIFY(effectsSource.contains(QStringLiteral("adjusted(4, 4, -4, -4)")));
     const int clipPosition = effectsSource.indexOf(QStringLiteral("fixedMask = fixedMask.intersected(QRect(0, 0, m_view->width(), m_view->height()));"));
     const int sizeCheckPosition = effectsSource.indexOf(QStringLiteral("fixedMask.boundingRect().width() >= minBlurRegionSize"));
     QVERIFY(clipPosition >= 0);
     QVERIFY(sizeCheckPosition > clipPosition);
     QVERIFY(effectsSource.contains(QStringLiteral("fixedMask.boundingRect().height() >= minBlurRegionSize")));
+
+    QFile backgroundFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/colorizer/CustomBackground.qml"));
+    QVERIFY(backgroundFile.open(QFile::ReadOnly));
+    const QString backgroundSource = withoutComments(QString::fromUtf8(backgroundFile.readAll()));
+    QVERIFY(backgroundSource.contains(QStringLiteral("layer.effect: MultiEffect")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("property: \"shadowBlur\"")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("Math.min(main.shadowSize / 64.0, 1.0)")));
 }
 
 void SourceContractTest::mainQmlOnInStartupChangedMustCheckLatteViewExists()

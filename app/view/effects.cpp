@@ -506,7 +506,7 @@ void Effects::updateEffects()
 
             if (m_backgroundRadiusEnabled) {
                 //! CustomBackground way; keep the integer mask inside the antialiased QML outline
-                backMask = customMask(QRect(0, 0, m_rect.width(), m_rect.height()).adjusted(2, 2, -2, -2));
+                backMask = customMask(QRect(0, 0, m_rect.width(), m_rect.height()).adjusted(4, 4, -4, -4));
             } else {
                 //! Plasma::Theme way
                 //! this is used when compositing is disabled and provides

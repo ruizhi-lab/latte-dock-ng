@@ -4,13 +4,14 @@
 */
 
 import QtQuick
+import QtQuick.Effects
 
 import org.kde.plasma.core as PlasmaCore
 import org.kde.ksvg as KSvg
 
 Item{
     id: main
-    clip: !kirigamiRect.active
+    clip: main.shadowSize === 0
 
     property int borderWidth: 0
     property int roundness: 0
@@ -104,20 +105,28 @@ Item{
         }
     }
 
-    Loader {
-        id: kirigamiRect
-        anchors.fill: painter
-        active: root.kirigamiLibraryIsFound && main.shadowSize>0
-        //! The loader stays inactive when Kirigami is unavailable or no shadow
-        //! is requested; selecting NormalRectangle does not activate it.
-        source: root.kirigamiLibraryIsFound ? "KirigamiShadowedRectangle.qml" : "NormalRectangle.qml"
-    }
-
     Rectangle{
         id: painter
         anchors.verticalCenter: parent.verticalCenter
         anchors.horizontalCenter: parent.horizontalCenter
         opacity: backgroundOpacity
+
+        layer.enabled: main.shadowSize > 0
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+        }
+
+        Binding {
+            target: painter.layer.effect
+            property: "shadowColor"
+            value: Qt.rgba(main.shadowColor.r, main.shadowColor.g, main.shadowColor.b, Math.min(1, 0.336 + main.shadowColor.a))
+        }
+
+        Binding {
+            target: painter.layer.effect
+            property: "shadowBlur"
+            value: Math.min(main.shadowSize / 64.0, 1.0)
+        }
 
         width: {
             if (main.isHorizontal) {
