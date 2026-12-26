@@ -4866,6 +4866,15 @@ void SourceContractTest::backgroundBlurRegionUpdatesWithoutTimer()
     QVERIFY(updateFunction.contains(QStringLiteral("invUpdateEffectsArea();")));
     QVERIFY(updateFunction.contains(QStringLiteral("Qt.callLater(invUpdateEffectsArea);")));
     QVERIFY(!source.contains(QStringLiteral("updateEffectsAreaTimer")));
+
+    QFile effectsFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/effects.cpp"));
+    QVERIFY(effectsFile.open(QFile::ReadOnly));
+    const QString effectsSource = withoutComments(QString::fromUtf8(effectsFile.readAll()));
+    const int clipPosition = effectsSource.indexOf(QStringLiteral("fixedMask = fixedMask.intersected(QRect(0, 0, m_view->width(), m_view->height()));"));
+    const int sizeCheckPosition = effectsSource.indexOf(QStringLiteral("fixedMask.boundingRect().width() >= minBlurRegionSize"));
+    QVERIFY(clipPosition >= 0);
+    QVERIFY(sizeCheckPosition > clipPosition);
+    QVERIFY(effectsSource.contains(QStringLiteral("fixedMask.boundingRect().height() >= minBlurRegionSize")));
 }
 
 void SourceContractTest::mainQmlOnInStartupChangedMustCheckLatteViewExists()
