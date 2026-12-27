@@ -250,6 +250,7 @@ public:
 
     Latte::Interfaces *interfacesGraphicObj() const;
     void setInterfacesGraphicObj(Latte::Interfaces *ifaces);
+    void syncContainmentInterfaces();
 
     Layout::GenericLayout *layout() const;
     void setLayout(Layout::GenericLayout *layout);

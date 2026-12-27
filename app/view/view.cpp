@@ -123,6 +123,22 @@ bool isActualQtQuickGraphicsApiAccelerated(QSGRendererInterface::GraphicsApi api
            && api != QSGRendererInterface::Null;
 }
 
+QObject *
+containmentGraphicObject(Plasma::Containment *containment)
+{
+    if (!containment) {
+        return nullptr;
+    }
+
+    if (PlasmaQuick::AppletQuickItem::hasItemForApplet(containment)) {
+        if (auto *item = PlasmaQuick::AppletQuickItem::itemForApplet(containment)) {
+            return item;
+        }
+    }
+
+    return containment->property("_plasma_graphicObject").value<QObject *>();
+}
+
 }
 
 namespace Latte {
@@ -295,6 +311,15 @@ View::View(Plasma::Corona *corona, QScreen *targetScreen)
 View::~View()
 {
     m_inDelete = true;
+
+    if (containment() && containment()->property("_latte_view_object").value<QObject *>() == this) {
+        containment()->setProperty("_latte_view_object", QVariant::fromValue(static_cast<QObject *>(nullptr)));
+    }
+
+    if (QObject *graphicItem = containmentGraphicObject(containment()); graphicItem && graphicItem->property("_latte_view_object").value<QObject *>() == this) {
+        graphicItem->setProperty("_latte_view_object", QVariant::fromValue(static_cast<QObject *>(nullptr)));
+    }
+
     Q_EMIT qmlAboutToBeDestroyed();
 
     qApp->removeEventFilter(this);
@@ -510,7 +535,7 @@ void View::init(Plasma::Containment *plasma_containment)
 
     setLatteInterfaceProperties(plasma_containment);
 
-    QQuickItem *containmentGraphicItem = qobject_cast<QQuickItem *>(plasma_containment->property("_plasma_graphicObject").value<QObject *>());
+    QObject *containmentGraphicItem = containmentGraphicObject(plasma_containment);
 
     if (containmentGraphicItem) {
         setLatteInterfaceProperties(containmentGraphicItem);
@@ -1825,14 +1850,40 @@ void View::setInterfacesGraphicObj(Latte::Interfaces *ifaces)
     m_interfacesGraphicObj = ifaces;
 
     if (containment()) {
-        QQuickItem *containmentGraphicItem = qobject_cast<QQuickItem *>(containment()->property("_plasma_graphicObject").value<QObject *>());
+        QObject *graphicItem = containmentGraphicObject(containment());
 
-        if (containmentGraphicItem) {
-            containmentGraphicItem->setProperty("_latte_view_interfacesobject", QVariant::fromValue(m_interfacesGraphicObj));
+        if (graphicItem) {
+            graphicItem->setProperty("_latte_view_interfacesobject", QVariant::fromValue(m_interfacesGraphicObj));
         }
     }
 
     Q_EMIT interfacesGraphicObjChanged();
+}
+
+void View::syncContainmentInterfaces()
+{
+    if (!containment()) {
+        return;
+    }
+
+    containment()->setProperty("_latte_view_object", QVariant::fromValue(static_cast<QObject *>(this)));
+    QObject *graphicItem = containmentGraphicObject(containment());
+
+    if (!graphicItem) {
+        return;
+    }
+
+    graphicItem->setProperty("_latte_view_object", QVariant::fromValue(static_cast<QObject *>(this)));
+
+    auto *interfaces = graphicItem->property("_latte_view_interfacesobject").value<Latte::Interfaces *>();
+    if (!interfaces) {
+        interfaces = graphicItem->findChildren<Latte::Interfaces *>().value(0);
+    }
+
+    if (interfaces) {
+        interfaces->updateView();
+        setInterfacesGraphicObj(interfaces);
+    }
 }
 
 #ifdef LATTE_PLASMA_STORED_CONTAINMENT_SCREEN

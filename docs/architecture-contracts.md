@@ -26,3 +26,8 @@
   not replace the configured screen; disabling the option or its conditions
   restores that configuration. The primary Dock editor also keeps `keepAbove`
   after its KWin window is registered.
+- A containment's `Interfaces` instance can outlive its `View` window because
+  libplasma caches the containment graphic item. `GenericLayout::addView()`
+  calls `View::syncContainmentInterfaces()` after `setContainment()` to rebind
+  the reused `Interfaces`; `View::~View()` clears `_latte_view_object`
+  properties that still point to the dying view.

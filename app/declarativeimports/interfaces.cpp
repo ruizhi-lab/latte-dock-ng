@@ -18,7 +18,7 @@ Interfaces::Interfaces(QObject *parent)
     m_viewSyncTimer.setSingleShot(false);
 
     connect(&m_viewSyncTimer, &QTimer::timeout, this, [this]() {
-        if (!m_plasmoid) {
+        if (!activePropertySource()) {
             m_viewSyncTimer.stop();
             return;
         }
@@ -157,6 +157,10 @@ void Interfaces::setView(QObject *view)
     if (m_view) {
         connect(m_view, &QObject::destroyed, this, [this]() {
             setView(nullptr);
+            if (activePropertySource()) {
+                m_viewSyncAttempts = 0;
+                m_viewSyncTimer.start();
+            }
         });
     }
 

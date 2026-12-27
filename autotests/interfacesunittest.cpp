@@ -7,6 +7,8 @@
 
 #include <QSignalSpy>
 #include <QTest>
+#include <QVariant>
+#include <new>
 
 class InterfacesUnitTest : public QObject
 {
@@ -16,6 +18,9 @@ private Q_SLOTS:
     void syncsObjectsFromPlainInterfaceProperties();
     void dynamicPropertyChangesUpdateSyncedObjects();
     void destroyedSyncedObjectsAreCleared();
+    void retryTimerFindsReplacementAtUnchangedPointerValue();
+    void retryTimerDoesNotReattachClearedViewProperty();
+    void explicitUpdateViewRebindsReplacementAtUnchangedPointerValue();
 };
 
 void InterfacesUnitTest::syncsObjectsFromPlainInterfaceProperties()
@@ -77,6 +82,68 @@ void InterfacesUnitTest::destroyedSyncedObjectsAreCleared()
 
     QCOMPARE(interfaces.view(), nullptr);
     QVERIFY(viewChangedSpy.count() >= 2);
+}
+
+void InterfacesUnitTest::retryTimerFindsReplacementAtUnchangedPointerValue()
+{
+    Latte::Interfaces interfaces;
+    QObject iface;
+    alignas(QObject) unsigned char storage[sizeof(QObject)];
+
+    auto *firstView = new (storage) QObject;
+    iface.setProperty("_latte_view_object", QVariant::fromValue(firstView));
+    interfaces.setPlasmoidInterface(&iface);
+    QCOMPARE(interfaces.view(), firstView);
+
+    firstView->~QObject();
+    QCOMPARE(interfaces.view(), nullptr);
+
+    auto *secondView = new (storage) QObject;
+    iface.setProperty("_latte_view_object", QVariant::fromValue(secondView));
+
+    QTRY_COMPARE(interfaces.view(), secondView);
+    secondView->~QObject();
+}
+
+void InterfacesUnitTest::explicitUpdateViewRebindsReplacementAtUnchangedPointerValue()
+{
+    Latte::Interfaces interfaces;
+    QObject iface;
+    alignas(QObject) unsigned char storage[sizeof(QObject)];
+
+    auto *firstView = new (storage) QObject;
+    iface.setProperty("_latte_view_object", QVariant::fromValue(firstView));
+    interfaces.setPlasmoidInterface(&iface);
+    QCOMPARE(interfaces.view(), firstView);
+
+    firstView->~QObject();
+    QCOMPARE(interfaces.view(), nullptr);
+
+    auto *secondView = new (storage) QObject;
+    iface.setProperty("_latte_view_object", QVariant::fromValue(secondView));
+    QCOMPARE(interfaces.view(), nullptr);
+
+    interfaces.updateView();
+    QCOMPARE(interfaces.view(), secondView);
+    secondView->~QObject();
+}
+
+void InterfacesUnitTest::retryTimerDoesNotReattachClearedViewProperty()
+{
+    Latte::Interfaces interfaces;
+    QObject iface;
+    auto *view = new QObject;
+
+    iface.setProperty("_latte_view_object", QVariant::fromValue(view));
+    interfaces.setPlasmoidInterface(&iface);
+    QCOMPARE(interfaces.view(), view);
+
+    delete view;
+    QCOMPARE(interfaces.view(), nullptr);
+
+    iface.setProperty("_latte_view_object", QVariant::fromValue(static_cast<QObject *>(nullptr)));
+    QTest::qWait(200);
+    QCOMPARE(interfaces.view(), nullptr);
 }
 
 QTEST_GUILESS_MAIN(InterfacesUnitTest)

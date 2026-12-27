@@ -931,6 +931,7 @@ void GenericLayout::addView(Plasma::Containment *containment)
 
     latteView->init(containment);
     latteView->setContainment(containment);
+    latteView->syncContainmentInterfaces();
     latteView->setLayout(this);
 
     //! Keep explicit show call so copied docks become visible after cloning.

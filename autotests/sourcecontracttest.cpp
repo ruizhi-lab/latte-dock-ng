@@ -371,6 +371,7 @@ private Q_SLOTS:
     // itemForApplet migration — safe contexts vs regression-prone exclusions
     void appletItemForAppletInSafeContextsUsesPublicApi();
     void appletItemForAppletExcludedContextsPreservePropertyAccess();
+    void viewRecreationSyncsContainmentInterfaces();
     // Qt5→Qt6 migration guards — patterns that cause regressions
     void mouseButtonEnumUsesMiddleButtonNotMidButton();
     void taskMouseAreaSkipsInactivePreviewChecks();
@@ -4903,7 +4904,8 @@ void SourceContractTest::appletItemForAppletExcludedContextsPreservePropertyAcce
     // the applet). It now prefers itemForApplet(), see
     // appletAlternativesUseLattesOwnDialogOnPlasma65().
 
-    // view.cpp: containment-level lookups (containment graphic item positioning)
+    // view.cpp: containment graphic object prefers itemForApplet() and keeps
+    // _plasma_graphicObject as fallback (containment-level lookups)
     QFile view(QStringLiteral(LATTE_SOURCE_DIR "/app/view/view.cpp"));
     QVERIFY(view.open(QFile::ReadOnly));
     const QString viewSource = QString::fromUtf8(view.readAll());
@@ -4930,6 +4932,29 @@ void SourceContractTest::appletItemForAppletExcludedContextsPreservePropertyAcce
     QVERIFY(itemForAppletIdx >= 0);
     // Still has _plasma_graphicObject for containment-level lookups
     QVERIFY(ciSource.contains(QStringLiteral("_plasma_graphicObject")));
+}
+
+void SourceContractTest::viewRecreationSyncsContainmentInterfaces()
+{
+    QFile layoutFile(QStringLiteral(LATTE_SOURCE_DIR "/app/layout/genericlayout.cpp"));
+    QVERIFY(layoutFile.open(QFile::ReadOnly));
+    const QString layoutSource = QString::fromUtf8(layoutFile.readAll());
+
+    const int addView = layoutSource.indexOf(QStringLiteral("void GenericLayout::addView("));
+    QVERIFY(addView >= 0);
+    const int setContainment = layoutSource.indexOf(QStringLiteral("latteView->setContainment(containment);"), addView);
+    const int syncInterfaces = layoutSource.indexOf(QStringLiteral("latteView->syncContainmentInterfaces();"), setContainment);
+    const int setLayout = layoutSource.indexOf(QStringLiteral("latteView->setLayout(this);"), addView);
+    QVERIFY(setContainment > addView);
+    QVERIFY(syncInterfaces > setContainment);
+    QVERIFY(setLayout > syncInterfaces);
+
+    QFile viewFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/view.cpp"));
+    QVERIFY(viewFile.open(QFile::ReadOnly));
+    const QString viewSource = QString::fromUtf8(viewFile.readAll());
+    const int syncMethod = viewSource.indexOf(QStringLiteral("void View::syncContainmentInterfaces()"));
+    QVERIFY(syncMethod >= 0);
+    QVERIFY(viewSource.indexOf(QStringLiteral("interfaces->updateView();"), syncMethod) > syncMethod);
 }
 
 void SourceContractTest::mouseButtonEnumUsesMiddleButtonNotMidButton()
