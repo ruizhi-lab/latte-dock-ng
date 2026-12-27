@@ -217,7 +217,7 @@ private Q_SLOTS:
     void itemsAlignmentNormalizesDirectionsByFormFactor();
     void itemsAlignmentConfigDefaultsToCenter();
     void appearancePaletteExposesLayoutCustomColors();
-    void modernDockBackgroundShadowDefaultIsCompact();
+    void modernDockBackgroundShadowDefaultUsesSoftGradient();
     void classicCustomRadiusPreservesThemeDefaultShadow();
     void panelShadowSelectionMatrixIsStable();
     void switchingDockTypePreservesWheelAction();
@@ -367,6 +367,7 @@ private Q_SLOTS:
     void mainQmlCreateAppletItemRetryCeilingAt80();
     void mainQmlRetryTimerUsesDeclaredComponentNotStringCompilation();
     void mainQmlPanelCfgSyncTransparencySevenInputClasses();
+    void backgroundBlurRegionUpdatesWithoutTimer();
     void mainQmlOnInStartupChangedMustCheckLatteViewExists();
     // itemForApplet migration — safe contexts vs regression-prone exclusions
     void appletItemForAppletInSafeContextsUsesPublicApi();
@@ -2287,13 +2288,8 @@ void SourceContractTest::appearancePaletteExposesLayoutCustomColors()
     QVERIFY(colorizerSource.contains(QStringLiteral("return latteView.layout.scheme;")));
 }
 
-void SourceContractTest::modernDockBackgroundShadowDefaultIsCompact()
+void SourceContractTest::modernDockBackgroundShadowDefaultUsesSoftGradient()
 {
-    QFile constantsFile(QStringLiteral(LATTE_SOURCE_DIR "/declarativeimports/abilities/definition/metrics/Constants.qml"));
-    QVERIFY(constantsFile.open(QFile::ReadOnly));
-    const QString constantsSource = QString::fromUtf8(constantsFile.readAll());
-    QVERIFY(constantsSource.contains(QStringLiteral("kModernBackgroundShadowMinPixels: 6")));
-
     QFile qmlDirFile(QStringLiteral(LATTE_SOURCE_DIR "/declarativeimports/abilities/definition/qmldir"));
     QVERIFY(qmlDirFile.open(QFile::ReadOnly));
     const QString qmlDirSource = QString::fromUtf8(qmlDirFile.readAll());
@@ -2301,14 +2297,22 @@ void SourceContractTest::modernDockBackgroundShadowDefaultIsCompact()
 
     QFile backgroundFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/background/MultiLayered.qml"));
     QVERIFY(backgroundFile.open(QFile::ReadOnly));
-    const QString backgroundSource = QString::fromUtf8(backgroundFile.readAll());
-    QVERIFY(backgroundSource.contains(QStringLiteral("import org.kde.latte.abilities.definition as AbilityDefinition")));
-    QVERIFY(backgroundSource.contains(QStringLiteral("AbilityDefinition.MetricsConstants.kModernBackgroundShadowMinPixels")));
+    const QString backgroundSource = withoutComments(QString::fromUtf8(backgroundFile.readAll()));
+    QVERIFY(backgroundSource.contains(QStringLiteral("modernDefaultShadowSize: 24")));
     QVERIFY(backgroundSource.contains(
-                QStringLiteral("if (modernDockStyle && customDefShadowIsEnabled) {\n            return AbilityDefinition.MetricsConstants.kModernBackgroundShadowMinPixels;\n        }")));
-    QVERIFY(backgroundSource.contains(QStringLiteral("return customShadow; //! Modern default")));
-    QVERIFY(!backgroundSource.contains(QStringLiteral("return Math.max(10, customShadow); //! Modern default")));
-    QVERIFY(!backgroundSource.contains(QStringLiteral("return Math.max(AbilityDefinition.MetricsConstants.kModernBackgroundShadowMinPixels, customShadow);")));
+                QStringLiteral("if (modernDockStyle && customDefShadowIsEnabled) {\n            return barLine.modernDefaultShadowSize;\n        }")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("return customShadow;")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("shadowAlphaOffset: barLine.modernDockStyle ? 0 : 0.336")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("overlayedBackground.backgroundColor.b,\n                               0.28)")));
+
+    QFile shadowRectFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/colorizer/KirigamiShadowedRectangle.qml"));
+    QVERIFY(shadowRectFile.open(QFile::ReadOnly));
+    const QString shadowRectSource = withoutComments(QString::fromUtf8(shadowRectFile.readAll()));
+    QVERIFY(shadowRectSource.contains(QStringLiteral("shadow.color: main.effectiveShadowColor")));
+    QFile customBgFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/colorizer/CustomBackground.qml"));
+    QVERIFY(customBgFile.open(QFile::ReadOnly));
+    const QString customBgSource = withoutComments(QString::fromUtf8(customBgFile.readAll()));
+    QVERIFY(customBgSource.contains(QStringLiteral("shadowAlphaOffset + main.shadowColor.a")));
 }
 
 void SourceContractTest::classicCustomRadiusPreservesThemeDefaultShadow()
@@ -2336,6 +2340,9 @@ void SourceContractTest::panelShadowSelectionMatrixIsStable()
     QVERIFY(backgroundSource.contains(QStringLiteral("if (!barLine.customShadowIsEnabled) {\n                    return 0; //! shadows toggled off by user")));
     QVERIFY(backgroundSource.contains(QStringLiteral("if (barLine.customUserShadowIsEnabled) {\n                    return barLine.customShadow; //! user explicitly set a shadow size")));
     QVERIFY(backgroundSource.contains(QStringLiteral("|| !root.panelShadowsActive\n                                           || !themeHasShadow\n                                           || barLine.customShadowIsEnabled")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("readonly property bool modernFloatingBackground: barLine.modernDockStyle && barLine.hasAllBorders")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("borderWidth: barLine.modernFloatingBackground")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("overlayedBackground.backgroundColor.b,\n                               0.9)")));
 }
 
 void SourceContractTest::switchingDockTypePreservesWheelAction()
@@ -4850,6 +4857,39 @@ void SourceContractTest::mainQmlPanelCfgSyncTransparencySevenInputClasses()
         QVERIFY(src.contains(QStringLiteral("background.currentOpacity")));
         QVERIFY(src.contains(QStringLiteral("panelTransparency === -1")));
     }
+}
+
+void SourceContractTest::backgroundBlurRegionUpdatesWithoutTimer()
+{
+    QFile file(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/background/MultiLayered.qml"));
+    QVERIFY(file.open(QFile::ReadOnly));
+    const QString source = withoutComments(QString::fromUtf8(file.readAll()));
+
+    const int updateStart = source.indexOf(QStringLiteral("function updateEffectsArea()"));
+    const int updateEnd = source.indexOf(QStringLiteral("function invUpdateEffectsArea()"), updateStart);
+    QVERIFY(updateStart >= 0);
+    QVERIFY(updateEnd > updateStart);
+    const QString updateFunction = source.mid(updateStart, updateEnd - updateStart);
+    QVERIFY(updateFunction.contains(QStringLiteral("invUpdateEffectsArea();")));
+    QVERIFY(updateFunction.contains(QStringLiteral("Qt.callLater(invUpdateEffectsArea);")));
+    QVERIFY(!source.contains(QStringLiteral("updateEffectsAreaTimer")));
+
+    QFile effectsFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/effects.cpp"));
+    QVERIFY(effectsFile.open(QFile::ReadOnly));
+    const QString effectsSource = withoutComments(QString::fromUtf8(effectsFile.readAll()));
+    const int clipPosition = effectsSource.indexOf(QStringLiteral("fixedMask = fixedMask.intersected(QRect(0, 0, m_view->width(), m_view->height()));"));
+    const int sizeCheckPosition = effectsSource.indexOf(QStringLiteral("fixedMask.boundingRect().width() >= minBlurRegionSize"));
+    QVERIFY(clipPosition >= 0);
+    QVERIFY(sizeCheckPosition > clipPosition);
+    QVERIFY(effectsSource.contains(QStringLiteral("fixedMask.boundingRect().height() >= minBlurRegionSize")));
+    QVERIFY(effectsSource.contains(QStringLiteral("baseRect.adjusted(inset, inset, -inset, -inset)")));
+    QVERIFY(effectsSource.contains(QStringLiteral("roundedBackgroundRegion(")));
+    QVERIFY(!effectsSource.contains(QStringLiteral("customMask(")));
+
+    QFile bindingsFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/BindingsExternal.qml"));
+    QVERIFY(bindingsFile.open(QFile::ReadOnly));
+    const QString bindingsSource = withoutComments(QString::fromUtf8(bindingsFile.readAll()));
+    QVERIFY(bindingsSource.contains(QStringLiteral("property: \"backgroundBlurInset\"")));
 }
 
 void SourceContractTest::mainQmlOnInStartupChangedMustCheckLatteViewExists()

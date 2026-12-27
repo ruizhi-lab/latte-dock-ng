@@ -45,6 +45,7 @@ void Effects::init()
     connect(this, &Effects::effectiveBackgroundOpacityChanged, this, &Effects::updateEffects);
     connect(this, &Effects::backgroundCornersMaskChanged, this, &Effects::updateEffects);
     connect(this, &Effects::backgroundRadiusEnabledChanged, this, &Effects::updateEffects);
+    connect(this, &Effects::backgroundBlurInsetChanged, this, &Effects::updateEffects);
     connect(this, &Effects::drawEffectsChanged, this, &Effects::updateEffects);
     connect(this, &Effects::enabledBordersChanged, this, &Effects::updateEffects);
     connect(this, &Effects::rectChanged, this, &Effects::updateEffects);
@@ -188,6 +189,26 @@ void Effects::setForceTopBorder(bool draw)
     m_forceTopBorder = draw;
     m_bordersCacheValid = false;
     updateEnabledBorders();
+}
+
+int Effects::backgroundBlurInset() const
+{
+    return m_backgroundBlurInset;
+}
+
+void Effects::setBackgroundBlurInset(int inset)
+{
+    inset = qMax(0, inset);
+    if (m_backgroundBlurInset == inset) {
+        return;
+    }
+
+    m_backgroundBlurInset = inset;
+    Q_EMIT backgroundBlurInsetChanged();
+
+    if (m_view) {
+        m_view->update();
+    }
 }
 
 int Effects::backgroundRadius()
@@ -405,39 +426,6 @@ void Effects::removeUnitedMaskRegion(const QString &regionid)
     Q_EMIT unitedMaskRegionsChanged();
 }
 
-QRegion Effects::customMask(const QRect &rect)
-{
-    QRegion result = rect;
-    int dx = rect.right() - m_cornersMaskRegion.topLeft.boundingRect().width() + 1;
-    int dy = rect.bottom() - m_cornersMaskRegion.topLeft.boundingRect().height() + 1;
-
-    if (m_hasTopLeftCorner) {
-        QRegion tl = m_cornersMaskRegion.topLeft;
-        tl.translate(rect.x(), rect.y());
-        result = result.subtracted(tl);
-    }
-
-    if (m_hasTopRightCorner) {
-        QRegion tr = m_cornersMaskRegion.topRight;
-        tr.translate(rect.x() + dx, rect.y());
-        result = result.subtracted(tr);
-    }
-
-    if (m_hasBottomRightCorner) {
-        QRegion br = m_cornersMaskRegion.bottomRight;
-        br.translate(rect.x() + dx, rect.y() + dy);
-        result = result.subtracted(br);
-    }
-
-    if (m_hasBottomLeftCorner) {
-        QRegion bl = m_cornersMaskRegion.bottomLeft;
-        bl.translate(rect.x(), rect.y() + dy);
-        result = result.subtracted(bl);
-    }
-
-    return result;
-}
-
 QRegion Effects::maskCombinedRegion()
 {
     QRegion region = m_mask;
@@ -499,15 +487,19 @@ void Effects::updateEffects()
         // Only skip when the user explicitly set near-opaque (>= 95%).
         bool skipForGhosting = (m_backgroundOpacity != -1.0f
                                 && m_backgroundOpacity >= 0.95f);
-
         if (!m_rect.isNull() && !m_rect.isEmpty()
             && m_rect != VisibilityManager::ISHIDDENMASK
             && !skipForGhosting) {
             QRegion backMask;
 
             if (m_backgroundRadiusEnabled) {
-                //! CustomBackground way
-                backMask = customMask(QRect(0, 0, m_rect.width(), m_rect.height()));
+                //! CustomBackground way; keep the binary blur mask beneath the floating pill rim
+                const int inset = qBound(0, m_backgroundBlurInset, (qMin(m_rect.width(), m_rect.height()) - 1) / 2);
+                const QRect baseRect = QRect(0, 0, m_rect.width(), m_rect.height());
+                backMask = roundedBackgroundRegion(baseRect.adjusted(inset, inset, -inset, -inset),
+                                                   qMax(0, m_backgroundRadius - inset),
+                                                   m_hasTopLeftCorner, m_hasTopRightCorner,
+                                                   m_hasBottomLeftCorner, m_hasBottomRightCorner);
             } else {
                 //! Plasma::Theme way
                 //! this is used when compositing is disabled and provides
@@ -541,7 +533,15 @@ void Effects::updateEffects()
                 fixedMask = QRect(fX, fY, m_rect.width(), m_rect.height());
             }
 
-            if (!fixedMask.isEmpty()) {
+            fixedMask = fixedMask.intersected(QRect(0, 0, m_view->width(), m_view->height()));
+
+            // KWin can downsample a blur four times; smaller regions can produce
+            // zero-sized framebuffer dimensions during that sequence.
+            constexpr int minBlurRegionSize{16};
+
+            if (!fixedMask.isEmpty()
+                && fixedMask.boundingRect().width() >= minBlurRegionSize
+                && fixedMask.boundingRect().height() >= minBlurRegionSize) {
                 clearEffects = false;
                 KWindowEffects::enableBlurBehind(m_view, true, fixedMask);
                 KWindowEffects::enableBackgroundContrast(m_view,

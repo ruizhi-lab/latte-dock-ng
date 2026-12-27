@@ -15,6 +15,8 @@ Item{
     property int borderWidth: 0
     property int roundness: 0
     property int shadowSize: 0
+    property real shadowAlphaOffset: 0.336
+    readonly property color effectiveShadowColor: Qt.rgba(main.shadowColor.r, main.shadowColor.g, main.shadowColor.b, Math.min(1, main.shadowAlphaOffset + main.shadowColor.a))
 
     property real backgroundOpacity: 1.0
 
@@ -117,7 +119,6 @@ Item{
         id: painter
         anchors.verticalCenter: parent.verticalCenter
         anchors.horizontalCenter: parent.horizontalCenter
-        opacity: backgroundOpacity
 
         width: {
             if (main.isHorizontal) {
@@ -161,7 +162,7 @@ Item{
         }
 
         radius: drawWithoutRoundness ? 0 : roundness
-        color: main.backgroundColor
+        color: Qt.rgba(main.backgroundColor.r, main.backgroundColor.g, main.backgroundColor.b, main.backgroundOpacity * main.backgroundColor.a)
         border.width: main.borderWidth
         border.color: main.borderColor
 

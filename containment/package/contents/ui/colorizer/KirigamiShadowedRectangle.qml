@@ -11,7 +11,6 @@ Kirigami.ShadowedRectangle {
     radius: painter.radius
     color: "transparent"
     shadow.size: main.shadowSize
-    //! WORKAROUND, plasma theme shadow color compared to KirigamiShadowedRectangle drawn shadow has an alpha difference. This way
-    //! we make sure that when the user uses the same shadow size with plasma theme original one we draw the same shadow compared visually
-    shadow.color: Qt.rgba(main.shadowColor.r, main.shadowColor.g, main.shadowColor.b, Math.min(1, 0.336 + main.shadowColor.a))
+    //! Default alpha offset matches Plasma theme SVG shadows; Modern sets it to 0 for its explicit soft alpha.
+    shadow.color: main.effectiveShadowColor
 }

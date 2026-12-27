@@ -13,12 +13,57 @@
 #include <QList>
 #include <QMargins>
 #include <QRect>
+#include <QRegion>
+
+#include <cmath>
 
 // Plasma
 #include <Plasma/Plasma>
 
 namespace Latte {
 namespace ViewPart {
+
+inline QRegion roundedBackgroundRegion(const QRect &rect, int radius,
+                                       bool topLeftCorner, bool topRightCorner,
+                                       bool bottomLeftCorner, bool bottomRightCorner)
+{
+    QRegion result(QRect(0, 0, 0, 0));
+    const int w = rect.width();
+    const int h = rect.height();
+    if (w <= 0 || h <= 0) {
+        return result;
+    }
+
+    const int r = qBound(0, radius, qMin(w, h) / 2);
+    for (int row = 0; row < h; ++row) {
+        int leftInset = 0;
+        int rightInset = 0;
+        const bool topRow = row < r;
+        const bool bottomRow = row >= h - r;
+
+        if (r > 0 && (topRow || bottomRow)) {
+            const double centerY = topRow ? static_cast<double>(r) : static_cast<double>(h - r);
+            const double dy = static_cast<double>(row) + 0.5 - centerY;
+            const double chord = std::sqrt(qMax(0.0, static_cast<double>(r * r) - dy * dy));
+            const int inset = qMax(0, qCeil(r - chord - 0.5));
+
+            if (topRow) {
+                leftInset = topLeftCorner ? inset : 0;
+                rightInset = topRightCorner ? inset : 0;
+            } else {
+                leftInset = bottomLeftCorner ? inset : 0;
+                rightInset = bottomRightCorner ? inset : 0;
+            }
+        }
+
+        const int rowWidth = w - leftInset - rightInset;
+        if (rowWidth > 0) {
+            result += QRect(rect.x() + leftInset, rect.y() + row, rowWidth, 1);
+        }
+    }
+
+    return result;
+}
 
 inline bool horizontalDockTouchesLeftLengthEdge(Types::Alignment alignment, float maxLength, float offset)
 {

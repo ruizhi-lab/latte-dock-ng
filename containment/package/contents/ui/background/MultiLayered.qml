@@ -13,7 +13,6 @@ import org.kde.ksvg as KSvg
 import org.kde.kirigami as Kirigami
 
 import org.kde.latte.core as LatteCore
-import org.kde.latte.abilities.definition as AbilityDefinition
 
 import "../colorizer" as Colorizer
 
@@ -22,6 +21,7 @@ BackgroundProperties{
 
     readonly property alias panelBackgroundSvg: solidBackground
     readonly property bool modernDockStyle: root.roundedBackgroundEnabled
+    readonly property bool modernFloatingBackground: barLine.modernDockStyle && barLine.hasAllBorders
     readonly property int visualAlignment: latteView && latteView.alignment !== LatteCore.types.NoneAlignment ? latteView.alignment : myView.alignment
 
     //! Layer 0: Multi-Layer container in order to provide a consistent final element that acts
@@ -42,6 +42,7 @@ BackgroundProperties{
 
     readonly property int modernThicknessPadding: Math.max(6, Math.round(metrics.iconSize * 0.18))
     readonly property int modernLengthEndPadding: modernThicknessPadding
+    readonly property int modernDefaultShadowSize: 24
     readonly property int modernMaxThicknessPadding: Math.max(6, Math.round(metrics.maxIconSize * 0.18))
     readonly property real modernContentLength: root.isHorizontal ? layoutsContainerItem.mainLayout.implicitWidth : layoutsContainerItem.mainLayout.implicitHeight
 
@@ -311,7 +312,7 @@ BackgroundProperties{
     }
     readonly property int customShadow: {
         if (modernDockStyle && customDefShadowIsEnabled) {
-            return AbilityDefinition.MetricsConstants.kModernBackgroundShadowMinPixels;
+            return barLine.modernDefaultShadowSize;
         }
 
         if (customDefShadowIsEnabled && themeExtendedBackground) {
@@ -472,10 +473,8 @@ BackgroundProperties{
         }
 
         function updateEffectsArea() {
-            if (!updateEffectsAreaTimer.running) {
-                invUpdateEffectsArea(); // immediate update on first geometry change — eliminates compositor mask lag
-                updateEffectsAreaTimer.start(); // debounce subsequent rapid changes
-            }
+            invUpdateEffectsArea();
+            Qt.callLater(invUpdateEffectsArea);
         }
 
         function invUpdateEffectsArea(){
@@ -508,12 +507,6 @@ BackgroundProperties{
             }
 
             latteView.effects.rect = efGeometry;
-        }
-
-        Timer {
-            id: updateEffectsAreaTimer
-            interval: 11 //! 90Hz or 90calls/sec
-            onTriggered: solidBackground.invUpdateEffectsArea();
         }
 
         enabledBorders: latteView && latteView.effects ? latteView.effects.enabledBorders : KSvg.FrameSvg.NoBorder
@@ -574,7 +567,13 @@ BackgroundProperties{
         }
 
         backgroundColor: colorizerManager.backgroundColor
-        shadowColor: barLine.modernDockStyle ? Qt.rgba(0, 0, 0, 0.35) : barLine.customShadowColor
+        shadowColor: barLine.modernDockStyle
+                     ? Qt.rgba(overlayedBackground.backgroundColor.r,
+                               overlayedBackground.backgroundColor.g,
+                               overlayedBackground.backgroundColor.b,
+                               0.28)
+                     : barLine.customShadowColor
+        shadowAlphaOffset: barLine.modernDockStyle ? 0 : 0.336
         shadowSize: {
             if (barLine.modernDockStyle) {
                 if (!barLine.customShadowIsEnabled) {
@@ -587,10 +586,27 @@ BackgroundProperties{
             }
             return barLine.customShadowIsEnabled ? barLine.customShadow : 0;
         }
-        borderWidth: barLine.modernDockStyle ? 1 : 0
-        borderColor: barLine.modernDockStyle
-                     ? Qt.rgba(colorizerManager.outlineColor.r, colorizerManager.outlineColor.g, colorizerManager.outlineColor.b, 0.55)
-                     : "transparent"
+        borderWidth: barLine.modernFloatingBackground
+                     ? 2
+                     : barLine.modernDockStyle ? (overlayedBackground.shadowSize > 0 ? 1 : 2) : 0
+        borderColor: {
+            if (!barLine.modernDockStyle) {
+                return "transparent";
+            }
+            if (barLine.modernFloatingBackground) {
+                return Qt.rgba(overlayedBackground.backgroundColor.r,
+                               overlayedBackground.backgroundColor.g,
+                               overlayedBackground.backgroundColor.b,
+                               0.9);
+            }
+            if (overlayedBackground.shadowSize > 0) {
+                return Qt.rgba(colorizerManager.outlineColor.r, colorizerManager.outlineColor.g, colorizerManager.outlineColor.b, 0.55);
+            }
+            return Qt.rgba(overlayedBackground.backgroundColor.r,
+                           overlayedBackground.backgroundColor.g,
+                           overlayedBackground.backgroundColor.b,
+                           0.85);
+        }
 
         roundness: {
             if (barLine.customRadiusIsEnabled) {
