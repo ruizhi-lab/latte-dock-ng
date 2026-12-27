@@ -570,9 +570,16 @@ BackgroundProperties{
         }
 
         backgroundColor: colorizerManager.backgroundColor
-        shadowColor: barLine.modernDockStyle
-                     ? Qt.rgba(0, 0, 0, barLine.modernGlassIsDark ? 0.2 : 0.16)
-                     : barLine.customShadowColor
+        shadowColor: {
+            if (!barLine.modernDockStyle) {
+                return barLine.customShadowColor;
+            }
+            if (barLine.modernGlassIsDark) {
+                const lighterPanel = Qt.lighter(overlayedBackground.backgroundColor, 2.0);
+                return Qt.rgba(lighterPanel.r, lighterPanel.g, lighterPanel.b, 0.3);
+            }
+            return Qt.rgba(0, 0, 0, 0.16);
+        }
         shadowAlphaOffset: barLine.modernDockStyle ? 0 : 0.336
         shadowSize: {
             if (barLine.modernDockStyle) {
@@ -587,14 +594,14 @@ BackgroundProperties{
             return barLine.customShadowIsEnabled ? barLine.customShadow : 0;
         }
         borderWidth: barLine.modernFloatingBackground
-                     ? 1
+                     ? (barLine.modernGlassIsDark ? 0 : 1)
                      : barLine.modernDockStyle ? (overlayedBackground.shadowSize > 0 ? 1 : 2) : 0
         borderColor: {
             if (!barLine.modernDockStyle) {
                 return "transparent";
             }
             if (barLine.modernFloatingBackground) {
-                return Qt.rgba(1, 1, 1, barLine.modernGlassIsDark ? 0.22 : 0.4);
+                return barLine.modernGlassIsDark ? "transparent" : Qt.rgba(1, 1, 1, 0.4);
             }
             if (overlayedBackground.shadowSize > 0) {
                 return Qt.rgba(colorizerManager.outlineColor.r, colorizerManager.outlineColor.g, colorizerManager.outlineColor.b, 0.55);
