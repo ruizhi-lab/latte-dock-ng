@@ -13,7 +13,6 @@ import org.kde.ksvg as KSvg
 import org.kde.kirigami as Kirigami
 
 import org.kde.latte.core as LatteCore
-import org.kde.latte.abilities.definition as AbilityDefinition
 
 import "../colorizer" as Colorizer
 
@@ -43,6 +42,7 @@ BackgroundProperties{
 
     readonly property int modernThicknessPadding: Math.max(6, Math.round(metrics.iconSize * 0.18))
     readonly property int modernLengthEndPadding: modernThicknessPadding
+    readonly property int modernDefaultShadowSize: 24
     readonly property int modernMaxThicknessPadding: Math.max(6, Math.round(metrics.maxIconSize * 0.18))
     readonly property real modernContentLength: root.isHorizontal ? layoutsContainerItem.mainLayout.implicitWidth : layoutsContainerItem.mainLayout.implicitHeight
 
@@ -312,7 +312,7 @@ BackgroundProperties{
     }
     readonly property int customShadow: {
         if (modernDockStyle && customDefShadowIsEnabled) {
-            return AbilityDefinition.MetricsConstants.kModernBackgroundShadowMinPixels;
+            return barLine.modernDefaultShadowSize;
         }
 
         if (customDefShadowIsEnabled && themeExtendedBackground) {
@@ -567,7 +567,13 @@ BackgroundProperties{
         }
 
         backgroundColor: colorizerManager.backgroundColor
-        shadowColor: barLine.modernDockStyle ? Qt.rgba(0, 0, 0, 0.35) : barLine.customShadowColor
+        shadowColor: barLine.modernDockStyle
+                     ? Qt.rgba(overlayedBackground.backgroundColor.r,
+                               overlayedBackground.backgroundColor.g,
+                               overlayedBackground.backgroundColor.b,
+                               0.28)
+                     : barLine.customShadowColor
+        shadowAlphaOffset: barLine.modernDockStyle ? 0 : 0.336
         shadowSize: {
             if (barLine.modernDockStyle) {
                 if (!barLine.customShadowIsEnabled) {

@@ -15,6 +15,8 @@ Item{
     property int borderWidth: 0
     property int roundness: 0
     property int shadowSize: 0
+    property real shadowAlphaOffset: 0.336
+    readonly property color effectiveShadowColor: Qt.rgba(main.shadowColor.r, main.shadowColor.g, main.shadowColor.b, Math.min(1, main.shadowAlphaOffset + main.shadowColor.a))
 
     property real backgroundOpacity: 1.0
 
