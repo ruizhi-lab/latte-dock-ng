@@ -3957,3 +3957,13 @@ msgstr "ドックのプリセットを復元できませんでした。詳細は
 #, kde-format
 msgid "Restore all Dock options to the current Classic or Modern preset. Keep the screen, edge, launchers and widgets"
 msgstr "ドックのすべてのオプションを、現在のクラシックまたはモダンスタイルのプリセットに戻します。画面、配置する辺、ランチャー、ウィジェットは保持します"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soft glass edge"
+msgstr "Soft glass edge"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
+msgstr "浮遊する Modern ドックの縁をグラデーションと柔らかな影でなめらかにします"

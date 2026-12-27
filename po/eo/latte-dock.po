@@ -3903,3 +3903,13 @@ msgstr "Ne eblis restarigi la dokan antaŭagordon. Vidu la sencimigan protokolon
 #, kde-format
 msgid "Restore all Dock options to the current Classic or Modern preset. Keep the screen, edge, launchers and widgets"
 msgstr "Restarigi ĉiujn dokajn opciojn laŭ la nuna klasika aŭ moderna antaŭagordo. Konservi la ekranon, randon, lanĉilojn kaj fenestraĵojn"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soft glass edge"
+msgstr "Soft glass edge"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
+msgstr "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"

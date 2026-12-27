@@ -203,6 +203,13 @@ Item {
     }
 
     Binding{
+        target: bindingsExternal.background
+        property: "glassEdgeEnabled"
+        when: bindingsExternal.background
+        value: bindingsExternal.plasmoid.configuration.smoothGlassEdge
+    }
+
+    Binding{
         target: latteView && latteView.effects ? latteView.effects : null
         property: "backgroundOpacity"
         when: latteView && latteView.effects

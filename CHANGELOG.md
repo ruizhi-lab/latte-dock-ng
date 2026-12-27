@@ -1,3 +1,48 @@
+## [v1.5.14]
+
+### Added
+
+- Add a **Soft glass edge** switch in **Appearance → Background** (available in
+  both basic and advanced editor modes, enabled by default) for floating Modern
+  backgrounds. Turning it off restores the previous Modern border and compact
+  shadow.
+- Adapt floating Modern glass defaults to dark and light Plasma color schemes:
+  dark mode uses a panel-colored outer fade with clearer glass, while light mode
+  keeps a thin specular highlight rim and milkier glass. Explicit user opacity
+  settings still take priority.
+- Add a `latte-translations` project skill documenting UI catalog and offline
+  handbook terminology, US-English key-term fallback and local LLM review rules.
+
+### Fixed
+
+- Smooth rounded Modern dock blur edges and eliminate bright inner rim lines on
+  high-contrast wallpapers at fractional display scales. Custom background
+  opacity now applies only to the fill (so border alpha is not double-scaled),
+  and blur regions use symmetric rounded geometry with a small inset beneath
+  the glass edge instead of the legacy corner-cutout mask.
+- Replace the dark Modern compact shadow band with a wider, softer outer shadow
+  gradient and synchronize blur-region updates with surface frames so blur
+  follows dock resizing without trailing or tiny stale regions. Frame-synchronized
+  blur needs Plasma 6.7.0 and KDE Frameworks 6.24.0 or newer at runtime; source
+  build dependency floors are unchanged.
+- Rebind containment interfaces and restore view state when libplasma reuses a
+  containment after a screen disconnect and reconnect.
+
+### Documentation and translations
+
+- Document `Soft glass edge` and Modern glass defaults in all 41 offline user
+  guides and complete the 40 interface `latte-dock` translation catalogs with
+  curated local text or US-English key-term fallbacks.
+
+### Verification
+
+- Local GCC and Clang Release builds with `-DVERSION=1.5.14` pass all 72 CTest
+  suites, and `qmllint-local-check` passes with no added diagnostics. Plasma
+  runtime retesting on Plasma 6.7.6 at 1.7 scale covered dark and light color
+  schemes, edge falloff, clean shutdown and the editor switch.
+- Local Clazy was skipped because `clazy-standalone` is not installed locally.
+  The GitHub Build and Release workflows are the publication gate.
+
 ## [v1.5.13]
 
 ### Added

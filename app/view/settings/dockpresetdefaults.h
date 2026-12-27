@@ -73,6 +73,7 @@ dockKeys()
         QStringLiteral("shadowOpacity"),
         QStringLiteral("shadowSize"),
         QStringLiteral("singleRowLayout"),
+        QStringLiteral("smoothGlassEdge"),
         QStringLiteral("solidBackgroundForMaximized"),
         QStringLiteral("themeColors"),
         QStringLiteral("thickMargin"),

@@ -4058,3 +4058,13 @@ msgstr "Rıhtım ön ayarı geri yüklenemedi. Ayrıntılar için hata ayıklama
 #, kde-format
 msgid "Restore all Dock options to the current Classic or Modern preset. Keep the screen, edge, launchers and widgets"
 msgstr "Tüm rıhtım seçeneklerini geçerli Klasik veya Modern ön ayara geri yükleyin. Ekranı, kenarı, başlatıcıları ve araç takımlarını koruyun"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soft glass edge"
+msgstr "Soft glass edge"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
+msgstr "Yüzen Modern dock kenarlarına yumuşak bir geçiş ve hafif bir gölge kazandırır"

@@ -4819,3 +4819,13 @@ msgstr "Predvoľbu doku sa nepodarilo obnoviť. Podrobnosti nájdete v ladiacom 
 #, kde-format
 msgid "Restore all Dock options to the current Classic or Modern preset. Keep the screen, edge, launchers and widgets"
 msgstr "Obnoviť všetky voľby doku na aktuálnu klasickú alebo modernú predvoľbu. Zachovať obrazovku, okraj, spúšťače a miniaplikácie"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soft glass edge"
+msgstr "Soft glass edge"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
+msgstr "Zmäkčuje okraje plávajúceho docku Modern mäkkým prechodom a jemným tieňom"

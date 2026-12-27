@@ -4107,3 +4107,13 @@ msgstr "No s’ha pogut restaurar la predefinició del moll. Consulta el registr
 #, kde-format
 msgid "Restore all Dock options to the current Classic or Modern preset. Keep the screen, edge, launchers and widgets"
 msgstr "Restaura totes les opcions del moll a la predefinició clàssica o moderna actual. Mantén la pantalla, la vora, els llançadors i els ginys"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soft glass edge"
+msgstr "Soft glass edge"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
+msgstr "Suavitza les vores del dock Modern flotant amb un degradat suau i una ombra suau"

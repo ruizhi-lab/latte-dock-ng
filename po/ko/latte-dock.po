@@ -4530,3 +4530,13 @@ msgstr "독 사전 설정을 복원할 수 없습니다. 자세한 내용은 디
 #, kde-format
 msgid "Restore all Dock options to the current Classic or Modern preset. Keep the screen, edge, launchers and widgets"
 msgstr "모든 독 옵션을 현재 클래식 또는 모던 사전 설정으로 복원합니다. 화면, 배치할 가장자리, 실행기와 위젯은 유지합니다"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soft glass edge"
+msgstr "Soft glass edge"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
+msgstr "자연스러운 그라데이션과 부드러운 그림자로 부유하는 Modern 도크의 가장자리를 부드럽게 합니다"

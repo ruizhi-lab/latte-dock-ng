@@ -156,6 +156,10 @@
     <entry name="blurEnabled" type="Bool">
       <default>false</default>
     </entry>
+    <entry name="smoothGlassEdge" type="Bool">
+      <default>true</default>
+      <label>soft glass-colored edge fade and gentle shadow for floating Modern docks</label>
+    </entry>
     <entry name="backgroundOnlyOnMaximized" type="Bool">
       <default>false</default>
     </entry>

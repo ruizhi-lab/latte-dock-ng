@@ -4895,3 +4895,13 @@ msgstr "Telakan esiasetusta ei voitu palauttaa. Lisätietoja on virheenpaikannus
 #, kde-format
 msgid "Restore all Dock options to the current Classic or Modern preset. Keep the screen, edge, launchers and widgets"
 msgstr "Palauta kaikki telakan valinnat nykyiseen klassiseen tai moderniin esiasetukseen. Säilytä näyttö, reuna, käynnistimet ja sovelmat"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soft glass edge"
+msgstr "Soft glass edge"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
+msgstr "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"

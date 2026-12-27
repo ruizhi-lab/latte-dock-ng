@@ -42,7 +42,10 @@ for the same control.
 
 All interface languages have complete guide pages, translated from the English
 source. Keep established software terminology where a suitable translation is
-unavailable. When adding an interface language, create
+unavailable. Do not force literal translations for coined feature names or
+key terms that lack a standard computing equivalent in a locale; use US
+English for those key terms (and for full strings only when no natural local
+wording is reliable). When adding an interface language, create
 `docs/help/<code>/index.html` with the same section IDs, group rows, advanced
 badges and table row counts, add its option to every page's selector, and run
 `handbookdocumenttest`. Do not add an untranslated copy under a non-English

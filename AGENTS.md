@@ -23,5 +23,7 @@
 - [Code changes](.agents/skills/latte-code-changes/SKILL.md) for implementation.
 - [Runtime retest](.agents/skills/latte-runtime-retest/SKILL.md) for Plasma tests.
 - [Release](.agents/skills/latte-release/SKILL.md) for an explicit release request.
+- [Translations](.agents/skills/latte-translations/SKILL.md) for UI `.po` and offline
+  helper guide updates, terminology fallbacks, and local LLM translation checks.
 - [Performance validation](.agents/skills/latte-performance/SKILL.md) for
   profiling and regression checks.

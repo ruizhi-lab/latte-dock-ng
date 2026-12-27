@@ -3945,3 +3945,13 @@ msgstr "Klarte ikkje tilbakestilla førehandsvalet for dokka. Sjå feilsøkjings
 #, kde-format
 msgid "Restore all Dock options to the current Classic or Modern preset. Keep the screen, edge, launchers and widgets"
 msgstr "Tilbakestill alle dokkval til det gjeldande klassiske eller moderne førehandsvalet. Behald skjerm, skjermkant, programstartarar og skjermelement"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soft glass edge"
+msgstr "Soft glass edge"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
+msgstr "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"

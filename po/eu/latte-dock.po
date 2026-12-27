@@ -4966,3 +4966,13 @@ msgstr "Ezin izan da kaiaren aurrezarpena leheneratu. Ikusi arazketa-egunkaria x
 #, kde-format
 msgid "Restore all Dock options to the current Classic or Modern preset. Keep the screen, edge, launchers and widgets"
 msgstr "Leheneratu kaiaren aukera guztiak uneko aurrezarpen klasiko edo modernora. Mantendu pantaila, ertza, abiarazleak eta trepetak"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soft glass edge"
+msgstr "Soft glass edge"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
+msgstr "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"

@@ -40,7 +40,7 @@ let
   buildInputs = runtimeInputs ++ [ kdePackages.plasma-wayland-protocols ];
   package = stdenv.mkDerivation {
     pname = "latte-dock-ng";
-    version = "1.5.13";
+    version = "1.5.14";
 
     src = lib.cleanSource ./.;
 

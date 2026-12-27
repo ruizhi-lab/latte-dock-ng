@@ -4094,3 +4094,13 @@ msgstr "Presetarea docului nu a putut fi restabilită. Consultați jurnalul de d
 #, kde-format
 msgid "Restore all Dock options to the current Classic or Modern preset. Keep the screen, edge, launchers and widgets"
 msgstr "Restabilește toate opțiunile docului la presetarea clasică sau modernă actuală. Păstrează ecranul, marginea, lansatorii și controalele grafice"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soft glass edge"
+msgstr "Soft glass edge"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
+msgstr "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"

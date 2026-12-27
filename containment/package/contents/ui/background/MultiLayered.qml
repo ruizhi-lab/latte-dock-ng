@@ -21,7 +21,8 @@ BackgroundProperties{
 
     readonly property alias panelBackgroundSvg: solidBackground
     readonly property bool modernDockStyle: root.roundedBackgroundEnabled
-    readonly property bool modernFloatingBackground: barLine.modernDockStyle && barLine.hasAllBorders
+    property bool glassEdgeEnabled: true
+    readonly property bool modernFloatingBackground: barLine.modernDockStyle && barLine.hasAllBorders && barLine.glassEdgeEnabled
     readonly property real themeBackgroundLuminance: Kirigami.Theme.backgroundColor.r * 0.299 + Kirigami.Theme.backgroundColor.g * 0.587 + Kirigami.Theme.backgroundColor.b * 0.114
     readonly property bool modernGlassIsDark: barLine.themeBackgroundLuminance < 0.5
     readonly property real modernDefaultGlassOpacity: barLine.modernGlassIsDark ? 0.5 : 0.58
@@ -315,7 +316,7 @@ BackgroundProperties{
     }
     readonly property int customShadow: {
         if (modernDockStyle && customDefShadowIsEnabled) {
-            return barLine.modernDefaultShadowSize;
+            return barLine.glassEdgeEnabled ? barLine.modernDefaultShadowSize : 6;
         }
 
         if (customDefShadowIsEnabled && themeExtendedBackground) {
@@ -571,8 +572,8 @@ BackgroundProperties{
 
         backgroundColor: colorizerManager.backgroundColor
         shadowColor: {
-            if (!barLine.modernDockStyle) {
-                return barLine.customShadowColor;
+            if (!barLine.modernDockStyle || !barLine.glassEdgeEnabled) {
+                return barLine.modernDockStyle ? Qt.rgba(0, 0, 0, 0.35) : barLine.customShadowColor;
             }
             if (barLine.modernGlassIsDark) {
                 const lighterPanel = Qt.lighter(overlayedBackground.backgroundColor, 2.0);
@@ -580,7 +581,7 @@ BackgroundProperties{
             }
             return Qt.rgba(0, 0, 0, 0.16);
         }
-        shadowAlphaOffset: barLine.modernDockStyle ? 0 : 0.336
+        shadowAlphaOffset: barLine.modernDockStyle && barLine.glassEdgeEnabled ? 0 : 0.336
         shadowSize: {
             if (barLine.modernDockStyle) {
                 if (!barLine.customShadowIsEnabled) {
@@ -626,7 +627,7 @@ BackgroundProperties{
             } else if (!root.userShowPanelBackground || root.forcePanelForBusyBackground || root.forceTransparentPanel) {
                 return 0;
             } else if (barLine.modernDockStyle) {
-                var storedOpacity = barLine.isDefaultOpacityEnabled ? barLine.modernDefaultGlassOpacity : root.myView.backgroundStoredOpacity;
+                var storedOpacity = barLine.isDefaultOpacityEnabled ? (barLine.glassEdgeEnabled ? barLine.modernDefaultGlassOpacity : 0.62) : root.myView.backgroundStoredOpacity;
                 // The user opacity owns transparency; Modern only supplies a default.
                 return storedOpacity;
             } else {

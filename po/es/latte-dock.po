@@ -4086,3 +4086,13 @@ msgstr "No se pudo restaurar el preajuste del dock. Consulte el registro de depu
 #, kde-format
 msgid "Restore all Dock options to the current Classic or Modern preset. Keep the screen, edge, launchers and widgets"
 msgstr "Restaurar todas las opciones del dock al preajuste clásico o moderno actual. Conservar la pantalla, el borde, los lanzadores y los elementos gráficos"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soft glass edge"
+msgstr "Soft glass edge"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
+msgstr "Suaviza los bordes del dock Modern flotante con un degradado suave y una sombra ligera"

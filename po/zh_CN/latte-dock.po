@@ -4028,3 +4028,13 @@ msgstr "Plasma 面板"
 msgctxt "view template name"
 msgid "Unity Panel"
 msgstr "Unity 面板"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soft glass edge"
+msgstr "Soft glass edge"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
+msgstr "通过玻璃色渐变与柔和阴影柔化浮动 Modern 面板的边缘"

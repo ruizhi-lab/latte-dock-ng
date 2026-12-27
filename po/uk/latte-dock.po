@@ -5141,3 +5141,13 @@ msgstr "Не вдалося відновити набір параметрів �
 #, kde-format
 msgid "Restore all Dock options to the current Classic or Modern preset. Keep the screen, edge, launchers and widgets"
 msgstr "Відновити всі параметри панелі за поточним класичним або сучасним набором. Зберегти екран, край розташування, засоби запуску та віджети"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soft glass edge"
+msgstr "Soft glass edge"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
+msgstr "Пом'якшує краї плаваючого дока Modern плавним переходом і м'якою тінню"

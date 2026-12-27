@@ -4509,3 +4509,13 @@ msgstr "無法還原 Dock 預設，請查看偵錯日誌瞭解詳情。"
 #, kde-format
 msgid "Restore all Dock options to the current Classic or Modern preset. Keep the screen, edge, launchers and widgets"
 msgstr "依目前經典或現代樣式還原 Dock 的所有選項，保留螢幕、停靠邊緣、啟動器和元件"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soft glass edge"
+msgstr "Soft glass edge"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
+msgstr "透過玻璃色漸層與柔和陰影柔化浮動 Modern 面板的邊緣"

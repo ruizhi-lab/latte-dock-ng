@@ -5444,3 +5444,13 @@ msgstr "Δεν ήταν δυνατή η επαναφορά της προεπιλ
 #, kde-format
 msgid "Restore all Dock options to the current Classic or Modern preset. Keep the screen, edge, launchers and widgets"
 msgstr "Επαναφορά όλων των επιλογών του dock στην τρέχουσα κλασική ή μοντέρνα προεπιλογή. Διατήρηση οθόνης, άκρης, εκκινητών και γραφικών συστατικών"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soft glass edge"
+msgstr "Soft glass edge"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
+msgstr "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"

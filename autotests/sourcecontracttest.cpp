@@ -2300,9 +2300,8 @@ void SourceContractTest::modernDockBackgroundShadowDefaultUsesSoftGradient()
     const QString backgroundSource = withoutComments(QString::fromUtf8(backgroundFile.readAll()));
     QVERIFY(backgroundSource.contains(QStringLiteral("modernDefaultShadowSize: 24")));
     QVERIFY(backgroundSource.contains(
-                QStringLiteral("if (modernDockStyle && customDefShadowIsEnabled) {\n            return barLine.modernDefaultShadowSize;\n        }")));
+                QStringLiteral("if (modernDockStyle && customDefShadowIsEnabled) {\n            return barLine.glassEdgeEnabled ? barLine.modernDefaultShadowSize : 6;\n        }")));
     QVERIFY(backgroundSource.contains(QStringLiteral("return customShadow;")));
-    QVERIFY(backgroundSource.contains(QStringLiteral("shadowAlphaOffset: barLine.modernDockStyle ? 0 : 0.336")));
     QVERIFY(backgroundSource.contains(QStringLiteral("Qt.lighter(overlayedBackground.backgroundColor, 2.0)")));
     QVERIFY(backgroundSource.contains(QStringLiteral("Qt.rgba(0, 0, 0, 0.16)")));
     QVERIFY(backgroundSource.contains(QStringLiteral("modernDefaultGlassOpacity: barLine.modernGlassIsDark ? 0.5 : 0.58")));
@@ -2315,6 +2314,19 @@ void SourceContractTest::modernDockBackgroundShadowDefaultUsesSoftGradient()
     QVERIFY(customBgFile.open(QFile::ReadOnly));
     const QString customBgSource = withoutComments(QString::fromUtf8(customBgFile.readAll()));
     QVERIFY(customBgSource.contains(QStringLiteral("shadowAlphaOffset + main.shadowColor.a")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("shadowAlphaOffset: barLine.modernDockStyle && barLine.glassEdgeEnabled ? 0 : 0.336")));
+
+    QFile schemaFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/config/main.xml"));
+    QVERIFY(schemaFile.open(QFile::ReadOnly));
+    const QString schemaSource = QString::fromUtf8(schemaFile.readAll());
+    QVERIFY(schemaSource.contains(QStringLiteral("<entry name=\"smoothGlassEdge\" type=\"Bool\">")));
+
+    QFile editorFile(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/pages/AppearanceConfig.qml"));
+    QVERIFY(editorFile.open(QFile::ReadOnly));
+    const QString editorSource = withoutComments(QString::fromUtf8(editorFile.readAll()));
+    QVERIFY(editorSource.contains(QStringLiteral("id: smoothGlassEdge")));
+    QVERIFY(editorSource.contains(QStringLiteral("i18n(\"Soft glass edge\")")));
+    QVERIFY(editorSource.contains(QStringLiteral("page.dockConfiguration.smoothGlassEdge = !page.dockConfiguration.smoothGlassEdge")));
 }
 
 void SourceContractTest::classicCustomRadiusPreservesThemeDefaultShadow()
@@ -2342,7 +2354,8 @@ void SourceContractTest::panelShadowSelectionMatrixIsStable()
     QVERIFY(backgroundSource.contains(QStringLiteral("if (!barLine.customShadowIsEnabled) {\n                    return 0; //! shadows toggled off by user")));
     QVERIFY(backgroundSource.contains(QStringLiteral("if (barLine.customUserShadowIsEnabled) {\n                    return barLine.customShadow; //! user explicitly set a shadow size")));
     QVERIFY(backgroundSource.contains(QStringLiteral("|| !root.panelShadowsActive\n                                           || !themeHasShadow\n                                           || barLine.customShadowIsEnabled")));
-    QVERIFY(backgroundSource.contains(QStringLiteral("readonly property bool modernFloatingBackground: barLine.modernDockStyle && barLine.hasAllBorders")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("readonly property bool modernFloatingBackground: barLine.modernDockStyle && barLine.hasAllBorders && barLine.glassEdgeEnabled")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("property bool glassEdgeEnabled: true")));
     QVERIFY(backgroundSource.contains(QStringLiteral("borderWidth: barLine.modernFloatingBackground")));
     QVERIFY(backgroundSource.contains(QStringLiteral("barLine.modernGlassIsDark ? 0 : 1")));
     QVERIFY(backgroundSource.contains(QStringLiteral("barLine.modernGlassIsDark ? \"transparent\" : Qt.rgba(1, 1, 1, 0.4)")));

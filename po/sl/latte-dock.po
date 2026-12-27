@@ -4150,3 +4150,13 @@ msgstr "Prednastavitve doka ni bilo mogoče obnoviti. Podrobnosti so v dnevniku 
 #, kde-format
 msgid "Restore all Dock options to the current Classic or Modern preset. Keep the screen, edge, launchers and widgets"
 msgstr "Obnovi vse možnosti doka na trenutno klasično ali sodobno prednastavitev. Ohrani zaslon, rob, zaganjalnike in gradnike"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soft glass edge"
+msgstr "Soft glass edge"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
+msgstr "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"

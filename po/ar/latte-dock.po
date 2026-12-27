@@ -4652,3 +4652,13 @@ msgstr "تعذّرت استعادة الإعداد المسبق للرصيف. ر
 #, kde-format
 msgid "Restore all Dock options to the current Classic or Modern preset. Keep the screen, edge, launchers and widgets"
 msgstr "استعد جميع خيارات الرصيف إلى الإعداد المسبق الحالي الكلاسيكي أو الحديث. احتفظ بالشاشة والحافة والمشغّلات والودجات"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soft glass edge"
+msgstr "Soft glass edge"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
+msgstr "تخفيف حواف Dock Modern العائمة باستخدام تدرج لوني خفيف وظل ناعم"

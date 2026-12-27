@@ -3897,3 +3897,13 @@ msgstr "Níorbh fhéidir réamhshocrú an duga a athchóiriú. Féach ar an loga
 #, kde-format
 msgid "Restore all Dock options to the current Classic or Modern preset. Keep the screen, edge, launchers and widgets"
 msgstr "Athchóirigh roghanna uile an duga go dtí an réamhshocrú reatha clasaiceach nó nua-aimseartha. Coinnigh an scáileán, an t-imeall, na lainseálaithe agus na giuirléidí"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soft glass edge"
+msgstr "Soft glass edge"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
+msgstr "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"

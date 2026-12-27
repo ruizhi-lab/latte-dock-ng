@@ -1342,6 +1342,20 @@ PlasmaComponents.Page {
                     }
                 }
 
+                LatteComponents.CheckBox {
+                    id: smoothGlassEdge
+                    Layout.maximumWidth: page.dialog.optionsWidth
+                    Layout.topMargin: page.units.smallSpacing
+                    text: i18n("Soft glass edge") // qmllint disable unqualified
+                    tooltip: i18n("Soften floating Modern dock edges with a glass-colored fade and gentle shadow") // qmllint disable unqualified
+                    enabled: showBackground.checked
+                    value: page.dockConfiguration.smoothGlassEdge
+
+                    onClicked: {
+                        page.dockConfiguration.smoothGlassEdge = !page.dockConfiguration.smoothGlassEdge;
+                    }
+                }
+
                 LatteComponents.SubHeader {
                     visible: page.dialog.advancedLevel
                     text: i18nc("dynamic visibility for background", "Dynamic Visibility")

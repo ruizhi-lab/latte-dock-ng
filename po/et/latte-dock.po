@@ -4710,3 +4710,13 @@ msgstr "Doki eelseadistust ei saanud taastada. Üksikasju vaata silumislogist."
 #, kde-format
 msgid "Restore all Dock options to the current Classic or Modern preset. Keep the screen, edge, launchers and widgets"
 msgstr "Taasta kõik doki valikud praeguse klassikalise või moodsa eelseadistuse järgi. Säilita ekraan, serv, käivitajad ja vidinad"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soft glass edge"
+msgstr "Soft glass edge"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
+msgstr "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
