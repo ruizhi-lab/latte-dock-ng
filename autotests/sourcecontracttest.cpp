@@ -2336,9 +2336,9 @@ void SourceContractTest::panelShadowSelectionMatrixIsStable()
     QVERIFY(backgroundSource.contains(QStringLiteral("if (!barLine.customShadowIsEnabled) {\n                    return 0; //! shadows toggled off by user")));
     QVERIFY(backgroundSource.contains(QStringLiteral("if (barLine.customUserShadowIsEnabled) {\n                    return barLine.customShadow; //! user explicitly set a shadow size")));
     QVERIFY(backgroundSource.contains(QStringLiteral("|| !root.panelShadowsActive\n                                           || !themeHasShadow\n                                           || barLine.customShadowIsEnabled")));
-    QVERIFY(backgroundSource.contains(QStringLiteral("borderWidth: barLine.modernDockStyle ? (overlayedBackground.shadowSize > 0 ? 1 : 2) : 0")));
-    QVERIFY(backgroundSource.contains(QStringLiteral("overlayedBackground.shadowSize > 0\n                       ? Qt.rgba(colorizerManager.outlineColor.r")));
-    QVERIFY(backgroundSource.contains(QStringLiteral("overlayedBackground.backgroundColor.b,\n                                 0.85)")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("readonly property bool modernFloatingBackground: barLine.modernDockStyle && barLine.hasAllBorders")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("borderWidth: barLine.modernFloatingBackground")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("overlayedBackground.backgroundColor.b,\n                               0.9)")));
 }
 
 void SourceContractTest::switchingDockTypePreservesWheelAction()
@@ -4878,6 +4878,14 @@ void SourceContractTest::backgroundBlurRegionUpdatesWithoutTimer()
     QVERIFY(clipPosition >= 0);
     QVERIFY(sizeCheckPosition > clipPosition);
     QVERIFY(effectsSource.contains(QStringLiteral("fixedMask.boundingRect().height() >= minBlurRegionSize")));
+    QVERIFY(effectsSource.contains(QStringLiteral("baseRect.adjusted(inset, inset, -inset, -inset)")));
+    QVERIFY(effectsSource.contains(QStringLiteral("roundedBackgroundRegion(")));
+    QVERIFY(!effectsSource.contains(QStringLiteral("customMask(")));
+
+    QFile bindingsFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/BindingsExternal.qml"));
+    QVERIFY(bindingsFile.open(QFile::ReadOnly));
+    const QString bindingsSource = withoutComments(QString::fromUtf8(bindingsFile.readAll()));
+    QVERIFY(bindingsSource.contains(QStringLiteral("property: \"backgroundBlurInset\"")));
 }
 
 void SourceContractTest::mainQmlOnInStartupChangedMustCheckLatteViewExists()

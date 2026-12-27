@@ -22,6 +22,7 @@ BackgroundProperties{
 
     readonly property alias panelBackgroundSvg: solidBackground
     readonly property bool modernDockStyle: root.roundedBackgroundEnabled
+    readonly property bool modernFloatingBackground: barLine.modernDockStyle && barLine.hasAllBorders
     readonly property int visualAlignment: latteView && latteView.alignment !== LatteCore.types.NoneAlignment ? latteView.alignment : myView.alignment
 
     //! Layer 0: Multi-Layer container in order to provide a consistent final element that acts
@@ -579,14 +580,27 @@ BackgroundProperties{
             }
             return barLine.customShadowIsEnabled ? barLine.customShadow : 0;
         }
-        borderWidth: barLine.modernDockStyle ? (overlayedBackground.shadowSize > 0 ? 1 : 2) : 0
-        borderColor: !barLine.modernDockStyle ? "transparent"
-                     : overlayedBackground.shadowSize > 0
-                       ? Qt.rgba(colorizerManager.outlineColor.r, colorizerManager.outlineColor.g, colorizerManager.outlineColor.b, 0.55)
-                       : Qt.rgba(overlayedBackground.backgroundColor.r,
-                                 overlayedBackground.backgroundColor.g,
-                                 overlayedBackground.backgroundColor.b,
-                                 0.85)
+        borderWidth: barLine.modernFloatingBackground
+                     ? 2
+                     : barLine.modernDockStyle ? (overlayedBackground.shadowSize > 0 ? 1 : 2) : 0
+        borderColor: {
+            if (!barLine.modernDockStyle) {
+                return "transparent";
+            }
+            if (barLine.modernFloatingBackground) {
+                return Qt.rgba(overlayedBackground.backgroundColor.r,
+                               overlayedBackground.backgroundColor.g,
+                               overlayedBackground.backgroundColor.b,
+                               0.9);
+            }
+            if (overlayedBackground.shadowSize > 0) {
+                return Qt.rgba(colorizerManager.outlineColor.r, colorizerManager.outlineColor.g, colorizerManager.outlineColor.b, 0.55);
+            }
+            return Qt.rgba(overlayedBackground.backgroundColor.r,
+                           overlayedBackground.backgroundColor.g,
+                           overlayedBackground.backgroundColor.b,
+                           0.85);
+        }
 
         roundness: {
             if (barLine.customRadiusIsEnabled) {

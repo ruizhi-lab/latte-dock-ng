@@ -128,6 +128,10 @@ private Q_SLOTS:
     void blurDisabledWhenDrawEffectsFalse();
     void blurDisabledWhenRectInvalid();
     void blurDisabledWhenRectTooSmall();
+
+    void roundedBackgroundRegionSymmetricAndContained();
+    void roundedBackgroundRegionHonorsCornerFlags();
+    void concentricInsetRegionStaysInsideOuterRegion();
 };
 
 void EffectsLogicTest::screenEdgeMarginEnabledKeepsAllBorders()
@@ -242,6 +246,50 @@ void EffectsLogicTest::blurDisabledWhenRectTooSmall()
     QVERIFY(!EffectsLogic::shouldApplyBlur(0.5f, QRect(0, 0, 100, 15), true));
     QVERIFY(!EffectsLogic::shouldApplyBlur(0.5f, QRect(0, 0, 15, 100), true));
     QVERIFY(EffectsLogic::shouldApplyBlur(0.5f, QRect(0, 0, 16, 16), true));
+}
+
+void EffectsLogicTest::roundedBackgroundRegionSymmetricAndContained()
+{
+    const QRect rect(10, 20, 100, 40);
+    const QRegion region = roundedBackgroundRegion(rect, 12, true, true, true, true);
+
+    QVERIFY(!region.isNull());
+    QVERIFY(!region.isEmpty());
+    QVERIFY(rect.contains(region.boundingRect()));
+    QVERIFY(!region.contains(QPoint(rect.left(), rect.top())));
+    QVERIFY(!region.contains(QPoint(rect.right(), rect.bottom())));
+
+    for (int y = rect.top(); y <= rect.bottom(); ++y) {
+        for (int x = rect.left(); x <= rect.right(); ++x) {
+            QVERIFY(region.contains(QPoint(x, y)) == region.contains(QPoint(rect.right() - (x - rect.left()), y)));
+        }
+    }
+
+    for (int x = rect.left(); x <= rect.right(); ++x) {
+        QVERIFY(region.contains(QPoint(x, rect.center().y())));
+    }
+}
+
+void EffectsLogicTest::roundedBackgroundRegionHonorsCornerFlags()
+{
+    const QRect rect(0, 0, 80, 50);
+    const QRegion region = roundedBackgroundRegion(rect, 20, false, true, true, true);
+
+    QVERIFY(region.contains(QPoint(0, 0)));
+    QVERIFY(!region.contains(QPoint(79, 0)));
+    QVERIFY(!region.contains(QPoint(0, 49)));
+    QVERIFY(!region.contains(QPoint(79, 49)));
+}
+
+void EffectsLogicTest::concentricInsetRegionStaysInsideOuterRegion()
+{
+    const QRect outerRect(0, 0, 120, 60);
+    const QRegion outer = roundedBackgroundRegion(outerRect, 24, true, true, true, true);
+    const QRegion inner = roundedBackgroundRegion(outerRect.adjusted(1, 1, -1, -1), 23, true, true, true, true);
+
+    QVERIFY(inner.subtracted(outer).isEmpty());
+    QVERIFY(!inner.isEmpty());
+    QVERIFY(outer.subtracted(inner).boundingRect().width() >= 2);
 }
 
 QTEST_APPLESS_MAIN(EffectsLogicTest)

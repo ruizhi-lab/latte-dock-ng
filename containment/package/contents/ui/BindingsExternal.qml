@@ -11,6 +11,8 @@ import org.kde.latte.core as LatteCore
 import org.kde.latte.private.containment as LatteContainment
 
 Item {
+    id: bindingsExternal
+
     required property var containmentRoot
     readonly property var root: containmentRoot
     required property var latteView
@@ -191,6 +193,13 @@ Item {
         property: "backgroundRadiusEnabled"
         when: latteView && latteView.effects
         value: background.customRadiusIsEnabled
+    }
+
+    Binding{
+        target: bindingsExternal.latteView && bindingsExternal.effects ? bindingsExternal.effects : null
+        property: "backgroundBlurInset"
+        when: bindingsExternal.latteView && bindingsExternal.effects
+        value: bindingsExternal.background.modernFloatingBackground ? 1 : 0
     }
 
     Binding{

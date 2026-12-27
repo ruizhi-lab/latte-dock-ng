@@ -40,6 +40,7 @@ class Effects: public QObject
 
     Q_PROPERTY(bool backgroundAllCorners READ backgroundAllCorners WRITE setBackgroundAllCorners NOTIFY backgroundAllCornersChanged)
     Q_PROPERTY(bool backgroundRadiusEnabled READ backgroundRadiusEnabled WRITE setBackgroundRadiusEnabled NOTIFY backgroundRadiusEnabledChanged)
+    Q_PROPERTY(int backgroundBlurInset READ backgroundBlurInset WRITE setBackgroundBlurInset NOTIFY backgroundBlurInsetChanged)
     Q_PROPERTY(int backgroundRadius READ backgroundRadius WRITE setBackgroundRadius NOTIFY backgroundRadiusChanged)
     Q_PROPERTY(float backgroundOpacity READ backgroundOpacity WRITE setBackgroundOpacity NOTIFY backgroundOpacityChanged)
     Q_PROPERTY(float effectiveBackgroundOpacity READ effectiveBackgroundOpacity WRITE setEffectiveBackgroundOpacity NOTIFY effectiveBackgroundOpacityChanged)
@@ -67,6 +68,9 @@ public:
 
     bool backgroundRadiusEnabled() const;
     void setBackgroundRadiusEnabled(bool enabled);
+
+    int backgroundBlurInset() const;
+    void setBackgroundBlurInset(int inset);
 
     bool drawShadows() const;
     void setDrawShadows(bool draw);
@@ -132,6 +136,7 @@ Q_SIGNALS:
     void backgroundOpacityChanged();
     void effectiveBackgroundOpacityChanged();
     void backgroundRadiusEnabledChanged();
+    void backgroundBlurInsetChanged();
     void backgroundRadiusChanged();
     void drawShadowsChanged();
     void drawEffectsChanged();
@@ -158,7 +163,6 @@ private Q_SLOTS:
 private:
     bool backgroundRadiusIsEnabled() const;
     qreal currentMidValue(const qreal &max, const qreal &factor, const qreal &min) const;
-    QRegion customMask(const QRect &rect);
     QRegion maskCombinedRegion();
 
 private:
@@ -179,6 +183,7 @@ private:
     int m_innerShadow{0};
 
     int m_backgroundRadius{-1};
+    int m_backgroundBlurInset{0};
     float m_backgroundOpacity{1.0};
     float m_effectiveBackgroundOpacity{1.0};
 

@@ -117,7 +117,6 @@ Item{
         id: painter
         anchors.verticalCenter: parent.verticalCenter
         anchors.horizontalCenter: parent.horizontalCenter
-        opacity: backgroundOpacity
 
         width: {
             if (main.isHorizontal) {
@@ -161,7 +160,7 @@ Item{
         }
 
         radius: drawWithoutRoundness ? 0 : roundness
-        color: main.backgroundColor
+        color: Qt.rgba(main.backgroundColor.r, main.backgroundColor.g, main.backgroundColor.b, main.backgroundOpacity * main.backgroundColor.a)
         border.width: main.borderWidth
         border.color: main.borderColor
 
