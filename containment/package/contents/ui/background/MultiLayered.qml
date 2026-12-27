@@ -22,6 +22,9 @@ BackgroundProperties{
     readonly property alias panelBackgroundSvg: solidBackground
     readonly property bool modernDockStyle: root.roundedBackgroundEnabled
     readonly property bool modernFloatingBackground: barLine.modernDockStyle && barLine.hasAllBorders
+    readonly property real themeBackgroundLuminance: Kirigami.Theme.backgroundColor.r * 0.299 + Kirigami.Theme.backgroundColor.g * 0.587 + Kirigami.Theme.backgroundColor.b * 0.114
+    readonly property bool modernGlassIsDark: barLine.themeBackgroundLuminance < 0.5
+    readonly property real modernDefaultGlassOpacity: barLine.modernGlassIsDark ? 0.5 : 0.58
     readonly property int visualAlignment: latteView && latteView.alignment !== LatteCore.types.NoneAlignment ? latteView.alignment : myView.alignment
 
     //! Layer 0: Multi-Layer container in order to provide a consistent final element that acts
@@ -568,10 +571,7 @@ BackgroundProperties{
 
         backgroundColor: colorizerManager.backgroundColor
         shadowColor: barLine.modernDockStyle
-                     ? Qt.rgba(overlayedBackground.backgroundColor.r,
-                               overlayedBackground.backgroundColor.g,
-                               overlayedBackground.backgroundColor.b,
-                               0.28)
+                     ? Qt.rgba(0, 0, 0, barLine.modernGlassIsDark ? 0.2 : 0.16)
                      : barLine.customShadowColor
         shadowAlphaOffset: barLine.modernDockStyle ? 0 : 0.336
         shadowSize: {
@@ -587,17 +587,14 @@ BackgroundProperties{
             return barLine.customShadowIsEnabled ? barLine.customShadow : 0;
         }
         borderWidth: barLine.modernFloatingBackground
-                     ? 2
+                     ? 1
                      : barLine.modernDockStyle ? (overlayedBackground.shadowSize > 0 ? 1 : 2) : 0
         borderColor: {
             if (!barLine.modernDockStyle) {
                 return "transparent";
             }
             if (barLine.modernFloatingBackground) {
-                return Qt.rgba(overlayedBackground.backgroundColor.r,
-                               overlayedBackground.backgroundColor.g,
-                               overlayedBackground.backgroundColor.b,
-                               0.9);
+                return Qt.rgba(1, 1, 1, barLine.modernGlassIsDark ? 0.22 : 0.4);
             }
             if (overlayedBackground.shadowSize > 0) {
                 return Qt.rgba(colorizerManager.outlineColor.r, colorizerManager.outlineColor.g, colorizerManager.outlineColor.b, 0.55);
@@ -622,7 +619,7 @@ BackgroundProperties{
             } else if (!root.userShowPanelBackground || root.forcePanelForBusyBackground || root.forceTransparentPanel) {
                 return 0;
             } else if (barLine.modernDockStyle) {
-                var storedOpacity = barLine.isDefaultOpacityEnabled ? 0.62 : root.myView.backgroundStoredOpacity;
+                var storedOpacity = barLine.isDefaultOpacityEnabled ? barLine.modernDefaultGlassOpacity : root.myView.backgroundStoredOpacity;
                 // The user opacity owns transparency; Modern only supplies a default.
                 return storedOpacity;
             } else {

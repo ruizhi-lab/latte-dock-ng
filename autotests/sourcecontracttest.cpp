@@ -2303,7 +2303,8 @@ void SourceContractTest::modernDockBackgroundShadowDefaultUsesSoftGradient()
                 QStringLiteral("if (modernDockStyle && customDefShadowIsEnabled) {\n            return barLine.modernDefaultShadowSize;\n        }")));
     QVERIFY(backgroundSource.contains(QStringLiteral("return customShadow;")));
     QVERIFY(backgroundSource.contains(QStringLiteral("shadowAlphaOffset: barLine.modernDockStyle ? 0 : 0.336")));
-    QVERIFY(backgroundSource.contains(QStringLiteral("overlayedBackground.backgroundColor.b,\n                               0.28)")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("Qt.rgba(0, 0, 0, barLine.modernGlassIsDark ? 0.2 : 0.16)")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("modernDefaultGlassOpacity: barLine.modernGlassIsDark ? 0.5 : 0.58")));
 
     QFile shadowRectFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/colorizer/KirigamiShadowedRectangle.qml"));
     QVERIFY(shadowRectFile.open(QFile::ReadOnly));
@@ -2342,7 +2343,8 @@ void SourceContractTest::panelShadowSelectionMatrixIsStable()
     QVERIFY(backgroundSource.contains(QStringLiteral("|| !root.panelShadowsActive\n                                           || !themeHasShadow\n                                           || barLine.customShadowIsEnabled")));
     QVERIFY(backgroundSource.contains(QStringLiteral("readonly property bool modernFloatingBackground: barLine.modernDockStyle && barLine.hasAllBorders")));
     QVERIFY(backgroundSource.contains(QStringLiteral("borderWidth: barLine.modernFloatingBackground")));
-    QVERIFY(backgroundSource.contains(QStringLiteral("overlayedBackground.backgroundColor.b,\n                               0.9)")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("Qt.rgba(1, 1, 1, barLine.modernGlassIsDark ? 0.22 : 0.4)")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("readonly property bool modernGlassIsDark: barLine.themeBackgroundLuminance < 0.5")));
 }
 
 void SourceContractTest::switchingDockTypePreservesWheelAction()
