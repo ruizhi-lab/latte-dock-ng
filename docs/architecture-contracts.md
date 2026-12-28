@@ -31,3 +31,8 @@
   calls `View::syncContainmentInterfaces()` after `setContainment()` to rebind
   the reused `Interfaces`; `View::~View()` clears `_latte_view_object`
   properties that still point to the dying view.
+- On Wayland `Positioner` tracks the compositor's window position through
+  `PlasmaWindow` geometry because `QWindow::position()` does not reflect moves
+  made internally by KWin. KWin ignores a `PlasmaShellSurface` position equal
+  to its last committed position, so restoring an unchanged position uses two
+  distinct positions in separate surface commits.

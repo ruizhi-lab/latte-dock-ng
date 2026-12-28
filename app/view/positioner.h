@@ -26,6 +26,12 @@ namespace Plasma {
 class Types;
 }
 
+namespace KWayland {
+namespace Client {
+class PlasmaWindow;
+}
+}
+
 namespace Latte {
 class Corona;
 class View;
@@ -154,6 +160,10 @@ private Q_SLOTS:
     void updateInRelocationAnimation();
     void syncLatteViews();
     void updateContainmentScreen();
+    void syncCompositorWindowConnection();
+    void checkCompositorWindowPosition();
+    void reassertWindowPosition();
+    void finishPositionNudgeStepTwo();
 
 private:
     void init();
@@ -174,6 +184,8 @@ private:
     QRect maximumNormalGeometry(QRect screenGeometry = QRect());
 
     WindowSystem::AbstractWindowInterface::Slide slideLocation(Plasma::Types::Location location);
+
+    bool canCorrectWindowPosition();
 
 private:
     bool m_inDelete{false};
@@ -217,6 +229,15 @@ private:
     Latte::Types::Alignment m_nextAlignment{Latte::Types::NoneAlignment};
 
     Latte::WindowSystem::WindowId m_trackedWindowId;
+
+    QPointer<KWayland::Client::PlasmaWindow> m_compositorWindow;
+    QPoint m_targetPosition{0, 0};
+    QTimer m_positionCorrectionTimer;
+    QTimer m_positionVerifyTimer;
+    QTimer m_positionStepTimer;
+    QMetaObject::Connection m_frameSwappedConnection;
+    bool m_positionNudgeInProgress{false};
+    int m_positionCorrectionAttempts{0};
 };
 
 }

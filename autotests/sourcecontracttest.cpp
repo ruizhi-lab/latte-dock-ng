@@ -373,6 +373,7 @@ private Q_SLOTS:
     void appletItemForAppletInSafeContextsUsesPublicApi();
     void appletItemForAppletExcludedContextsPreservePropertyAccess();
     void viewRecreationSyncsContainmentInterfaces();
+    void positionerReassertsCompositorWindowPosition();
     // Qt5→Qt6 migration guards — patterns that cause regressions
     void mouseButtonEnumUsesMiddleButtonNotMidButton();
     void taskMouseAreaSkipsInactivePreviewChecks();
@@ -5012,6 +5013,30 @@ void SourceContractTest::viewRecreationSyncsContainmentInterfaces()
     const int syncMethod = viewSource.indexOf(QStringLiteral("void View::syncContainmentInterfaces()"));
     QVERIFY(syncMethod >= 0);
     QVERIFY(viewSource.indexOf(QStringLiteral("interfaces->updateView();"), syncMethod) > syncMethod);
+}
+
+void SourceContractTest::positionerReassertsCompositorWindowPosition()
+{
+    QFile positionerFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/positioner.cpp"));
+    QVERIFY(positionerFile.open(QFile::ReadOnly));
+    const QString positionerSource = QString::fromUtf8(positionerFile.readAll());
+
+    const int nudgeMethod = positionerSource.indexOf(QStringLiteral("void Positioner::reassertWindowPosition()"));
+    QVERIFY(nudgeMethod >= 0);
+    QVERIFY(positionerSource.indexOf(QStringLiteral("m_view->surface()->setPosition(m_targetPosition + QPoint(1, 0));"), nudgeMethod) > nudgeMethod);
+
+    const int finishMethod = positionerSource.indexOf(QStringLiteral("void Positioner::finishPositionNudgeStepTwo()"), nudgeMethod);
+    QVERIFY(finishMethod > nudgeMethod);
+    QVERIFY(positionerSource.indexOf(QStringLiteral("m_view->surface()->setPosition(m_targetPosition);"), finishMethod) > finishMethod);
+    QVERIFY(positionerSource.indexOf(QStringLiteral("&QQuickWindow::frameSwapped"), nudgeMethod) > nudgeMethod);
+
+    QFile waylandWmFile(QStringLiteral(LATTE_SOURCE_DIR "/app/wm/waylandinterface.cpp"));
+    QVERIFY(waylandWmFile.open(QFile::ReadOnly));
+    const QString waylandWmSource = QString::fromUtf8(waylandWmFile.readAll());
+    const int lookupMethod = waylandWmSource.indexOf(QStringLiteral("WaylandInterface::plasmaWindowForTitle("));
+    QVERIFY(lookupMethod >= 0);
+    QVERIFY(waylandWmSource.indexOf(QStringLiteral("titlePrefix + QLatin1Char(' ')"), lookupMethod) > lookupMethod);
+    QVERIFY(waylandWmSource.indexOf(QStringLiteral("startsWith(titlePrefix);"), lookupMethod) == -1);
 }
 
 void SourceContractTest::mouseButtonEnumUsesMiddleButtonNotMidButton()

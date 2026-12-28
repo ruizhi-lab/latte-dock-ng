@@ -85,6 +85,8 @@ public:
     WindowId winIdFor(QString appId, QRect geometry) override;
     WindowId winIdFor(QString appId, QString title) override;
 
+    KWayland::Client::PlasmaWindow *plasmaWindowForTitle(const QString &titlePrefix);
+
     AppData appDataFor(WindowId wid) override;
 
     void setActiveEdge(QWindow *view, bool active)  override;

@@ -783,6 +783,25 @@ KWayland::Client::PlasmaWindow *WaylandInterface::windowFor(WindowId wid)
     return *it;
 }
 
+KWayland::Client::PlasmaWindow *WaylandInterface::plasmaWindowForTitle(const QString &titlePrefix)
+{
+    if (titlePrefix.isEmpty()) {
+        return nullptr;
+    }
+
+    const auto windows = managedWindows();
+    auto it = std::find_if(windows.constBegin(), windows.constEnd(), [&titlePrefix](PlasmaWindow *w) {
+        return w && w->isValid()
+               && (w->title() == titlePrefix || w->title().startsWith(titlePrefix + QLatin1Char(' ')));
+    });
+
+    if (it == windows.constEnd()) {
+        return nullptr;
+    }
+
+    return *it;
+}
+
 QList<KWayland::Client::PlasmaWindow *> WaylandInterface::managedWindows() const
 {
     if (!m_windowManagement || !m_windowManagement->isValid()) {

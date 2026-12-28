@@ -21,11 +21,13 @@
 #include "../layouts/manager.h"
 #include "../settings/universalsettings.h"
 #include "../wm/abstractwindowinterface.h"
+#include "../wm/waylandinterface.h"
 
 // Qt
 #include <QDebug>
 
 // KDE
+#include <KWayland/Client/plasmawindowmanagement.h>
 #include <KWayland/Client/plasmashell.h>
 #include <KWayland/Client/surface.h>
 
@@ -77,6 +79,18 @@ Positioner::Positioner(Latte::View *parent)
     m_syncGeometryTimer.setInterval(150);
     connect(&m_syncGeometryTimer, &QTimer::timeout, this, &Positioner::immediateSyncGeometry);
 
+    m_positionCorrectionTimer.setSingleShot(true);
+    m_positionCorrectionTimer.setInterval(120);
+    connect(&m_positionCorrectionTimer, &QTimer::timeout, this, &Positioner::reassertWindowPosition);
+
+    m_positionVerifyTimer.setSingleShot(true);
+    m_positionVerifyTimer.setInterval(400);
+    connect(&m_positionVerifyTimer, &QTimer::timeout, this, &Positioner::checkCompositorWindowPosition);
+
+    m_positionStepTimer.setSingleShot(true);
+    m_positionStepTimer.setInterval(250);
+    connect(&m_positionStepTimer, &QTimer::timeout, this, &Positioner::finishPositionNudgeStepTwo);
+
     m_corona = qobject_cast<Latte::Corona *>(m_view->corona());
 
     if (m_corona) {
@@ -111,6 +125,11 @@ Positioner::~Positioner()
 
     m_screenSyncTimer.stop();
     m_validateGeometryTimer.stop();
+
+    disconnect(m_frameSwappedConnection);
+    m_positionCorrectionTimer.stop();
+    m_positionVerifyTimer.stop();
+    m_positionStepTimer.stop();
 }
 
 void Positioner::init()
@@ -128,6 +147,13 @@ void Positioner::init()
     connect(this, &Positioner::inSlideAnimationChanged, this, [this]() {
         if (!inSlideAnimation()) {
             syncGeometry();
+        }
+    });
+
+    connect(this, &Positioner::inRelocationAnimationChanged, this, [this]() {
+        if (!inRelocationAnimation()) {
+            m_positionCorrectionAttempts = 0;
+            m_positionVerifyTimer.start();
         }
     });
 
@@ -232,6 +258,8 @@ void Positioner::updateWaylandId()
 
         Q_EMIT winIdChanged();
     }
+
+    syncCompositorWindowConnection();
 }
 
 bool Positioner::inRelocationShowing() const
@@ -340,6 +368,7 @@ void Positioner::onStartupFinished()
     if (m_inStartup) {
         m_inStartup = false;
         syncGeometry();
+        m_positionVerifyTimer.start();
         Q_EMIT isOffScreenChanged();
     }
 }
@@ -676,6 +705,11 @@ void Positioner::immediateSyncGeometry()
 
         qCDebug(latteView) << "syncGeometry() calculations for screen: " << m_view->screen()->name() << " _ " << m_view->screen()->geometry();
         qCDebug(latteView) << "syncGeometry() calculations for edge: " << m_view->location();
+
+        m_positionCorrectionAttempts = 0;
+        if (!m_inStartup) {
+            m_positionVerifyTimer.start();
+        }
     }
 
     qCDebug(latteView) << "syncGeometry() ended...";
@@ -686,6 +720,148 @@ void Positioner::validateDockGeometry()
 {
     if (m_slideOffset == 0 && m_view->geometry() != m_validGeometry) {
         m_validateGeometryTimer.start();
+    }
+}
+
+void Positioner::syncCompositorWindowConnection()
+{
+    if (m_compositorWindow) {
+        return;
+    }
+
+    const QString titlePrefix = m_view ? m_view->validTitle() : QString();
+
+    if (m_inDelete || titlePrefix.isEmpty() || !m_corona) {
+        return;
+    }
+
+    auto *waylandWm = qobject_cast<WindowSystem::WaylandInterface *>(m_corona->wm());
+    if (!waylandWm) {
+        return;
+    }
+
+    auto *window = waylandWm->plasmaWindowForTitle(titlePrefix);
+    if (!window) {
+        return;
+    }
+
+    m_compositorWindow = window;
+
+    connect(window, &KWayland::Client::PlasmaWindow::geometryChanged, this, &Positioner::checkCompositorWindowPosition);
+    connect(window, &QObject::destroyed, this, [this]() {
+        m_compositorWindow.clear();
+        if (!m_inDelete) {
+            m_positionVerifyTimer.start();
+        }
+    });
+}
+
+bool Positioner::canCorrectWindowPosition()
+{
+    if (m_inDelete || m_inStartup || m_inLayoutUnloading || m_inSlideAnimation
+        || m_slideOffset != 0 || m_inRelocationAnimation || m_inRelocationShowing
+        || inRelocationAnimation()) {
+        return false;
+    }
+
+    if (!m_view || !m_view->isVisible() || !m_view->screen() || !m_screenToFollow
+        || m_view->screen() != m_screenToFollow
+        || !qGuiApp->screens().contains(m_screenToFollow)) {
+        return false;
+    }
+
+    return QRect(m_targetPosition, m_view->size()).intersects(m_screenToFollow->geometry());
+}
+
+void Positioner::checkCompositorWindowPosition()
+{
+    if (m_positionNudgeInProgress) {
+        return;
+    }
+
+    if (!m_compositorWindow && !m_inDelete) {
+        syncCompositorWindowConnection();
+    }
+
+    if (!m_compositorWindow || !canCorrectWindowPosition()) {
+        return;
+    }
+
+    const QRect actual = m_compositorWindow->geometry();
+    if (!actual.isValid() || actual.width() <= 0 || actual.height() <= 0) {
+        return;
+    }
+
+    if (qAbs(actual.left() - m_targetPosition.x()) <= 1 && qAbs(actual.top() - m_targetPosition.y()) <= 1) {
+        m_positionCorrectionAttempts = 0;
+        m_positionCorrectionTimer.stop();
+        return;
+    }
+
+    if (!m_positionCorrectionTimer.isActive()) {
+        m_positionCorrectionTimer.start();
+    }
+}
+
+void Positioner::reassertWindowPosition()
+{
+    if (m_positionNudgeInProgress || !canCorrectWindowPosition() || !m_view->surface()) {
+        return;
+    }
+
+    if (!m_compositorWindow) {
+        syncCompositorWindowConnection();
+        if (!m_compositorWindow) {
+            return;
+        }
+    }
+
+    const QRect actual = m_compositorWindow->geometry();
+    if (actual.isValid() && qAbs(actual.left() - m_targetPosition.x()) <= 1 && qAbs(actual.top() - m_targetPosition.y()) <= 1) {
+        m_positionCorrectionAttempts = 0;
+        return;
+    }
+
+    //! PlasmaShellSurface only notifies KWin of a position change when the
+    //! value differs from the last committed one. KWin can move a window on its
+    //! own without updating that stored value, so two different positions in
+    //! separate surface commits are required to force KWin to move it back.
+    if (m_positionCorrectionAttempts >= 5) {
+        m_positionCorrectionAttempts = 0;
+        m_positionVerifyTimer.start();
+        return;
+    }
+
+    ++m_positionCorrectionAttempts;
+    m_positionNudgeInProgress = true;
+
+    qCDebug(latteView) << "Reasserting dock window position:" << m_targetPosition << "actual:" << actual.topLeft();
+
+    m_view->surface()->setPosition(m_targetPosition + QPoint(1, 0));
+    m_view->update();
+
+    m_frameSwappedConnection = connect(m_view, &QQuickWindow::frameSwapped, this, &Positioner::finishPositionNudgeStepTwo, Qt::SingleShotConnection);
+    m_positionStepTimer.start();
+}
+
+void Positioner::finishPositionNudgeStepTwo()
+{
+    if (!m_positionNudgeInProgress) {
+        return;
+    }
+
+    m_positionNudgeInProgress = false;
+    m_positionStepTimer.stop();
+    disconnect(m_frameSwappedConnection);
+    m_frameSwappedConnection = QMetaObject::Connection();
+
+    if (!m_inDelete && m_view && m_view->surface()) {
+        m_view->surface()->setPosition(m_targetPosition);
+        m_view->update();
+    }
+
+    if (!m_inDelete) {
+        m_positionVerifyTimer.start();
     }
 }
 
@@ -919,16 +1095,14 @@ void Positioner::updatePosition(QRect availableScreenRect)
         }
     }
 
-    const bool positionChanged = m_view->position() != position;
+    m_targetPosition = position;
     m_view->setPosition(position);
 
     if (m_view->surface()) {
         m_view->surface()->setPosition(position);
-        if (positionChanged) {
-            // KWin applies the position on surface commit. A move without a
-            // resize may leave an idle dock with no frame to commit it.
-            m_view->update();
-        }
+        // KWin applies the position on surface commit. On Wayland QWindow::position()
+        // is not the compositor position, so always commit to publish setPosition().
+        m_view->update();
     }
 }
 
