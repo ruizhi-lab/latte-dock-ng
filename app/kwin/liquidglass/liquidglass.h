@@ -38,6 +38,7 @@ struct LiquidGlassRegion
     QPointF screenOrigin;
     QRectF localRect;
     qreal radius = 24.0;
+    int material = 0;
 };
 
 struct LiquidGlassRenderBuffers
@@ -74,7 +75,7 @@ class LiquidGlassEffect : public Effect
 
   public Q_SLOTS:
     Q_SCRIPTABLE void
-    setRegion(int pid, qint64 token, double viewWidth, double viewHeight, double screenX, double screenY, double x, double y, double width, double height, double radius, bool active);
+    setRegion(int pid, qint64 token, double viewWidth, double viewHeight, double screenX, double screenY, double x, double y, double width, double height, double radius, bool active, int material);
     Q_SCRIPTABLE void setOptics(double magnification, double rimBend, double sharpness, double rimStrength);
     Q_SCRIPTABLE QString diagnostics() const;
 
@@ -99,6 +100,7 @@ class LiquidGlassEffect : public Effect
     std::unique_ptr<GLShader> m_downsampleShader;
     std::unique_ptr<GLShader> m_upsampleShader;
     std::unique_ptr<GLShader> m_lensShader;
+    std::unique_ptr<GLShader> m_frostedShader;
     bool m_shadersTried = false;
     bool m_shadersReady = false;
     bool m_serviceRegistered = false;

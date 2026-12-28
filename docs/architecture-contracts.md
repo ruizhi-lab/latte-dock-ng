@@ -11,18 +11,21 @@
   Panel behavior follows the effective type. Modern/Classic share controls.
   Use the saved style for older layouts with unset options and verify parity
   for equivalent settings.
-- Floating Modern glass (`smoothGlassEdge`) uses Liquid Glass when the optional
-  KWin effect `latteliquidglass` (built when `KWin::kwin` headers are found) is
-  loaded. `Effects` owns `liquidGlassRequested`/`liquidGlassActive` and syncs the
-  local capsule rect to `org.kde.LatteDock.LiquidGlass` over D-Bus. While active,
-  KWin's plugin renders refracted, lightly softened background plus the rim
-  below the window surface and `Effects` disables window blur/contrast; QML only
-  adds the tint and keeps icons above. On service unregistration, unsupported
-  state, or explicit opacity >= 0.95, `Effects` re-enables window blur and QML
-  restores the non-liquid Modern border and default opacity. System installs
-  place the plugin in Qt's plugin dir; user-local installs need KWin's
-  `QT_PLUGIN_PATH` to include the install's Qt plugin dir or liquid glass falls
-  back cleanly.
+- Appearance → Background **Glass material** (`glassMaterial`) is a single-select
+  dropdown, disabled (`-1`) by default so Modern glass keeps its existing look.
+  Only `0` (`Liquid Glass`) or `1` (`Frosted Look`) opts in. For both values,
+  `Effects` sets `liquidGlassRequested` for floating Modern backgrounds and
+  syncs the local capsule rect plus material index to `org.kde.LatteDock.LiquidGlass`
+  when the optional bundled KWin effect `latteliquidglass` (built when `KWin::kwin`
+  headers are found, `EnabledByDefault=false`) is loaded; `Effects` then disables
+  window blur/contrast while the plugin renders below the window surface. For
+  Liquid Glass (`0`) the plugin draws refractive lens bending, dispersion and a
+  specular rim and QML draws a light tint. For Frosted Look (`1`) the plugin draws
+  heavier frosted blur and QML draws high-coverage milky-white/deep-charcoal
+  acrylic with a 1px hairline (`rgba(255,255,255,0.2)` dark); when the plugin is
+  absent or unloaded, Frosted Look falls back to native window `blurBehind` with
+  the same QML acrylic and hairline, and Liquid Glass falls back to Modern glass.
+  Explicit opacity >= 0.95 or solid/transparent panel disables the plugin path.
 - The blueprint pencil gates widget reordering and Justify handles in Dock and
   Panel. Turning it off cancels pending reordering.
   The containment layout manager previews drag changes and saves only on drop.

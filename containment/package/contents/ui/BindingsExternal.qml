@@ -207,13 +207,29 @@ Item {
         property: "glassEdgeEnabled"
         when: bindingsExternal.background
         value: bindingsExternal.plasmoid.configuration.smoothGlassEdge
+               || bindingsExternal.plasmoid.configuration.glassMaterial >= 0
+    }
+
+    Binding{
+        target: bindingsExternal.background
+        property: "glassMaterial"
+        when: bindingsExternal.background
+        value: bindingsExternal.plasmoid.configuration.glassMaterial
+    }
+
+    Binding{
+        target: bindingsExternal.effects ? bindingsExternal.effects : null
+        property: "glassMaterial"
+        when: bindingsExternal.effects
+        value: bindingsExternal.plasmoid.configuration.glassMaterial
     }
 
     Binding{
         target: bindingsExternal.effects ? bindingsExternal.effects : null
         property: "liquidGlassRequested"
         when: bindingsExternal.effects
-        value: bindingsExternal.background.modernFloatingBackground
+        value: bindingsExternal.plasmoid.configuration.glassMaterial >= 0
+               && bindingsExternal.background.modernFloatingBackground
                && bindingsExternal.root.userShowPanelBackground
                && !bindingsExternal.root.forceSolidPanel
                && !bindingsExternal.root.forceTransparentPanel
@@ -224,7 +240,8 @@ Item {
         target: bindingsExternal.background
         property: "liquidGlassActive"
         when: bindingsExternal.background
-        value: bindingsExternal.effects ? bindingsExternal.effects.liquidGlassActive : false
+        value: bindingsExternal.effects ? (bindingsExternal.effects.liquidGlassActive
+                                         && bindingsExternal.plasmoid.configuration.glassMaterial === 0) : false
     }
 
     Binding{

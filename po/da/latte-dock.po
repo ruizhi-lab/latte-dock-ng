@@ -4446,3 +4446,18 @@ msgstr "Soft glass edge"
 #, kde-format
 msgid "Soften floating Modern dock edges with a glass-colored fade and gentle shadow"
 msgstr "Blødgør kanterne på den svævende Modern-dock med en blød overgang og skygge"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Glass material"
+msgstr "Glass material"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Liquid Glass"
+msgstr "Liquid Glass"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml
+#, kde-format
+msgid "Frosted Look"
+msgstr "Frosted Look"

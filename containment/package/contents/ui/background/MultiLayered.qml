@@ -23,12 +23,15 @@ BackgroundProperties{
     readonly property bool modernDockStyle: root.roundedBackgroundEnabled
     property bool glassEdgeEnabled: true
     readonly property bool modernFloatingBackground: barLine.modernDockStyle && barLine.hasAllBorders && barLine.glassEdgeEnabled
+    property int glassMaterial: -1
     property bool liquidGlassActive: false
     property bool liquidGlassIsDark: false
     property color liquidGlassTintColor: "#24262c"
+    readonly property bool frostedGlassActive: barLine.modernFloatingBackground && barLine.glassMaterial === 1
+    readonly property color frostedTintColor: barLine.liquidGlassIsDark ? Qt.darker(barLine.liquidGlassTintColor, 1.12) : Qt.lighter(barLine.liquidGlassTintColor, 1.08)
     readonly property real themeBackgroundLuminance: Kirigami.Theme.backgroundColor.r * 0.299 + Kirigami.Theme.backgroundColor.g * 0.587 + Kirigami.Theme.backgroundColor.b * 0.114
     readonly property bool modernGlassIsDark: barLine.themeBackgroundLuminance < 0.5
-    readonly property real modernDefaultGlassOpacity: barLine.liquidGlassActive ? (barLine.liquidGlassIsDark ? 0.24 : 0.34) : (barLine.modernGlassIsDark ? 0.5 : 0.58)
+    readonly property real modernDefaultGlassOpacity: barLine.frostedGlassActive ? (barLine.liquidGlassIsDark ? 0.52 : 0.78) : (barLine.liquidGlassActive ? (barLine.liquidGlassIsDark ? 0.24 : 0.34) : (barLine.modernGlassIsDark ? 0.5 : 0.58))
     readonly property int visualAlignment: latteView && latteView.alignment !== LatteCore.types.NoneAlignment ? latteView.alignment : myView.alignment
 
     //! Layer 0: Multi-Layer container in order to provide a consistent final element that acts
@@ -573,7 +576,7 @@ BackgroundProperties{
             return 0;
         }
 
-        backgroundColor: barLine.liquidGlassActive && !overlayedBackground.coloredView ? barLine.liquidGlassTintColor : colorizerManager.backgroundColor
+        backgroundColor: barLine.frostedGlassActive && !overlayedBackground.coloredView ? barLine.frostedTintColor : (!overlayedBackground.coloredView && barLine.liquidGlassActive ? barLine.liquidGlassTintColor : colorizerManager.backgroundColor)
         shadowColor: {
             if (!barLine.modernDockStyle || !barLine.glassEdgeEnabled) {
                 return barLine.modernDockStyle ? Qt.rgba(0, 0, 0, 0.35) : barLine.customShadowColor;
@@ -598,11 +601,14 @@ BackgroundProperties{
             return barLine.customShadowIsEnabled ? barLine.customShadow : 0;
         }
         borderWidth: barLine.modernFloatingBackground
-                     ? (barLine.liquidGlassActive ? 0 : (barLine.modernGlassIsDark ? 0 : 1))
+                     ? (barLine.frostedGlassActive ? 1 : (barLine.liquidGlassActive ? 0 : (barLine.modernGlassIsDark ? 0 : 1)))
                      : barLine.modernDockStyle ? (overlayedBackground.shadowSize > 0 ? 1 : 2) : 0
         borderColor: {
             if (!barLine.modernDockStyle) {
                 return "transparent";
+            }
+            if (barLine.frostedGlassActive) {
+                return barLine.liquidGlassIsDark ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(0, 0, 0, 0.12);
             }
             if (barLine.modernFloatingBackground) {
                 return barLine.modernGlassIsDark ? "transparent" : Qt.rgba(1, 1, 1, 0.4);

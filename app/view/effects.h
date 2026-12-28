@@ -37,6 +37,7 @@ class Effects: public QObject
     Q_PROPERTY(bool animationsBlocked READ animationsBlocked NOTIFY animationsBlockedChanged)
     Q_PROPERTY(bool drawShadows READ drawShadows WRITE setDrawShadows NOTIFY drawShadowsChanged)
     Q_PROPERTY(bool drawEffects READ drawEffects WRITE setDrawEffects NOTIFY drawEffectsChanged)
+    Q_PROPERTY(int glassMaterial READ glassMaterial WRITE setGlassMaterial NOTIFY glassMaterialChanged)
     Q_PROPERTY(bool liquidGlassRequested READ liquidGlassRequested WRITE setLiquidGlassRequested NOTIFY liquidGlassRequestedChanged)
     Q_PROPERTY(bool liquidGlassActive READ liquidGlassActive NOTIFY liquidGlassActiveChanged)
     Q_PROPERTY(QColor liquidGlassTintColor READ liquidGlassTintColor NOTIFY liquidGlassTintColorChanged)
@@ -85,6 +86,9 @@ public:
 
     bool drawEffects() const;
     void setDrawEffects(bool draw);
+
+    int glassMaterial() const;
+    void setGlassMaterial(int material);
 
     bool liquidGlassRequested() const;
     void setLiquidGlassRequested(bool requested);
@@ -155,6 +159,7 @@ Q_SIGNALS:
     void backgroundRadiusChanged();
     void drawShadowsChanged();
     void drawEffectsChanged();
+    void glassMaterialChanged();
     void liquidGlassRequestedChanged();
     void liquidGlassActiveChanged();
     void liquidGlassTintColorChanged();
@@ -199,6 +204,8 @@ private:
     bool m_liquidGlassServiceAvailable{false};
     bool m_liquidGlassRegionSent{false};
     int m_liquidGlassLoadAttempts{0};
+    int m_glassMaterial{-1};
+    int m_lastLiquidGlassMaterial{-1};
     QColor m_liquidGlassTintColor{QColor(36, 38, 44)};
     bool m_forceTopBorder{false};
     bool m_forceBottomBorder{false};

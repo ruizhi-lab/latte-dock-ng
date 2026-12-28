@@ -48,6 +48,7 @@ dockKeys()
         QStringLiteral("floatingGapHidingWaitsMouse"),
         QStringLiteral("floatingGapIsMirrored"),
         QStringLiteral("floatingInternalGapIsForced"),
+        QStringLiteral("glassMaterial"),
         QStringLiteral("hideFloatingGapForMaximized"),
         QStringLiteral("iconSize"),
         QStringLiteral("itemsAlignment"),

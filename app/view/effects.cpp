@@ -59,6 +59,7 @@ void Effects::init()
     connect(this, &Effects::backgroundBlurInsetChanged, this, &Effects::updateEffects);
     connect(this, &Effects::drawEffectsChanged, this, &Effects::updateEffects);
     connect(this, &Effects::liquidGlassRequestedChanged, this, &Effects::updateEffects);
+    connect(this, &Effects::glassMaterialChanged, this, &Effects::updateEffects);
     connect(this, &Effects::enabledBordersChanged, this, &Effects::updateEffects);
     connect(this, &Effects::rectChanged, this, &Effects::updateEffects);
 
@@ -225,6 +226,22 @@ void Effects::setDrawEffects(bool draw)
     }
 }
 
+int Effects::glassMaterial() const
+{
+    return m_glassMaterial;
+}
+
+void Effects::setGlassMaterial(int material)
+{
+    material = material == 0 || material == 1 ? material : -1;
+    if (m_glassMaterial == material) {
+        return;
+    }
+
+    m_glassMaterial = material;
+    Q_EMIT glassMaterialChanged();
+}
+
 bool Effects::liquidGlassRequested() const
 {
     return m_liquidGlassRequested;
@@ -315,6 +332,7 @@ void Effects::sendLiquidGlassRegion(bool active)
         static_cast<double>(m_rect.height()),
         static_cast<double>(qMax(0, m_backgroundRadius)),
         active,
+        m_glassMaterial,
     });
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (active) {
@@ -661,11 +679,13 @@ void Effects::updateEffects()
         if (!m_liquidGlassRegionSent
             || m_lastLiquidGlassRect != m_rect
             || m_lastLiquidGlassRadius != radius
+            || m_lastLiquidGlassMaterial != m_glassMaterial
             || m_lastLiquidGlassViewSize != viewSize
             || m_lastLiquidGlassScreenOrigin != screenOrigin) {
             sendLiquidGlassRegion(true);
             m_lastLiquidGlassRect = m_rect;
             m_lastLiquidGlassRadius = radius;
+            m_lastLiquidGlassMaterial = m_glassMaterial;
             m_lastLiquidGlassViewSize = viewSize;
             m_lastLiquidGlassScreenOrigin = screenOrigin;
             m_liquidGlassRegionSent = true;

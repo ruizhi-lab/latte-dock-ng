@@ -1342,17 +1342,64 @@ PlasmaComponents.Page {
                     }
                 }
 
-                LatteComponents.CheckBox {
-                    id: smoothGlassEdge
-                    Layout.maximumWidth: page.dialog.optionsWidth
+                PlasmaComponents.Label {
+                    id: glassMaterialLabel
+                    Layout.minimumWidth: page.dialog.optionsWidth
+                    Layout.maximumWidth: Layout.minimumWidth
                     Layout.topMargin: page.units.smallSpacing
-                    text: i18n("Soft glass edge") // qmllint disable unqualified
-                    tooltip: i18n("Soften floating Modern dock edges with a glass-colored fade and gentle shadow") // qmllint disable unqualified
-                    enabled: showBackground.checked
-                    value: page.dockConfiguration.smoothGlassEdge
+                    text: i18n("Glass material") // qmllint disable unqualified
+                    horizontalAlignment: Text.AlignLeft
+                }
 
-                    onClicked: {
-                        page.dockConfiguration.smoothGlassEdge = !page.dockConfiguration.smoothGlassEdge;
+                QQC2.ComboBox {
+                    id: glassMaterialCombo
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: Math.max(page.dialog.optionsWidth, page.units.gridUnit * 16)
+                    Layout.preferredWidth: Layout.minimumWidth
+                    Layout.minimumHeight: Math.max(30, Math.round(page.units.gridUnit * 2.1))
+                    enabled: showBackground.checked
+                    model: [
+                        {
+                            "name": i18n("Disabled"), // qmllint disable unqualified
+                            "value": -1
+                        },
+                        {
+                            "name": i18n("Liquid Glass"), // qmllint disable unqualified
+                            "value": 0
+                        },
+                        {
+                            "name": i18n("Frosted Look"), // qmllint disable unqualified
+                            "value": 1
+                        }
+                    ]
+                    textRole: "name"
+                    currentIndex: page.dockConfiguration.glassMaterial === 0 ? 1 : (page.dockConfiguration.glassMaterial === 1 ? 2 : 0)
+
+                    delegate: QQC2.ItemDelegate {
+                        id: glassMaterialDelegate
+                        required property int index
+                        required property var modelData
+                        width: glassMaterialCombo.popup.width
+                        height: Math.max(30, Math.round(page.units.gridUnit * 2.2))
+                        text: glassMaterialDelegate.modelData.name
+                        highlighted: glassMaterialCombo.highlightedIndex === glassMaterialDelegate.index
+
+                        contentItem: QQC2.Label {
+                            text: glassMaterialDelegate.text
+                            color: glassMaterialDelegate.highlighted
+                                   ? glassMaterialDelegate.palette.highlightedText
+                                   : glassMaterialDelegate.palette.text
+                            verticalAlignment: Text.AlignVCenter
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    onActivated: {
+                        if (glassMaterialCombo.currentIndex < 0) {
+                            return;
+                        }
+
+                        page.dockConfiguration.glassMaterial = glassMaterialCombo.model[glassMaterialCombo.currentIndex]["value"];
                     }
                 }
 

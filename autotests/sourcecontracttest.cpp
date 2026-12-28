@@ -2306,7 +2306,7 @@ void SourceContractTest::modernDockBackgroundShadowDefaultUsesSoftGradient()
     QVERIFY(backgroundSource.contains(QStringLiteral("return customShadow;")));
     QVERIFY(backgroundSource.contains(QStringLiteral("Qt.lighter(overlayedBackground.backgroundColor, 2.0)")));
     QVERIFY(backgroundSource.contains(QStringLiteral("Qt.rgba(0, 0, 0, 0.16)")));
-    QVERIFY(backgroundSource.contains(QStringLiteral("modernDefaultGlassOpacity: barLine.liquidGlassActive ? (barLine.liquidGlassIsDark ? 0.24 : 0.34) : (barLine.modernGlassIsDark ? 0.5 : 0.58)")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("modernDefaultGlassOpacity: barLine.frostedGlassActive ? (barLine.liquidGlassIsDark ? 0.52 : 0.78) : (barLine.liquidGlassActive ? (barLine.liquidGlassIsDark ? 0.24 : 0.34) : (barLine.modernGlassIsDark ? 0.5 : 0.58))")));
 
     QFile shadowRectFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/colorizer/KirigamiShadowedRectangle.qml"));
     QVERIFY(shadowRectFile.open(QFile::ReadOnly));
@@ -2322,13 +2322,17 @@ void SourceContractTest::modernDockBackgroundShadowDefaultUsesSoftGradient()
     QVERIFY(schemaFile.open(QFile::ReadOnly));
     const QString schemaSource = QString::fromUtf8(schemaFile.readAll());
     QVERIFY(schemaSource.contains(QStringLiteral("<entry name=\"smoothGlassEdge\" type=\"Bool\">")));
+    QVERIFY(schemaSource.contains(QStringLiteral("<entry name=\"glassMaterial\" type=\"Int\">")));
+    QVERIFY(schemaSource.contains(QStringLiteral("<entry name=\"glassMaterial\" type=\"Int\">\n      <default>-1</default>")));
 
     QFile editorFile(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/pages/AppearanceConfig.qml"));
     QVERIFY(editorFile.open(QFile::ReadOnly));
     const QString editorSource = withoutComments(QString::fromUtf8(editorFile.readAll()));
-    QVERIFY(editorSource.contains(QStringLiteral("id: smoothGlassEdge")));
-    QVERIFY(editorSource.contains(QStringLiteral("i18n(\"Soft glass edge\")")));
-    QVERIFY(editorSource.contains(QStringLiteral("page.dockConfiguration.smoothGlassEdge = !page.dockConfiguration.smoothGlassEdge")));
+    QVERIFY(editorSource.contains(QStringLiteral("id: glassMaterialCombo")));
+    QVERIFY(editorSource.contains(QStringLiteral("i18n(\"Glass material\")")));
+    QVERIFY(editorSource.contains(QStringLiteral("i18n(\"Liquid Glass\")")));
+    QVERIFY(editorSource.contains(QStringLiteral("i18n(\"Frosted Look\")")));
+    QVERIFY(editorSource.contains(QStringLiteral("page.dockConfiguration.glassMaterial = glassMaterialCombo.model[glassMaterialCombo.currentIndex][\"value\"]")));
 }
 
 void SourceContractTest::classicCustomRadiusPreservesThemeDefaultShadow()
@@ -2362,7 +2366,8 @@ void SourceContractTest::panelShadowSelectionMatrixIsStable()
     QVERIFY(backgroundSource.contains(QStringLiteral("property bool liquidGlassIsDark: false")));
     QVERIFY(backgroundSource.contains(QStringLiteral("barLine.liquidGlassTintColor : colorizerManager.backgroundColor")));
     QVERIFY(backgroundSource.contains(QStringLiteral("borderWidth: barLine.modernFloatingBackground")));
-    QVERIFY(backgroundSource.contains(QStringLiteral("barLine.liquidGlassActive ? 0 : (barLine.modernGlassIsDark ? 0 : 1)")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("barLine.frostedGlassActive ? 1 : (barLine.liquidGlassActive ? 0 : (barLine.modernGlassIsDark ? 0 : 1))")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("barLine.liquidGlassIsDark ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(0, 0, 0, 0.12)")));
     QVERIFY(backgroundSource.contains(QStringLiteral("barLine.modernGlassIsDark ? 0 : 1")));
     QVERIFY(backgroundSource.contains(QStringLiteral("barLine.modernGlassIsDark ? \"transparent\" : Qt.rgba(1, 1, 1, 0.4)")));
     QVERIFY(backgroundSource.contains(QStringLiteral("readonly property bool modernGlassIsDark: barLine.themeBackgroundLuminance < 0.5")));
@@ -2374,6 +2379,8 @@ void SourceContractTest::liquidGlassFallbackContractIsStable()
     QVERIFY(bindingsFile.open(QFile::ReadOnly));
     const QString bindingsSource = withoutComments(QString::fromUtf8(bindingsFile.readAll()));
     QVERIFY(bindingsSource.contains(QStringLiteral("property: \"liquidGlassRequested\"")));
+    QVERIFY(bindingsSource.contains(QStringLiteral("property: \"glassMaterial\"")));
+    QVERIFY(bindingsSource.contains(QStringLiteral("bindingsExternal.plasmoid.configuration.glassMaterial >= 0")));
     QVERIFY(bindingsSource.contains(QStringLiteral("property: \"liquidGlassActive\"")));
     QVERIFY(bindingsSource.contains(QStringLiteral("property: \"liquidGlassTintColor\"")));
     QVERIFY(bindingsSource.contains(QStringLiteral("bindingsExternal.background.modernFloatingBackground")));
