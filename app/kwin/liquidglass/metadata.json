@@ -1,0 +1,10 @@
+{
+    "KPlugin": {
+        "Category": "Appearance",
+        "Description": "Renders refractive liquid glass backgrounds for Latte Dock views",
+        "EnabledByDefault": true,
+        "Id": "latteliquidglass",
+        "License": "GPL-2.0-or-later",
+        "Name": "Latte Liquid Glass"
+    }
+}

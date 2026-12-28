@@ -210,6 +210,38 @@ Item {
     }
 
     Binding{
+        target: bindingsExternal.effects ? bindingsExternal.effects : null
+        property: "liquidGlassRequested"
+        when: bindingsExternal.effects
+        value: bindingsExternal.background.modernFloatingBackground
+               && bindingsExternal.root.userShowPanelBackground
+               && !bindingsExternal.root.forceSolidPanel
+               && !bindingsExternal.root.forceTransparentPanel
+               && LatteCore.WindowSystem.compositingActive
+    }
+
+    Binding{
+        target: bindingsExternal.background
+        property: "liquidGlassActive"
+        when: bindingsExternal.background
+        value: bindingsExternal.effects ? bindingsExternal.effects.liquidGlassActive : false
+    }
+
+    Binding{
+        target: bindingsExternal.background
+        property: "liquidGlassIsDark"
+        when: bindingsExternal.background
+        value: bindingsExternal.effects ? bindingsExternal.effects.liquidGlassIsDark : false
+    }
+
+    Binding{
+        target: bindingsExternal.background
+        property: "liquidGlassTintColor"
+        when: bindingsExternal.background
+        value: bindingsExternal.effects ? bindingsExternal.effects.liquidGlassTintColor : "#24262c"
+    }
+
+    Binding{
         target: latteView && latteView.effects ? latteView.effects : null
         property: "backgroundOpacity"
         when: latteView && latteView.effects

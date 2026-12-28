@@ -12,11 +12,18 @@
 #include "panelshadows_p.h"
 #include "view.h"
 #include "viewgeometryhelpers.h"
+#include "../wm/schemecolors.h"
 #include "../lattecorona.h"
 #include "../wm/abstractwindowinterface.h"
 
 // Qt
+#include <QCoreApplication>
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
+#include <QDBusMessage>
+#include <QDBusServiceWatcher>
 #include <QRegion>
+#include <QScreen>
 
 // KDE
 #include <KWindowEffects>
@@ -36,6 +43,10 @@ Effects::Effects(Latte::View *parent)
 
 Effects::~Effects()
 {
+    if (m_liquidGlassRegionSent) {
+        sendLiquidGlassRegion(false);
+        m_liquidGlassRegionSent = false;
+    }
 }
 
 void Effects::init()
@@ -47,6 +58,7 @@ void Effects::init()
     connect(this, &Effects::backgroundRadiusEnabledChanged, this, &Effects::updateEffects);
     connect(this, &Effects::backgroundBlurInsetChanged, this, &Effects::updateEffects);
     connect(this, &Effects::drawEffectsChanged, this, &Effects::updateEffects);
+    connect(this, &Effects::liquidGlassRequestedChanged, this, &Effects::updateEffects);
     connect(this, &Effects::enabledBordersChanged, this, &Effects::updateEffects);
     connect(this, &Effects::rectChanged, this, &Effects::updateEffects);
 
@@ -77,6 +89,50 @@ void Effects::init()
         updateBackgroundContrastValues();
         updateEffects();
     });
+
+    m_liquidGlassRetryTimer.setSingleShot(true);
+    m_liquidGlassRetryTimer.setInterval(4000);
+    connect(&m_liquidGlassRetryTimer, &QTimer::timeout, this, [this]() {
+        if (m_liquidGlassRequested && !m_liquidGlassServiceAvailable) {
+            requestLiquidGlassEffect();
+        }
+    });
+
+    m_liquidGlassWatcher = new QDBusServiceWatcher(QStringLiteral("org.kde.LatteDock.LiquidGlass"),
+                                                   QDBusConnection::sessionBus(),
+                                                   QDBusServiceWatcher::WatchForRegistration | QDBusServiceWatcher::WatchForUnregistration,
+                                                   this);
+    connect(m_liquidGlassWatcher, &QDBusServiceWatcher::serviceRegistered, this, [this](const QString &) {
+        m_liquidGlassServiceAvailable = true;
+        m_liquidGlassLoadAttempts = 0;
+        m_liquidGlassRetryTimer.stop();
+        updateEffects();
+        if (m_view) {
+            m_view->update();
+        }
+    });
+    connect(m_liquidGlassWatcher, &QDBusServiceWatcher::serviceUnregistered, this, [this](const QString &) {
+        m_liquidGlassServiceAvailable = false;
+        m_liquidGlassLoadAttempts = 0;
+        m_liquidGlassRetryTimer.stop();
+        updateEffects();
+        if (m_view) {
+            m_view->update();
+        }
+    });
+
+    if (QDBusConnectionInterface *iface = QDBusConnection::sessionBus().interface()) {
+        m_liquidGlassServiceAvailable = iface->isServiceRegistered(QStringLiteral("org.kde.LatteDock.LiquidGlass")).value();
+    }
+
+    connect(m_view, &QWindow::screenChanged, this, [this](QScreen *) {
+        updateEffects();
+    });
+
+    if (m_corona && m_corona->themeExtended()) {
+        connect(m_corona->themeExtended(), &PlasmaExtended::Theme::themeChanged, this, &Effects::updateLiquidGlassTintColor);
+    }
+    updateLiquidGlassTintColor();
 }
 
 bool Effects::animationsBlocked() const
@@ -167,6 +223,121 @@ void Effects::setDrawEffects(bool draw)
     if (m_view) {
         m_view->update();
     }
+}
+
+bool Effects::liquidGlassRequested() const
+{
+    return m_liquidGlassRequested;
+}
+
+void Effects::setLiquidGlassRequested(bool requested)
+{
+    if (m_liquidGlassRequested == requested) {
+        return;
+    }
+
+    m_liquidGlassRequested = requested;
+    if (requested) {
+        m_liquidGlassLoadAttempts = 0;
+        if (!m_liquidGlassServiceAvailable) {
+            requestLiquidGlassEffect();
+        }
+    } else {
+        m_liquidGlassRetryTimer.stop();
+    }
+    Q_EMIT liquidGlassRequestedChanged();
+}
+
+bool Effects::liquidGlassActive() const
+{
+    return m_liquidGlassActive;
+}
+
+QColor Effects::liquidGlassTintColor() const
+{
+    return m_liquidGlassTintColor;
+}
+
+bool Effects::liquidGlassIsDark() const
+{
+    const qreal luminance = m_liquidGlassTintColor.redF() * 0.299 + m_liquidGlassTintColor.greenF() * 0.587 + m_liquidGlassTintColor.blueF() * 0.114;
+    return luminance < 0.5;
+}
+
+void Effects::updateLiquidGlassTintColor()
+{
+    QColor tint(36, 38, 44);
+    if (m_corona && m_corona->themeExtended() && m_corona->themeExtended()->defaultTheme()) {
+        tint = m_corona->themeExtended()->defaultTheme()->backgroundColor();
+    }
+
+    if (m_liquidGlassTintColor != tint) {
+        m_liquidGlassTintColor = tint;
+        Q_EMIT liquidGlassTintColorChanged();
+    }
+}
+
+bool Effects::computeLiquidGlassActive() const
+{
+    if (!m_liquidGlassRequested || !m_liquidGlassServiceAvailable || !m_view || !m_backgroundRadiusEnabled) {
+        return false;
+    }
+    if (m_rect.width() < 32 || m_rect.height() < 16 || m_rect == VisibilityManager::ISHIDDENMASK) {
+        return false;
+    }
+    if (m_backgroundOpacity != -1.0f && m_backgroundOpacity >= 0.95f) {
+        return false;
+    }
+    return true;
+}
+
+void Effects::sendLiquidGlassRegion(bool active)
+{
+    if (!m_view) {
+        return;
+    }
+
+    const QPoint screenOrigin = m_view->screen() ? m_view->screen()->geometry().topLeft() : QPoint(0, 0);
+    QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.LatteDock.LiquidGlass"),
+                                                          QStringLiteral("/LiquidGlass"),
+                                                          QStringLiteral("org.kde.LatteDock.LiquidGlass"),
+                                                          QStringLiteral("setRegion"));
+    message.setArguments(QVariantList{
+        static_cast<int>(QCoreApplication::applicationPid()),
+        static_cast<qint64>(reinterpret_cast<quintptr>(this)),
+        static_cast<double>(m_view->width()),
+        static_cast<double>(m_view->height()),
+        static_cast<double>(screenOrigin.x()),
+        static_cast<double>(screenOrigin.y()),
+        static_cast<double>(m_rect.x()),
+        static_cast<double>(m_rect.y()),
+        static_cast<double>(m_rect.width()),
+        static_cast<double>(m_rect.height()),
+        static_cast<double>(qMax(0, m_backgroundRadius)),
+        active,
+    });
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (active) {
+        bus.send(message);
+    } else {
+        bus.call(message, QDBus::Block, 200);
+    }
+}
+
+void Effects::requestLiquidGlassEffect()
+{
+    if (m_liquidGlassLoadAttempts >= 4) {
+        return;
+    }
+    ++m_liquidGlassLoadAttempts;
+
+    QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"),
+                                                          QStringLiteral("/Effects"),
+                                                          QStringLiteral("org.kde.kwin.Effects"),
+                                                          QStringLiteral("loadEffect"));
+    message.setArguments({QStringLiteral("latteliquidglass")});
+    QDBusConnection::sessionBus().send(message);
+    m_liquidGlassRetryTimer.start();
 }
 
 void Effects::setForceBottomBorder(bool draw)
@@ -474,6 +645,40 @@ void Effects::updateEffects()
     // Apply effects only after the shell surface is ready.
     if (!m_view->surface()) {
         return;
+    }
+
+    const bool liquidGlassNow = computeLiquidGlassActive();
+    if (m_liquidGlassActive != liquidGlassNow) {
+        m_liquidGlassActive = liquidGlassNow;
+        Q_EMIT liquidGlassActiveChanged();
+    }
+
+    if (liquidGlassNow) {
+        const QPoint screenOrigin = m_view->screen() ? m_view->screen()->geometry().topLeft() : QPoint(0, 0);
+        const QSize viewSize(m_view->width(), m_view->height());
+        const int radius = qMax(0, m_backgroundRadius);
+
+        if (!m_liquidGlassRegionSent
+            || m_lastLiquidGlassRect != m_rect
+            || m_lastLiquidGlassRadius != radius
+            || m_lastLiquidGlassViewSize != viewSize
+            || m_lastLiquidGlassScreenOrigin != screenOrigin) {
+            sendLiquidGlassRegion(true);
+            m_lastLiquidGlassRect = m_rect;
+            m_lastLiquidGlassRadius = radius;
+            m_lastLiquidGlassViewSize = viewSize;
+            m_lastLiquidGlassScreenOrigin = screenOrigin;
+            m_liquidGlassRegionSent = true;
+        }
+
+        KWindowEffects::enableBlurBehind(m_view, false);
+        KWindowEffects::enableBackgroundContrast(m_view, false);
+        return;
+    }
+
+    if (m_liquidGlassRegionSent) {
+        sendLiquidGlassRegion(false);
+        m_liquidGlassRegionSent = false;
     }
 
     bool clearEffects{true};

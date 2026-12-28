@@ -101,6 +101,11 @@ find_package(PlasmaActivities ${PLASMA_MIN_VERSION} REQUIRED)
 find_package(KWayland ${PLASMA_MIN_VERSION} REQUIRED)
 find_package(LayerShellQt REQUIRED)
 
+option(LATTE_BUILD_KWIN_GLASS_EFFECT "Build the Latte liquid glass KWin effect plugin when KWin headers are available." ON)
+if(LATTE_BUILD_KWIN_GLASS_EFFECT)
+    find_package(KWin ${PLASMA_MIN_VERSION} QUIET CONFIG)
+endif()
+
 # Detect whether LayerShellQt::Window::setScreen(QScreen*) is available.
 # It was added in LayerShellQt 6.6 and later removed upstream.
 include(CheckCXXSourceCompiles)
@@ -329,6 +334,11 @@ add_subdirectory(compat/qml)
 add_subdirectory(declarativeimports)
 add_subdirectory(indicators)
 add_subdirectory(app)
+if(TARGET KWin::kwin)
+    add_subdirectory(app/kwin/liquidglass)
+else()
+    message(STATUS "KWin effect development headers not found: Latte liquid glass plugin disabled, compositor blur fallback will be used")
+endif()
 add_subdirectory(containmentactions)
 add_subdirectory(containment)
 add_subdirectory(icons)

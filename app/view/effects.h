@@ -10,14 +10,18 @@
 #include "../plasma/extended/theme.h"
 
 // Qt
+#include <QColor>
 #include <QObject>
 #include <QPointer>
 #include <QQuickView>
 #include <QRect>
+#include <QTimer>
 
 // Plasma
 #include <KSvg/FrameSvg>
 #include <Plasma/Theme>
+
+class QDBusServiceWatcher;
 
 namespace Latte {
 class Corona;
@@ -33,6 +37,10 @@ class Effects: public QObject
     Q_PROPERTY(bool animationsBlocked READ animationsBlocked NOTIFY animationsBlockedChanged)
     Q_PROPERTY(bool drawShadows READ drawShadows WRITE setDrawShadows NOTIFY drawShadowsChanged)
     Q_PROPERTY(bool drawEffects READ drawEffects WRITE setDrawEffects NOTIFY drawEffectsChanged)
+    Q_PROPERTY(bool liquidGlassRequested READ liquidGlassRequested WRITE setLiquidGlassRequested NOTIFY liquidGlassRequestedChanged)
+    Q_PROPERTY(bool liquidGlassActive READ liquidGlassActive NOTIFY liquidGlassActiveChanged)
+    Q_PROPERTY(QColor liquidGlassTintColor READ liquidGlassTintColor NOTIFY liquidGlassTintColorChanged)
+    Q_PROPERTY(bool liquidGlassIsDark READ liquidGlassIsDark NOTIFY liquidGlassTintColorChanged)
 
     //! thickness shadow size when is drawn inside the window from qml
     Q_PROPERTY(int editShadow READ editShadow WRITE setEditShadow NOTIFY editShadowChanged)
@@ -77,6 +85,13 @@ public:
 
     bool drawEffects() const;
     void setDrawEffects(bool draw);
+
+    bool liquidGlassRequested() const;
+    void setLiquidGlassRequested(bool requested);
+
+    bool liquidGlassActive() const;
+    QColor liquidGlassTintColor() const;
+    bool liquidGlassIsDark() const;
 
     void setForceTopBorder(bool draw);
     void setForceBottomBorder(bool draw);
@@ -140,6 +155,9 @@ Q_SIGNALS:
     void backgroundRadiusChanged();
     void drawShadowsChanged();
     void drawEffectsChanged();
+    void liquidGlassRequestedChanged();
+    void liquidGlassActiveChanged();
+    void liquidGlassTintColorChanged();
     void editShadowChanged();
     void enabledBordersChanged();
     void maskChanged();
@@ -165,12 +183,23 @@ private:
     qreal currentMidValue(const qreal &max, const qreal &factor, const qreal &min) const;
     QRegion maskCombinedRegion();
 
+    bool computeLiquidGlassActive() const;
+    void sendLiquidGlassRegion(bool active);
+    void requestLiquidGlassEffect();
+    void updateLiquidGlassTintColor();
+
 private:
     bool m_animationsBlocked{false};
     bool m_backgroundAllCorners{false};
     bool m_backgroundRadiusEnabled{false};
     bool m_drawShadows{true};
     bool m_drawEffects{false};
+    bool m_liquidGlassRequested{false};
+    bool m_liquidGlassActive{false};
+    bool m_liquidGlassServiceAvailable{false};
+    bool m_liquidGlassRegionSent{false};
+    int m_liquidGlassLoadAttempts{0};
+    QColor m_liquidGlassTintColor{QColor(36, 38, 44)};
     bool m_forceTopBorder{false};
     bool m_forceBottomBorder{false};
 
@@ -192,6 +221,12 @@ private:
     qreal m_backEffectSaturation{1};
 
     QRect m_rect;
+    QRect m_lastLiquidGlassRect;
+    QPoint m_lastLiquidGlassScreenOrigin;
+    QSize m_lastLiquidGlassViewSize;
+    int m_lastLiquidGlassRadius{-1};
+    QTimer m_liquidGlassRetryTimer;
+    QDBusServiceWatcher *m_liquidGlassWatcher{nullptr};
     QRect m_mask;
     QRect m_inputMask;
     QRect m_appletsLayoutGeometry;

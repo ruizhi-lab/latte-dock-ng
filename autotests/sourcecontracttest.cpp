@@ -220,6 +220,7 @@ private Q_SLOTS:
     void modernDockBackgroundShadowDefaultUsesSoftGradient();
     void classicCustomRadiusPreservesThemeDefaultShadow();
     void panelShadowSelectionMatrixIsStable();
+    void liquidGlassFallbackContractIsStable();
     void switchingDockTypePreservesWheelAction();
     void layoutDetailsExposeCustomColorSchemeSelector();
     void showWindowAnimationContractMovedToQmlSmokeTest();
@@ -2305,7 +2306,7 @@ void SourceContractTest::modernDockBackgroundShadowDefaultUsesSoftGradient()
     QVERIFY(backgroundSource.contains(QStringLiteral("return customShadow;")));
     QVERIFY(backgroundSource.contains(QStringLiteral("Qt.lighter(overlayedBackground.backgroundColor, 2.0)")));
     QVERIFY(backgroundSource.contains(QStringLiteral("Qt.rgba(0, 0, 0, 0.16)")));
-    QVERIFY(backgroundSource.contains(QStringLiteral("modernDefaultGlassOpacity: barLine.modernGlassIsDark ? 0.5 : 0.58")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("modernDefaultGlassOpacity: barLine.liquidGlassActive ? (barLine.liquidGlassIsDark ? 0.24 : 0.34) : (barLine.modernGlassIsDark ? 0.5 : 0.58)")));
 
     QFile shadowRectFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/colorizer/KirigamiShadowedRectangle.qml"));
     QVERIFY(shadowRectFile.open(QFile::ReadOnly));
@@ -2357,10 +2358,45 @@ void SourceContractTest::panelShadowSelectionMatrixIsStable()
     QVERIFY(backgroundSource.contains(QStringLiteral("|| !root.panelShadowsActive\n                                           || !themeHasShadow\n                                           || barLine.customShadowIsEnabled")));
     QVERIFY(backgroundSource.contains(QStringLiteral("readonly property bool modernFloatingBackground: barLine.modernDockStyle && barLine.hasAllBorders && barLine.glassEdgeEnabled")));
     QVERIFY(backgroundSource.contains(QStringLiteral("property bool glassEdgeEnabled: true")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("property bool liquidGlassActive: false")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("property bool liquidGlassIsDark: false")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("barLine.liquidGlassTintColor : colorizerManager.backgroundColor")));
     QVERIFY(backgroundSource.contains(QStringLiteral("borderWidth: barLine.modernFloatingBackground")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("barLine.liquidGlassActive ? 0 : (barLine.modernGlassIsDark ? 0 : 1)")));
     QVERIFY(backgroundSource.contains(QStringLiteral("barLine.modernGlassIsDark ? 0 : 1")));
     QVERIFY(backgroundSource.contains(QStringLiteral("barLine.modernGlassIsDark ? \"transparent\" : Qt.rgba(1, 1, 1, 0.4)")));
     QVERIFY(backgroundSource.contains(QStringLiteral("readonly property bool modernGlassIsDark: barLine.themeBackgroundLuminance < 0.5")));
+}
+
+void SourceContractTest::liquidGlassFallbackContractIsStable()
+{
+    QFile bindingsFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/BindingsExternal.qml"));
+    QVERIFY(bindingsFile.open(QFile::ReadOnly));
+    const QString bindingsSource = withoutComments(QString::fromUtf8(bindingsFile.readAll()));
+    QVERIFY(bindingsSource.contains(QStringLiteral("property: \"liquidGlassRequested\"")));
+    QVERIFY(bindingsSource.contains(QStringLiteral("property: \"liquidGlassActive\"")));
+    QVERIFY(bindingsSource.contains(QStringLiteral("property: \"liquidGlassTintColor\"")));
+    QVERIFY(bindingsSource.contains(QStringLiteral("bindingsExternal.background.modernFloatingBackground")));
+
+    QFile effectsFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/effects.cpp"));
+    QVERIFY(effectsFile.open(QFile::ReadOnly));
+    const QString effectsSource = withoutComments(QString::fromUtf8(effectsFile.readAll()));
+    const int liquidStart = effectsSource.indexOf(QStringLiteral("if (liquidGlassNow) {"));
+    const int liquidEnd = effectsSource.indexOf(QStringLiteral("bool clearEffects{true};"), liquidStart);
+    QVERIFY(liquidStart >= 0);
+    QVERIFY(liquidEnd > liquidStart);
+    const QString liquidBlock = effectsSource.mid(liquidStart, liquidEnd - liquidStart);
+    QVERIFY(liquidBlock.contains(QStringLiteral("sendLiquidGlassRegion(true);")));
+    QVERIFY(liquidBlock.contains(QStringLiteral("KWindowEffects::enableBlurBehind(m_view, false);")));
+    QVERIFY(effectsSource.contains(QStringLiteral("if (m_liquidGlassRegionSent) {\n        sendLiquidGlassRegion(false);")));
+    QVERIFY(effectsSource.contains(QStringLiteral("KWindowEffects::enableBlurBehind(m_view, true, fixedMask);")));
+    QVERIFY(effectsSource.contains(QStringLiteral("org.kde.LatteDock.LiquidGlass")));
+
+    QFile cmakeFile(QStringLiteral(LATTE_SOURCE_DIR "/CMakeLists.txt"));
+    QVERIFY(cmakeFile.open(QFile::ReadOnly));
+    const QString cmakeSource = withoutComments(QString::fromUtf8(cmakeFile.readAll()));
+    QVERIFY(cmakeSource.contains(QStringLiteral("find_package(KWin ${PLASMA_MIN_VERSION} QUIET CONFIG)")));
+    QVERIFY(cmakeSource.contains(QStringLiteral("if(TARGET KWin::kwin)")));
 }
 
 void SourceContractTest::switchingDockTypePreservesWheelAction()

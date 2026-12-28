@@ -23,9 +23,12 @@ BackgroundProperties{
     readonly property bool modernDockStyle: root.roundedBackgroundEnabled
     property bool glassEdgeEnabled: true
     readonly property bool modernFloatingBackground: barLine.modernDockStyle && barLine.hasAllBorders && barLine.glassEdgeEnabled
+    property bool liquidGlassActive: false
+    property bool liquidGlassIsDark: false
+    property color liquidGlassTintColor: "#24262c"
     readonly property real themeBackgroundLuminance: Kirigami.Theme.backgroundColor.r * 0.299 + Kirigami.Theme.backgroundColor.g * 0.587 + Kirigami.Theme.backgroundColor.b * 0.114
     readonly property bool modernGlassIsDark: barLine.themeBackgroundLuminance < 0.5
-    readonly property real modernDefaultGlassOpacity: barLine.modernGlassIsDark ? 0.5 : 0.58
+    readonly property real modernDefaultGlassOpacity: barLine.liquidGlassActive ? (barLine.liquidGlassIsDark ? 0.24 : 0.34) : (barLine.modernGlassIsDark ? 0.5 : 0.58)
     readonly property int visualAlignment: latteView && latteView.alignment !== LatteCore.types.NoneAlignment ? latteView.alignment : myView.alignment
 
     //! Layer 0: Multi-Layer container in order to provide a consistent final element that acts
@@ -570,7 +573,7 @@ BackgroundProperties{
             return 0;
         }
 
-        backgroundColor: colorizerManager.backgroundColor
+        backgroundColor: barLine.liquidGlassActive && !overlayedBackground.coloredView ? barLine.liquidGlassTintColor : colorizerManager.backgroundColor
         shadowColor: {
             if (!barLine.modernDockStyle || !barLine.glassEdgeEnabled) {
                 return barLine.modernDockStyle ? Qt.rgba(0, 0, 0, 0.35) : barLine.customShadowColor;
@@ -595,7 +598,7 @@ BackgroundProperties{
             return barLine.customShadowIsEnabled ? barLine.customShadow : 0;
         }
         borderWidth: barLine.modernFloatingBackground
-                     ? (barLine.modernGlassIsDark ? 0 : 1)
+                     ? (barLine.liquidGlassActive ? 0 : (barLine.modernGlassIsDark ? 0 : 1))
                      : barLine.modernDockStyle ? (overlayedBackground.shadowSize > 0 ? 1 : 2) : 0
         borderColor: {
             if (!barLine.modernDockStyle) {

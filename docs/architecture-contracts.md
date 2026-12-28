@@ -11,6 +11,18 @@
   Panel behavior follows the effective type. Modern/Classic share controls.
   Use the saved style for older layouts with unset options and verify parity
   for equivalent settings.
+- Floating Modern glass (`smoothGlassEdge`) uses Liquid Glass when the optional
+  KWin effect `latteliquidglass` (built when `KWin::kwin` headers are found) is
+  loaded. `Effects` owns `liquidGlassRequested`/`liquidGlassActive` and syncs the
+  local capsule rect to `org.kde.LatteDock.LiquidGlass` over D-Bus. While active,
+  KWin's plugin renders refracted, lightly softened background plus the rim
+  below the window surface and `Effects` disables window blur/contrast; QML only
+  adds the tint and keeps icons above. On service unregistration, unsupported
+  state, or explicit opacity >= 0.95, `Effects` re-enables window blur and QML
+  restores the non-liquid Modern border and default opacity. System installs
+  place the plugin in Qt's plugin dir; user-local installs need KWin's
+  `QT_PLUGIN_PATH` to include the install's Qt plugin dir or liquid glass falls
+  back cleanly.
 - The blueprint pencil gates widget reordering and Justify handles in Dock and
   Panel. Turning it off cancels pending reordering.
   The containment layout manager previews drag changes and saves only on drop.
