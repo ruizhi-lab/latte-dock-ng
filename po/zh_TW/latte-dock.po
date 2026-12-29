@@ -4523,14 +4523,14 @@ msgstr "透過玻璃色漸層與柔和陰影柔化浮動 Modern 面板的邊緣"
 #: shell/package/contents/configuration/pages/AppearanceConfig.qml
 #, kde-format
 msgid "Glass material"
-msgstr "Glass material"
+msgstr "玻璃材質"
 
 #: shell/package/contents/configuration/pages/AppearanceConfig.qml
 #, kde-format
 msgid "Liquid Glass"
-msgstr "Liquid Glass"
+msgstr "液態玻璃"
 
 #: shell/package/contents/configuration/pages/AppearanceConfig.qml
 #, kde-format
-msgid "Frosted Look"
-msgstr "Frosted Look"
+msgid "Frosted Glass"
+msgstr "毛玻璃"

@@ -2331,7 +2331,7 @@ void SourceContractTest::modernDockBackgroundShadowDefaultUsesSoftGradient()
     QVERIFY(editorSource.contains(QStringLiteral("id: glassMaterialCombo")));
     QVERIFY(editorSource.contains(QStringLiteral("i18n(\"Glass material\")")));
     QVERIFY(editorSource.contains(QStringLiteral("i18n(\"Liquid Glass\")")));
-    QVERIFY(editorSource.contains(QStringLiteral("i18n(\"Frosted Look\")")));
+    QVERIFY(editorSource.contains(QStringLiteral("i18n(\"Frosted Glass\")")));
     QVERIFY(editorSource.contains(QStringLiteral("page.dockConfiguration.glassMaterial = glassMaterialCombo.model[glassMaterialCombo.currentIndex][\"value\"]")));
 }
 

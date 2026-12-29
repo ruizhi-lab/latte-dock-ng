@@ -24,13 +24,38 @@ class QtRepositoryContracts(unittest.TestCase):
         self.build = job_body(workflow, "build")
         self.syntax = job_body(workflow, "qml-lint")
 
-    def test_neon_bootstrap_retries_both_mirrors(self):
+    def test_neon_bootstrap_retries_both_mirrors_then_falls_back(self):
         self.assertEqual(self.build.count("neon_try()"), 1)
         for mirror in MIRRORS:
             self.assertIn(mirror, self.build)
         self.assertIn("for attempt in 1 2 3; do", self.build)
         self.assertIn("apt-get update --error-on=any", self.build)
-        self.assertRegex(self.build, r'if \[ -z "\$neon_host" \]; then\n[^\n]+::error::[^\n]+\n\s+exit 1')
+        fallback = re.search(
+            r'if \[ -z "\$neon_host" \]; then\n(?P<body>.*?)\n\s+else\n',
+            self.build, re.S,
+        )
+        self.assertIsNotNone(fallback)
+        body = fallback["body"]
+        self.assertIn("::warning::", body)
+        self.assertNotIn("exit 1", body)
+        self.assertIn("rm -f /etc/apt/trusted.gpg.d/neon.asc /etc/apt/sources.list.d/neon.list", body)
+        self.assertIn('echo "LATTE_NEON_FALLBACK=1" >> "$GITHUB_ENV"', body)
+
+    def test_fallback_installs_ubuntu_packages_without_cross_toolchain_baseline(self):
+        fallback_step = re.search(
+            r"- name: Install build dependencies \(Ubuntu native fallback\)\n(?P<body>.*?)(?=\n\s+- )",
+            self.build, re.S,
+        )
+        self.assertIsNotNone(fallback_step)
+        body = fallback_step["body"]
+        self.assertIn("if: env.LATTE_NEON_FALLBACK == '1'", body)
+        self.assertIn("apt-install-retry", body)
+        for package in ("libkf6svg-dev", "kwayland-dev", "libplasmaactivities-dev", "libplasmaactivitiesstats-dev"):
+            self.assertIn(package, body)
+        for neon_name in ("kf6-ksvg-dev", "libkf6wayland-dev", "plasma-activities-dev"):
+            self.assertNotIn(neon_name, body)
+        self.assertIn("if: env.LATTE_NEON_FALLBACK != '1'\n        run: ./scripts/qmllint-deep.sh", self.build)
+        self.assertIn('if: env.LATTE_NEON_FALLBACK == \'1\'\n        run: ./scripts/qmllint-deep.sh "build/modernization/${{ matrix.preset }}" --no-baseline', self.build)
 
     def test_deep_gate_matches_reviewed_baseline_host(self):
         baseline = json.loads((ROOT / "docs/qmllint-baseline.json").read_text(encoding="utf-8"))

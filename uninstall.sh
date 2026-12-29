@@ -224,6 +224,7 @@ if [[ "$install_mode" == "user" && "$legacy_user" != "true" && -z "$manifest_fil
     for path in "${debug_registration_paths[@]}"; do
         remove_file "${HOME}/$path"
     done
+    remove_dir_if_empty "${HOME}/.config/latte-dock-ng"
     remove_latte_caches "$HOME"
     purge_latte_user_data "$HOME"
     refresh_desktop_database "${HOME}/.local/share/applications" "$HOME"
@@ -354,6 +355,7 @@ cleanup_prefix_assets() {
             remove_file "${path}/kf6/packagestructure/latte_indicator.so"
             remove_file "${path}/plasma/containmentactions/org.kde.latte.contextmenu.so"
             remove_file "${path}/plasma/containmentactions/plasma_containmentactions_lattecontextmenu.so"
+            remove_file "${path}/kwin/effects/plugins/latteliquidglass.so"
         done
     done
     return 0
@@ -435,10 +437,9 @@ else
         "/usr/lib64/qml"
         "/usr/lib/qml"
     )
-    if command -v qtpaths6 >/dev/null 2>&1; then
-        qml_dirs+=("$(qtpaths6 --query QT_INSTALL_QML 2>/dev/null || true)")
-    elif command -v qtpaths >/dev/null 2>&1; then
-        qml_dirs+=("$(qtpaths --query QT_INSTALL_QML 2>/dev/null || true)")
+    qt6_qml_dir="$(qt6_query QT_INSTALL_QML || true)"
+    if [[ -n "$qt6_qml_dir" ]]; then
+        qml_dirs+=("$qt6_qml_dir")
     fi
 fi
 
@@ -551,6 +552,7 @@ if [[ "$plan_system_removals" == "true" ]]; then
         printf 'Error: package-managed uninstall paths:\n%s\n' "$conflicts" >&2
         exit 1
     fi
+    unload_kwin_liquid_glass
     for index in "${!removal_paths[@]}"; do
         path="${removal_paths[index]}"
         if [[ "${removal_kinds[index]}" == "remove_dir_if_empty" ]]; then

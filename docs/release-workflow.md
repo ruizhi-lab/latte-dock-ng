@@ -34,7 +34,9 @@ and include the completed handbook in the candidate commit.
    packages, Nix derivations and the versioned Gentoo recipe. An untagged
    version on the current `main` commit is eligible for automatic publication
    after validation.
-3. The complete `Build` run performs GCC/Clang builds and autotests, QML lint,
+3. The complete `Build` run performs GCC/Clang builds and autotests, QML lint
+   (compiler jobs prefer KDE Neon and fall back to Ubuntu 26.04 native packages
+   with `qmllint-deep.sh --no-baseline` if Neon mirrors are unreachable),
    native install/uninstall checks, seven native package build/install checks,
    NixOS flake checks and the versioned Nix package build. Gentoo is validated
    on the maintainer's Gentoo system; Build does not provision a second Gentoo

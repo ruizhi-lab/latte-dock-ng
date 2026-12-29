@@ -1368,7 +1368,7 @@ PlasmaComponents.Page {
                             "value": 0
                         },
                         {
-                            "name": i18n("Frosted Look"), // qmllint disable unqualified
+                            "name": i18n("Frosted Glass"), // qmllint disable unqualified
                             "value": 1
                         }
                     ]

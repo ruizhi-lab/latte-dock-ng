@@ -103,3 +103,68 @@ refresh_desktop_database() {
         run_as_root update-desktop-database "$applications_dir" >/dev/null 2>&1 || true
     fi
 }
+
+qt6_query() {
+    local query="$1" tool path
+    for tool in qtpaths6 /usr/lib64/qt6/bin/qtpaths6 /usr/lib/qt6/bin/qtpaths6 qtpaths; do
+        if command -v "$tool" >/dev/null 2>&1; then
+            path="$("$tool" --query "$query" 2>/dev/null || true)"
+            if [[ -n "$path" ]]; then
+                printf '%s\n' "$path"
+                return 0
+            fi
+        fi
+    done
+    return 1
+}
+
+qt6_system_plugins_dir() {
+    local dir
+    dir="$(qt6_query QT_INSTALL_PLUGINS || true)"
+    if [[ -z "$dir" ]]; then
+        if [[ -d /usr/lib64/qt6 ]]; then
+            dir="/usr/lib64/qt6/plugins"
+        else
+            dir="/usr/lib/qt6/plugins"
+        fi
+    fi
+    printf '%s\n' "$dir"
+}
+
+# Best-effort unload before removing a system KWin effect binary so running KWin
+# instances do not keep a deleted module's D-Bus service and background state.
+unload_kwin_liquid_glass() {
+    [[ "${dry_run:-false}" != "true" ]] || return 0
+    local qdbus_bin="" candidate
+    for candidate in qdbus6 /usr/lib64/qt6/bin/qdbus /usr/lib/qt6/bin/qdbus; do
+        if command -v "$candidate" >/dev/null 2>&1; then
+            qdbus_bin="$candidate"
+            break
+        fi
+    done
+    [[ -n "$qdbus_bin" ]] || return 0
+
+    local user_home uid runtime bus user_name
+    for user_home in "${user_homes[@]}"; do
+        [[ -d "$user_home" ]] || continue
+        uid="$(stat -c '%u' "$user_home" 2>/dev/null || true)"
+        [[ "$uid" =~ ^[0-9]+$ ]] || continue
+        runtime="/run/user/$uid"
+        if [[ -n "${XDG_RUNTIME_DIR:-}" && -d "${XDG_RUNTIME_DIR}" \
+                && "$(stat -c '%u' "${XDG_RUNTIME_DIR}" 2>/dev/null || true)" == "$uid" ]]; then
+            runtime="${XDG_RUNTIME_DIR}"
+        fi
+        bus="${runtime}/bus"
+        [[ -S "$bus" ]] || continue
+        if (( EUID == 0 )) && [[ "$uid" != "0" ]]; then
+            user_name="$(stat -c '%U' "$user_home" 2>/dev/null || true)"
+            if [[ -n "$user_name" && "$user_name" != "root" ]] && command -v runuser >/dev/null 2>&1; then
+                runuser -u "$user_name" -- env XDG_RUNTIME_DIR="$runtime" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus" \
+                    "$qdbus_bin" org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect latteliquidglass >/dev/null 2>&1 || true
+            fi
+        else
+            XDG_RUNTIME_DIR="$runtime" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus" \
+                "$qdbus_bin" org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect latteliquidglass >/dev/null 2>&1 || true
+        fi
+    done
+}

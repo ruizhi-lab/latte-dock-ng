@@ -1,3 +1,81 @@
+## [v1.5.15]
+
+### Added
+
+- Add a **Glass material** dropdown in **Appearance → Background** (available in
+  basic and advanced editor modes, enabled when **Background** is on) for
+  floating Modern backgrounds. It is a single-select control whose default
+  **Disabled** keeps the existing Modern glass look unchanged. The two opt-in
+  materials are:
+  - **Liquid Glass** (macOS 27 style): refractive lens magnification, edge
+    refraction bend and subtle color dispersion, a fine specular rim and a
+    center-clear to edge-smoked haze transition. The **Opacity** slider adjusts
+    shader haze density and blur strength; `Def.` uses the tuned default.
+  - **Frosted Glass** (macOS 15 style): heavy milky-white (light theme) or smoky
+    charcoal (dark theme) frosted acrylic with a crisp 1px hairline border
+    (`rgba(255,255,255,0.2)` in dark mode) and high-contrast colorful icons. The
+    **Opacity** slider adjusts the frosted backing opacity.
+- Add the bundled optional KWin effect `latteliquidglass` (built when KWin
+  development headers are found, `EnabledByDefault=false`) for the glass
+  materials. Material light/dark mode follows the Plasma panel color. While a
+  glass material is selected, task/widget hover brightness and shadow overlays
+  are bypassed so parabolic wave-scaled icons keep native colors and crisp detail.
+
+### Fixed
+
+- Fix dock failing to return to its screen edge after lock screen or display
+  power cycles by tracking the compositor-side Wayland window position and
+  reasserting displaced positions across separate surface commits.
+- Fall back to native window blur and QML Modern/Frosted acrylic when the
+  `latteliquidglass` KWin effect is missing, unloaded or has a mismatched
+  `protocolVersion`, rather than disabling native blur without drawing the
+  shader background.
+- Clip the KWin glass background draw to the frame's damage region
+  (`deviceRegion`) so partial KWin repaints never overwrite window icons that
+  are not redrawn in that frame (previously icons could vanish until hovered on
+  KWin 6.7 partial-damage frames).
+
+### Changed
+
+- Source install/uninstall scripts now handle the bundled KWin glass effect:
+  user-prefix installs print the exact command to copy `latteliquidglass.so`
+  into KWin's system plugin directory (where KWin searches for C++ effects);
+  system uninstalls unload a running `latteliquidglass` effect best-effort after
+  package-ownership checks pass and remove `latteliquidglass.so` on both
+  manifest and manifestless cleanup paths; dry runs never touch KWin. Also
+  locate `qtpaths6` in non-`PATH` Qt6 locations such as `/usr/lib64/qt6/bin` and
+  remove the empty Debug `dev-env.sh` directory on Debug uninstall.
+- Keep GitHub Build resilient to KDE Neon archive outages: the compiler jobs
+  still try both Neon mirrors first, then fall back to Ubuntu 26.04 native
+  packages when Neon is unreachable. In fallback mode deep QML lint runs module
+  and import checks with `--no-baseline` rather than comparing a different Qt
+  version against the reviewed Qt 6.12.0 baseline.
+
+### Documentation and translations
+
+- Update all 41 offline user guides with the `Glass material` behavior, opacity
+  interaction, icon wave behavior and KWin plugin fallback requirements, and
+  update all 40 interface `latte-dock` catalogs. Simplified Chinese translates
+  the labels as `玻璃材质` / `液态玻璃` / `毛玻璃` and Traditional Chinese as `玻璃材質` /
+  `液態玻璃` / `毛玻璃`; other locales use US-English key-term fallbacks for the
+  glass material terms.
+
+### Verification
+
+- Local GCC and Clang Release builds with `-DVERSION=1.5.15` pass all 72 CTest
+  suites, and `qmllint-local-check.sh` reports `added: []` and `removed: []`.
+  ShellCheck 0.12.0 passes on `install.sh`, `uninstall.sh`,
+  `scripts/install-common.sh`, `scripts/check-system-package.sh` and
+  `docker/verify-install.sh`. `clang-tidy` passes its 56 negative fixtures and
+  reports no findings from 56 gated checks across 162 production sources. All 40
+  `.po` files pass `msgfmt --check --check-format` and `handbookdocumenttest`
+  passes. Plasma runtime retesting on Plasma 6.7 (Gentoo) and Plasma 6.8 (Arch VM)
+  covered Liquid Glass and Frosted Glass, Opacity haze/blur adjustment, icon wave
+  zoom with hover, partial-repaint icon visibility and protocol fallback.
+- Local clazy is skipped because `clazy-standalone` is not installed locally.
+  GitHub Build runs clazy in its `clang-debug` job. The GitHub Build and Release
+  workflows are the publication gate.
+
 ## [v1.5.14]
 
 ### Added

@@ -201,13 +201,7 @@ if [[ "$install_mode" == "user" ]]; then
 
     # Detect the Qt QML relative path (lib, lib64, or Debian multiarch) by
     # querying the system path and mirroring it under ~/.local.
-    sys_qml_dir=""
-    if command -v qtpaths6 >/dev/null 2>&1; then
-        sys_qml_dir="$(qtpaths6 --query QT_INSTALL_QML 2>/dev/null || true)"
-    fi
-    if [[ -z "$sys_qml_dir" ]] && command -v qtpaths >/dev/null 2>&1; then
-        sys_qml_dir="$(qtpaths --query QT_INSTALL_QML 2>/dev/null || true)"
-    fi
+    sys_qml_dir="$(qt6_query QT_INSTALL_QML || true)"
     qml_relative_dir=""
     if [[ -n "$sys_qml_dir" ]]; then
         case "$sys_qml_dir" in
@@ -666,4 +660,23 @@ elif [[ "$install_mode" == "user" ]]; then
     printf 'Info: Run the user build with %s/bin/latte-dock-ng --replace\n' "$install_prefix"
 else
     echo "Info: System installation complete."
+fi
+
+kwin_effect_plugin=""
+for candidate_dir in lib/qt6/plugins lib64/qt6/plugins lib/x86_64-linux-gnu/qt6/plugins lib/plugins lib64/plugins; do
+    if [[ -f "${install_prefix}/${candidate_dir}/kwin/effects/plugins/latteliquidglass.so" ]]; then
+        kwin_effect_plugin="${install_prefix}/${candidate_dir}/kwin/effects/plugins/latteliquidglass.so"
+        break
+    fi
+done
+if [[ -n "$kwin_effect_plugin" ]]; then
+    kwin_system_plugins="$(qt6_system_plugins_dir)/kwin/effects/plugins"
+    if [[ "$install_mode" == "user" ]]; then
+        printf 'Info: Optional glass effect is outside KWin system plugin search paths: %s\n' "$kwin_effect_plugin"
+        printf 'Info: Liquid Glass / Frosted Glass use native blur fallback unless you copy it system-wide:\n'
+        printf '      sudo install -Dm755 "%s" "%s/latteliquidglass.so"\n' "$kwin_effect_plugin" "$kwin_system_plugins"
+    else
+        printf 'Info: Bundled glass effect is in KWin plugin directory (%s). Restart the Plasma session if an older\n' "$kwin_system_plugins"
+        echo "      effect binary was already loaded in this session so KWin loads the new binary."
+    fi
 fi

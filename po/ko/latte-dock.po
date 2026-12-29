@@ -4553,5 +4553,5 @@ msgstr "Liquid Glass"
 
 #: shell/package/contents/configuration/pages/AppearanceConfig.qml
 #, kde-format
-msgid "Frosted Look"
-msgstr "Frosted Look"
+msgid "Frosted Glass"
+msgstr "Frosted Glass"

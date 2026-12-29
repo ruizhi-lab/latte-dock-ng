@@ -162,7 +162,7 @@
     </entry>
     <entry name="glassMaterial" type="Int">
       <default>-1</default>
-      <label>optional floating Modern glass material: -1 disabled, 0 Liquid Glass, 1 Frosted Look</label>
+      <label>optional floating Modern glass material: -1 disabled, 0 Liquid Glass, 1 Frosted Glass</label>
     </entry>
     <entry name="backgroundOnlyOnMaximized" type="Bool">
       <default>false</default>

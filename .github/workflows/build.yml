@@ -135,10 +135,13 @@ jobs:
             done
           done
           if [ -z "$neon_host" ]; then
-            echo "::error::The KDE Neon repository could not be reached through archive.neon.kde.org or origin.archive.neon.kde.org"
-            exit 1
+            echo "::warning::The KDE Neon repository could not be reached through archive.neon.kde.org or origin.archive.neon.kde.org; using Ubuntu 26.04 native packages"
+            rm -f /etc/apt/trusted.gpg.d/neon.asc /etc/apt/sources.list.d/neon.list
+            apt-get update --error-on=any
+            echo "LATTE_NEON_FALLBACK=1" >> "$GITHUB_ENV"
+          else
+            echo "KDE Neon repository: $neon_host"
           fi
-          echo "KDE Neon repository: $neon_host"
           # The repository can also fail after it was added: on 2026-11-04 the Neon origin refused the
           # connections for about 290 packages while apt-get install ran, and all four jobs ended with
           # "Unable to fetch some archives". apt keeps the files it fetched, so another attempt only
@@ -166,6 +169,7 @@ jobs:
           chmod +x /usr/local/bin/apt-install-retry
 
       - name: Install build dependencies
+        if: env.LATTE_NEON_FALLBACK != '1'
         run: |
           apt-install-retry \
             build-essential clang clang-tidy cmake extra-cmake-modules pkgconf dbus-daemon git python3 \
@@ -180,6 +184,25 @@ jobs:
             plasma-activities-dev plasma-activities-stats-dev \
             plasma-workspace-dev plasma-pa plasma-wayland-protocols breeze-icon-theme libqt6svg6 \
             libwayland-dev liblayershellqtinterface-dev
+
+      - name: Install build dependencies (Ubuntu native fallback)
+        if: env.LATTE_NEON_FALLBACK == '1'
+        run: |
+          apt-install-retry \
+            build-essential clang clang-tidy cmake extra-cmake-modules pkgconf dbus-daemon git python3 \
+            qt6-base-dev qt6-declarative-dev qt6-declarative-private-dev qt6-wayland-dev qt6-tools-dev \
+            libkf6archive-dev libkf6config-dev libkf6coreaddons-dev \
+            libkf6crash-dev libkf6dbusaddons-dev libkf6declarative-dev \
+            libkf6globalaccel-dev libkf6guiaddons-dev libkf6i18n-dev \
+            libkf6iconthemes-dev libkf6kio-dev libkf6itemmodels-dev \
+            libkf6newstuff-dev libkf6notifications-dev libkf6package-dev \
+            libkf6windowsystem-dev libkf6xmlgui-dev libkf6svg-dev \
+            libplasma-dev libkpipewire-dev kwayland-dev \
+            libplasmaactivities-dev libplasmaactivitiesstats-dev \
+            plasma-workspace-dev plasma-pa plasma-wayland-protocols breeze-icon-theme libqt6svg6 qt6-svg-plugins \
+            libwayland-dev liblayershellqtinterface-dev \
+            qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
+            qml6-module-qtquick-window qml6-module-org-kde-kirigami qml6-module-org-kde-ksvg
 
       - uses: actions/checkout@v7
 
@@ -252,7 +275,14 @@ jobs:
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Deep QML lint
+        if: env.LATTE_NEON_FALLBACK != '1'
         run: ./scripts/qmllint-deep.sh "build/modernization/${{ matrix.preset }}"
+
+      # A fallback run uses Ubuntu's Qt rather than the baseline's Qt version, so
+      # compare only module and import resolution without cross-toolchain counts.
+      - name: Deep QML lint (Ubuntu native fallback toolchain)
+        if: env.LATTE_NEON_FALLBACK == '1'
+        run: ./scripts/qmllint-deep.sh "build/modernization/${{ matrix.preset }}" --no-baseline
 
       - name: Retain QML baseline evidence
         if: always()

@@ -1,6 +1,7 @@
 from pathlib import Path
 import os
 import shutil
+import socket
 import subprocess
 import tempfile
 
@@ -96,12 +97,21 @@ with tempfile.TemporaryDirectory(prefix="latte-script-test-") as temporary_direc
         assert rejected.returncode == 2 and message in rejected.stderr, rejected
         assert guide.is_file() and config.read_text() == "keep"
         assert all(cache_file.is_file() for cache_file in cache_files)
+    kwin_effect_files = [
+        prefix / "lib64/qt6/plugins/kwin/effects/plugins/latteliquidglass.so",
+        prefix / "lib/x86_64-linux-gnu/qt6/plugins/kwin/effects/plugins/latteliquidglass.so",
+    ]
+    for path in kwin_effect_files:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("kwin effect")
     subprocess.run(
         ["bash", str(source_copy / "uninstall.sh"), "--user", "--no-purge-user-data"],
         env=environment,
         check=True,
         stdout=subprocess.DEVNULL,
     )
+    for path in kwin_effect_files:
+        assert not path.exists(), path
     for relative_path in files[:6]:
         assert not (prefix / relative_path).exists(), relative_path
     for relative_path in files[6:]:
@@ -256,6 +266,15 @@ case "$1" in
             mkdir -p "$staged/share/plasma/$package"
             printf '{}\n' > "$staged/share/plasma/$package/metadata.json"
         done
+        if [[ "${LATTE_TEST_WITH_KWIN_PLUGIN:-0}" == 1 ]]; then
+            plugdir="lib/qt6/plugins"
+            if [[ -f .test-plugin-dir ]]; then
+                plugdir=$(cat .test-plugin-dir)
+                plugdir="${plugdir#${install_prefix}/}"
+            fi
+            install -d "$staged/$plugdir/kwin/effects/plugins"
+            printf 'kwin effect\n' > "$staged/$plugdir/kwin/effects/plugins/latteliquidglass.so"
+        fi
         source_dir="${LATTE_TEST_INSTALL_SOURCE:?}"
         mkdir -p "$staged/share/latte/indicators"
         cp -R "$source_dir"/indicators/default "$source_dir"/indicators/org.kde.latte.plasmatabstyle "$staged/share/latte/indicators/"
@@ -290,11 +309,21 @@ esac
             'fi\n'
         ),
     }
+    write_executable(
+        install_tools / "qdbus6",
+        '#!/usr/bin/env bash\n'
+        'printf "%s|%s|%s\\n" "${XDG_RUNTIME_DIR:-}" "${DBUS_SESSION_BUS_ADDRESS:-}" "$*" >> "${LATTE_TEST_QDBUS_LOG:?}"\n',
+    )
     for name, script in succeeding_tools.items():
         write_executable(install_tools / name, script)
+    qdbus_log = test_root / "qdbus.log"
+    runtime_dir.mkdir(parents=True, exist_ok=True)
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as bus_socket:
+        bus_socket.bind(str(runtime_dir / "bus"))
     install_environment = dict(
         environment, PATH=f"{install_tools}:{os.environ['PATH']}",
         LATTE_TEST_INSTALL_SOURCE=str(install_source),
+        LATTE_TEST_QDBUS_LOG=str(qdbus_log),
     )
 
     # Run the public system entry points with fake package databases. The
@@ -410,6 +439,7 @@ esac
     )
     assert blocked.returncode == 1 and str(nested) in blocked.stderr, blocked
     assert nested.exists() and desktop.exists() and system_binary.exists()
+    assert not qdbus_log.exists()
 
     # A clean upgrade would delete an obsolete manifest entry. An overlay
     # carries it forward without writing that path.
@@ -421,8 +451,29 @@ esac
         [*system_install, "--no-clean"], env=owned_environment, check=True, stdout=subprocess.DEVNULL
     )
     assert nested.read_text() == "Package QML"
+    subprocess.run([*system_uninstall, "--dry-run"], env=install_environment, check=True, stdout=subprocess.DEVNULL)
+    assert not qdbus_log.exists()
     subprocess.run(system_uninstall, env=install_environment, check=True, stdout=subprocess.DEVNULL)
     assert not any(path.exists() for path in (system_binary, system_manifest, desktop, nested))
+    qdbus_calls = qdbus_log.read_text().splitlines()
+    assert any(
+        f"unix:path={runtime_dir / 'bus'}" in call and "org.kde.kwin.Effects.unloadEffect latteliquidglass" in call
+        for call in qdbus_calls
+    ), qdbus_calls
+
+    # Manifestless fallback also removes the bundled KWin effect plugin binary.
+    subprocess.run(system_install, env=install_environment, check=True, stdout=subprocess.DEVNULL)
+    fallback_effects = [
+        system_prefix / "lib64/qt6/plugins/kwin/effects/plugins/latteliquidglass.so",
+        system_prefix / "lib/x86_64-linux-gnu/qt6/plugins/kwin/effects/plugins/latteliquidglass.so",
+    ]
+    for path in fallback_effects:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("kwin effect")
+    system_manifest.unlink()
+    subprocess.run(system_uninstall, env=install_environment, check=True, stdout=subprocess.DEVNULL)
+    assert not any(path.exists() for path in fallback_effects)
+    assert not system_binary.exists()
     for script in ("install.sh", "uninstall.sh"):
         shutil.copy(repo / script, install_source)
     copy_install_helpers(install_source)
@@ -557,6 +608,13 @@ esac
     assert failed.returncode == 77, failed
     assert not any(path.exists() for path in (debug_prefix, debug_wrapper, debug_desktop, debug_preview, debug_environment))
     subprocess.run(debug_command, env=install_environment, check=True, stdout=subprocess.DEVNULL)
+    kwin_info = subprocess.run(
+        debug_command, env=dict(install_environment, LATTE_TEST_WITH_KWIN_PLUGIN="1"),
+        check=True, capture_output=True, text=True,
+    ).stdout
+    assert "sudo install -Dm755" in kwin_info and "latteliquidglass.so" in kwin_info, kwin_info
+    assert "kwin/effects/plugins" in kwin_info and "outside KWin system plugin search paths" in kwin_info, kwin_info
+
     assert debug_wrapper.is_file()
     assert "NoDisplay=true" in debug_desktop.read_text()
     assert f"Exec={debug_prefix}/bin/latte-dock-ng" in debug_desktop.read_text()
@@ -615,6 +673,7 @@ esac
     assert not debug_desktop.exists()
     assert not debug_preview.exists()
     assert not debug_environment.exists()
+    assert not debug_environment.parent.exists()
     assert autostart.exists()
 
     # The generated dev-env.sh must not turn an unset XDG_CONFIG_DIRS into the
@@ -818,5 +877,6 @@ print(
     "PASS: manifestless cleanup, config/shared-module preservation, "
     "persisted manifest, escaping-path rejection, failed publication and purge protection, "
     "downloaded-indicator preservation, Debug registration rollback, reused CMake paths, "
-    "build-type/version switches, and dev-env XDG_CONFIG_DIRS handling"
+    "build-type/version switches, dev-env XDG_CONFIG_DIRS handling, "
+    "and KWin glass effect cleanup/unload/install guidance"
 )

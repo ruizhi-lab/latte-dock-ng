@@ -177,6 +177,10 @@ verify_extra_assets_removed() {
         "${prefix}"/lib*/plugins/plasma/containmentactions/org.kde.latte.contextmenu.so \
         "${prefix}"/lib*/qt6/plugins/plasma/containmentactions/org.kde.latte.contextmenu.so \
         "${prefix}"/lib/*/qt6/plugins/plasma/containmentactions/org.kde.latte.contextmenu.so \
+        "${prefix}"/lib*/plugins/kwin/effects/plugins/latteliquidglass.so \
+        "${prefix}"/lib*/qt6/plugins/kwin/effects/plugins/latteliquidglass.so \
+        "${prefix}"/lib/*/plugins/kwin/effects/plugins/latteliquidglass.so \
+        "${prefix}"/lib/*/qt6/plugins/kwin/effects/plugins/latteliquidglass.so \
         "${prefix}"/share/icons/hicolor/*/apps/latte-dock*.svg \
         "${prefix}"/share/icons/hicolor/*/apps/latte-dock*.png \
         "${prefix}"/share/icons/hicolor/scalable/apps/org.kde.latte.plasmoid.svg \

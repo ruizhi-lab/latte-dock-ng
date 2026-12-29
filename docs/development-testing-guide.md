@@ -59,7 +59,17 @@ After tests pass, verify the regular user install path:
 ### Shell script checks
 
 Install and uninstall behavior is covered by `installscriptbehaviortest` in the
-CTest suite. Run ShellCheck over their entry points and verification helpers:
+CTest suite. When KWin development headers are found, builds also produce the
+optional `latteliquidglass` KWin effect. KWin only loads C++ effects from its
+system plugin directory, so user-prefix installs keep the plugin inside the
+prefix and print the exact `sudo install -Dm755` command for copying it there
+(liquid/frosted shaders fall back to native blur until KWin can load it).
+System uninstalls unload a running `latteliquidglass` effect best-effort after
+package-ownership checks pass, and remove `latteliquidglass.so` on both manifest
+and manifestless cleanup paths; dry runs never touch a running KWin. KWin caches
+loaded effect binaries in memory, so restart the Plasma session after updating a
+system-installed KWin effect binary. Run ShellCheck over their entry points and
+verification helpers:
 
 ```bash
 shellcheck --shell=bash --severity=warning \
@@ -123,8 +133,12 @@ bash scripts/qmllint-local-check.sh build/modernization/gcc-debug
 ```
 
 Baseline comparison requires the reviewed Ubuntu 26.04/KDE Neon `release
-resolute` toolchain fingerprint. A local run with another fingerprint can check
-syntax, imports, and coverage, but cannot validate the CI baseline. Never copy
+resolute` toolchain fingerprint. GitHub Build jobs prefer KDE Neon and fall back
+to Ubuntu 26.04 native packages when both Neon mirrors are unreachable; in that
+fallback mode CI runs `qmllint-deep.sh` with `--no-baseline` (lint, coverage,
+module and import checks still run, without cross-toolchain count comparison).
+A local run with another fingerprint can check syntax, imports, and coverage,
+but cannot validate the CI baseline. Never copy
 a current report over the baseline to clear a failure. For a toolchain revision
 change, collect a complete CI-toolchain report and review all diagnostic
 additions and removals before updating the baseline. When QML files are added,
