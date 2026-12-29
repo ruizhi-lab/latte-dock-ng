@@ -32,7 +32,9 @@ namespace {
 constexpr qreal kMargin = 72.0;
 constexpr int kLiquidGlassProtocolVersion = 4;
 
-const QByteArray kVertexSource = QByteArrayLiteral(R"GLSL(#version 140
+const QByteArray &vertexSource()
+{
+    static const QByteArray source = QByteArrayLiteral(R"GLSL(#version 140
 
 uniform mat4 modelViewProjectionMatrix;
 
@@ -47,8 +49,12 @@ void main(void)
     uv = texcoord;
 }
 )GLSL");
+    return source;
+}
 
-const QByteArray kBlurAndSdfGlsl = QByteArrayLiteral(R"GLSL(
+const QByteArray &blurAndSdfGlsl()
+{
+    static const QByteArray source = QByteArrayLiteral(R"GLSL(
 vec3 diskBlur(sampler2D tex, vec2 uv, vec2 r)
 {
     vec3 sum = texture(tex, uv).rgb * 4.0;
@@ -73,8 +79,12 @@ float sdRoundBox(vec2 p, vec2 b, float r)
     return length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - r;
 }
 )GLSL");
+    return source;
+}
 
-const QByteArray kFrostedFragmentSource = QByteArrayLiteral(R"GLSL(#version 140
+const QByteArray &frostedFragmentSource()
+{
+    static const QByteArray source = QByteArrayLiteral(R"GLSL(#version 140
 
 uniform sampler2D uTex;
 uniform vec2 uBackgroundSize;
@@ -88,7 +98,7 @@ in vec2 uv;
 
 out vec4 fragColor;
 
-)GLSL") + kBlurAndSdfGlsl + QByteArrayLiteral(R"GLSL(
+)GLSL") + blurAndSdfGlsl() + QByteArrayLiteral(R"GLSL(
 
 void main(void)
 {
@@ -115,8 +125,12 @@ void main(void)
     fragColor = vec4(clamp(color, 0.0, 1.0) * alpha, alpha);
 }
 )GLSL");
+    return source;
+}
 
-const QByteArray kLensFragmentSource = QByteArrayLiteral(R"GLSL(#version 140
+const QByteArray &lensFragmentSource()
+{
+    static const QByteArray source = QByteArrayLiteral(R"GLSL(#version 140
 
 uniform sampler2D uTex;
 uniform vec2 uBackgroundSize;
@@ -136,7 +150,7 @@ in vec2 uv;
 
 out vec4 fragColor;
 
-)GLSL") + kBlurAndSdfGlsl + QByteArrayLiteral(R"GLSL(
+)GLSL") + blurAndSdfGlsl() + QByteArrayLiteral(R"GLSL(
 
 vec2 lensUv(vec2 pillPoint, vec2 originInBg, vec2 bgSize)
 {
@@ -211,6 +225,8 @@ void main(void)
     fragColor = vec4(clamp(color, 0.0, 1.0) * alpha, alpha);
 }
 )GLSL");
+    return source;
+}
 
 }
 
@@ -263,8 +279,8 @@ LiquidGlassEffect::ensureShaders()
         return false;
     }
 
-    m_lensShader = ShaderManager::instance()->generateCustomShader(ShaderTraits(), kVertexSource, kLensFragmentSource);
-    m_frostedShader = ShaderManager::instance()->generateCustomShader(ShaderTraits(), kVertexSource, kFrostedFragmentSource);
+    m_lensShader = ShaderManager::instance()->generateCustomShader(ShaderTraits(), vertexSource(), lensFragmentSource());
+    m_frostedShader = ShaderManager::instance()->generateCustomShader(ShaderTraits(), vertexSource(), frostedFragmentSource());
     m_shadersReady = m_lensShader && m_frostedShader;
     return m_shadersReady;
 }
@@ -339,7 +355,8 @@ LiquidGlassEffect::setRegion(int pid,
     const QRectF localRect = region.localRect;
     m_regions[pid].insert(token, region);
 
-    for (EffectWindow *w : effects->stackingOrder()) {
+    const QList<EffectWindow *> stacking = effects->stackingOrder();
+    for (EffectWindow *w : stacking) {
         if (w && w->pid() == pid && w->isDock()) {
             const MatchResult match = matchRegion(w);
             if (match.region && match.region->token == token) {

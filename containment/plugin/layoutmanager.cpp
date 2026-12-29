@@ -755,7 +755,7 @@ QObject *LayoutManager::resolveAppletQuickItem(QObject *applet) const
     return resolveAppletQuickItemObject(applet);
 }
 
-QList<QObject *> LayoutManager::plasmoidApplets() const
+QObjectList LayoutManager::plasmoidApplets() const
 {
     QList<QObject *> applets;
 

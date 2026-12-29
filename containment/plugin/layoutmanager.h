@@ -179,7 +179,7 @@ private:
     Q_INVOKABLE QVariant readConfigValue(const QString &key, const QVariant &defaultValue = QVariant()) const;
     Q_INVOKABLE Plasma::Containment *containmentObject() const;
     Q_INVOKABLE QObject *resolveAppletQuickItemObject(QObject *applet) const;
-    Q_INVOKABLE QList<QObject *> plasmoidApplets() const;
+    Q_INVOKABLE QObjectList plasmoidApplets() const;
 
     void restoreOptions();
     void restoreOption(const QString &option);

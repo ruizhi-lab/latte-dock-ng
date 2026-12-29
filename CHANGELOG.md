@@ -49,7 +49,9 @@
   still try both Neon mirrors first, then fall back to Ubuntu 26.04 native
   packages when Neon is unreachable. In fallback mode deep QML lint runs module
   and import checks with `--no-baseline` rather than comparing a different Qt
-  version against the reviewed Qt 6.12.0 baseline.
+  version against the reviewed Qt 6.12.0 baseline. Clean clazy gated-check
+  findings (`QObjectList` invokable return spelling, function-local static
+  shader strings and non-detaching stacking order iteration).
 
 ### Documentation and translations
 
@@ -72,9 +74,10 @@
   passes. Plasma runtime retesting on Plasma 6.7 (Gentoo) and Plasma 6.8 (Arch VM)
   covered Liquid Glass and Frosted Glass, Opacity haze/blur adjustment, icon wave
   zoom with hover, partial-repaint icon visibility and protocol fallback.
-- Local clazy is skipped because `clazy-standalone` is not installed locally.
-  GitHub Build runs clazy in its `clang-debug` job. The GitHub Build and Release
-  workflows are the publication gate.
+- Local `clazy-standalone` (versions 1.17 and 1.18, built against LLVM 23.1.6)
+  passes all 49 negative fixtures and reports no findings from 49 gated clazy
+  checks across 162 production sources. The GitHub Build and Release workflows
+  are the publication gate.
 
 ## [v1.5.14]
 
