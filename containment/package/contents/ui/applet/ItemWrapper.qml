@@ -17,6 +17,7 @@ Item{
     id: wrapper
     required property var containmentRoot
     readonly property var root: containmentRoot
+    readonly property int glassMaterial: (plasmoid.configuration.glassMaterial !== undefined && plasmoid.configuration.glassMaterial !== null) ? Number(plasmoid.configuration.glassMaterial) : -1 // qmllint disable unqualified
     required property var appletItem
     required property var colorizer
     required property var applet
@@ -226,8 +227,9 @@ Item{
 
     // Apply native hover feedback only to compact applets that expose an icon.
     // Text-only and custom-painted applets therefore keep their own visuals.
-    readonly property bool supportsHoveredIconEffect: communicator.appletMainIconIsFound
-                                                      || appletItem.pluginName === "org.kde.plasma.trash"
+    readonly property bool supportsHoveredIconEffect: (communicator.appletMainIconIsFound
+                                                       || appletItem.pluginName === "org.kde.plasma.trash")
+                                                      && wrapper.glassMaterial < 0
 
     // Compact applets can bind their icon directly to configuration even when
     // Latte discovers an IconItem (for example Kicker). The backend applet icon
@@ -639,6 +641,7 @@ Item{
         anchors.fill: _wrapperContainer
 
         active: appletItem.applet
+                && wrapper.glassMaterial < 0
                 && appletItem.environment.isGraphicsSystemAccelerated
                 && !appletColorizer.mustBeShown
                 && (appletItem.myView.itemShadow.isEnabled && !appletItem.communicator.indexerIsSupported)

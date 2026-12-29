@@ -32,6 +32,15 @@
 namespace Latte {
 namespace ViewPart {
 
+namespace {
+constexpr int kLiquidGlassProtocolVersion = 4;
+
+float liquidGlassTintOpacityFor(float backgroundOpacity)
+{
+    return (backgroundOpacity >= 0.0f && backgroundOpacity <= 1.0f) ? backgroundOpacity : -1.0f;
+}
+}
+
 Effects::Effects(Latte::View *parent)
     : QObject(parent),
       m_view(parent)
@@ -104,7 +113,7 @@ void Effects::init()
                                                    QDBusServiceWatcher::WatchForRegistration | QDBusServiceWatcher::WatchForUnregistration,
                                                    this);
     connect(m_liquidGlassWatcher, &QDBusServiceWatcher::serviceRegistered, this, [this](const QString &) {
-        m_liquidGlassServiceAvailable = true;
+        refreshLiquidGlassServiceState();
         m_liquidGlassLoadAttempts = 0;
         m_liquidGlassRetryTimer.stop();
         updateEffects();
@@ -114,17 +123,20 @@ void Effects::init()
     });
     connect(m_liquidGlassWatcher, &QDBusServiceWatcher::serviceUnregistered, this, [this](const QString &) {
         m_liquidGlassServiceAvailable = false;
+        m_liquidGlassCompatible = false;
+        m_liquidGlassIncompatibleWarned = false;
         m_liquidGlassLoadAttempts = 0;
         m_liquidGlassRetryTimer.stop();
+        if (m_liquidGlassRequested) {
+            requestLiquidGlassEffect();
+        }
         updateEffects();
         if (m_view) {
             m_view->update();
         }
     });
 
-    if (QDBusConnectionInterface *iface = QDBusConnection::sessionBus().interface()) {
-        m_liquidGlassServiceAvailable = iface->isServiceRegistered(QStringLiteral("org.kde.LatteDock.LiquidGlass")).value();
-    }
+    refreshLiquidGlassServiceState();
 
     connect(m_view, &QWindow::screenChanged, this, [this](QScreen *) {
         updateEffects();
@@ -256,7 +268,9 @@ void Effects::setLiquidGlassRequested(bool requested)
     m_liquidGlassRequested = requested;
     if (requested) {
         m_liquidGlassLoadAttempts = 0;
-        if (!m_liquidGlassServiceAvailable) {
+        if (m_liquidGlassServiceAvailable) {
+            refreshLiquidGlassServiceState();
+        } else {
             requestLiquidGlassEffect();
         }
     } else {
@@ -291,18 +305,49 @@ void Effects::updateLiquidGlassTintColor()
     if (m_liquidGlassTintColor != tint) {
         m_liquidGlassTintColor = tint;
         Q_EMIT liquidGlassTintColorChanged();
+        if (m_liquidGlassActive) {
+            updateEffects();
+        }
     }
+}
+
+void Effects::refreshLiquidGlassServiceState()
+{
+    m_liquidGlassServiceAvailable = false;
+    m_liquidGlassCompatible = false;
+
+    if (QDBusConnectionInterface *iface = QDBusConnection::sessionBus().interface()) {
+        m_liquidGlassServiceAvailable = iface->isServiceRegistered(QStringLiteral("org.kde.LatteDock.LiquidGlass")).value();
+    }
+
+    if (m_liquidGlassServiceAvailable) {
+        QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.LatteDock.LiquidGlass"),
+                                                             QStringLiteral("/LiquidGlass"),
+                                                             QStringLiteral("org.kde.LatteDock.LiquidGlass"),
+                                                             QStringLiteral("protocolVersion"));
+        const QDBusMessage reply = QDBusConnection::sessionBus().call(message, QDBus::Block, 500);
+        m_liquidGlassCompatible = (reply.type() == QDBusMessage::ReplyMessage
+                                   && reply.arguments().value(0).toInt() == kLiquidGlassProtocolVersion);
+        if (!m_liquidGlassCompatible && !m_liquidGlassIncompatibleWarned) {
+            m_liquidGlassIncompatibleWarned = true;
+            qCWarning(latteApp) << "Latte liquid glass KWin effect has an incompatible protocol version; keeping native blur fallback. "
+                                   "Reload the matching effect binary or restart the Plasma session.";
+        }
+    }
+}
+
+QString Effects::liquidGlassPluginName() const
+{
+    const QString overrideName = qEnvironmentVariable("LATTE_LIQUID_GLASS_PLUGIN_ID");
+    return overrideName.isEmpty() ? QStringLiteral("latteliquidglass") : overrideName;
 }
 
 bool Effects::computeLiquidGlassActive() const
 {
-    if (!m_liquidGlassRequested || !m_liquidGlassServiceAvailable || !m_view || !m_backgroundRadiusEnabled) {
+    if (!m_liquidGlassRequested || !m_liquidGlassServiceAvailable || !m_liquidGlassCompatible || !m_view || !m_backgroundRadiusEnabled) {
         return false;
     }
     if (m_rect.width() < 32 || m_rect.height() < 16 || m_rect == VisibilityManager::ISHIDDENMASK) {
-        return false;
-    }
-    if (m_backgroundOpacity != -1.0f && m_backgroundOpacity >= 0.95f) {
         return false;
     }
     return true;
@@ -333,6 +378,10 @@ void Effects::sendLiquidGlassRegion(bool active)
         static_cast<double>(qMax(0, m_backgroundRadius)),
         active,
         m_glassMaterial,
+        static_cast<double>(m_liquidGlassTintColor.redF()),
+        static_cast<double>(m_liquidGlassTintColor.greenF()),
+        static_cast<double>(m_liquidGlassTintColor.blueF()),
+        static_cast<double>(liquidGlassTintOpacityFor(m_backgroundOpacity)),
     });
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (active) {
@@ -353,7 +402,7 @@ void Effects::requestLiquidGlassEffect()
                                                           QStringLiteral("/Effects"),
                                                           QStringLiteral("org.kde.kwin.Effects"),
                                                           QStringLiteral("loadEffect"));
-    message.setArguments({QStringLiteral("latteliquidglass")});
+    message.setArguments({liquidGlassPluginName()});
     QDBusConnection::sessionBus().send(message);
     m_liquidGlassRetryTimer.start();
 }
@@ -675,17 +724,22 @@ void Effects::updateEffects()
         const QPoint screenOrigin = m_view->screen() ? m_view->screen()->geometry().topLeft() : QPoint(0, 0);
         const QSize viewSize(m_view->width(), m_view->height());
         const int radius = qMax(0, m_backgroundRadius);
+        const float tintOpacity = liquidGlassTintOpacityFor(m_backgroundOpacity);
 
         if (!m_liquidGlassRegionSent
             || m_lastLiquidGlassRect != m_rect
             || m_lastLiquidGlassRadius != radius
             || m_lastLiquidGlassMaterial != m_glassMaterial
+            || m_lastLiquidGlassTintColor != m_liquidGlassTintColor
+            || m_lastLiquidGlassTintOpacity != tintOpacity
             || m_lastLiquidGlassViewSize != viewSize
             || m_lastLiquidGlassScreenOrigin != screenOrigin) {
             sendLiquidGlassRegion(true);
             m_lastLiquidGlassRect = m_rect;
             m_lastLiquidGlassRadius = radius;
             m_lastLiquidGlassMaterial = m_glassMaterial;
+            m_lastLiquidGlassTintColor = m_liquidGlassTintColor;
+            m_lastLiquidGlassTintOpacity = tintOpacity;
             m_lastLiquidGlassViewSize = viewSize;
             m_lastLiquidGlassScreenOrigin = screenOrigin;
             m_liquidGlassRegionSent = true;

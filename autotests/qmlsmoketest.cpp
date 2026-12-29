@@ -5003,6 +5003,7 @@ Item {
     id: taskIconContainer
     width: 48; height: 48
     property real iconSize: 48
+    property int glassMaterial: -1
     property real zoom: 1.6
     property real maxZoom: 1.8
     property alias raster: taskIconRaster

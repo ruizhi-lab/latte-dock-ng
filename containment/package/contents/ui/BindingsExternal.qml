@@ -262,7 +262,7 @@ Item {
         target: latteView && latteView.effects ? latteView.effects : null
         property: "backgroundOpacity"
         when: latteView && latteView.effects
-        value: plasmoid.configuration.panelTransparency===-1 /*Default option*/ ? -1 : background.currentOpacity
+        value: plasmoid.configuration.panelTransparency===-1 /*Default option*/ ? -1 : (bindingsExternal.plasmoid.configuration.glassMaterial >= 0 ? bindingsExternal.plasmoid.configuration.panelTransparency / 100 : background.currentOpacity)
     }
 
     Binding{

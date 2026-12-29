@@ -11,6 +11,7 @@ AbilityDefinition.MyView {
     id: apis
 
     property QtObject view: null
+    readonly property int glassMaterial: (apis.view && apis.view.effects) ? Number(apis.view.effects.glassMaterial) : -1 // qmllint disable missing-property
 
     function inCurrentLayout() {
         return view && view.layout && view.layout.isCurrent();
@@ -78,6 +79,7 @@ AbilityDefinition.MyView {
 
     readonly property Item publicApi: Item {
         readonly property alias isReady: apis.isReady
+        readonly property alias glassMaterial: apis.glassMaterial
         readonly property alias groupId: apis.groupId
 
         readonly property alias inNormalState: apis.inNormalState

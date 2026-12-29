@@ -39,12 +39,16 @@ struct LiquidGlassRegion
     QRectF localRect;
     qreal radius = 24.0;
     int material = 0;
+    float tintR = 0.95f;
+    float tintG = 0.95f;
+    float tintB = 0.97f;
+    float tintOpacity = -1.0f;
 };
 
 struct LiquidGlassRenderBuffers
 {
-    std::vector<std::unique_ptr<GLTexture>> textures;
-    std::vector<std::unique_ptr<GLFramebuffer>> framebuffers;
+    std::unique_ptr<GLTexture> texture;
+    std::unique_ptr<GLFramebuffer> framebuffer;
     QSize size;
 };
 
@@ -74,10 +78,26 @@ class LiquidGlassEffect : public Effect
     bool blocksDirectScanout() const override { return false; }
 
   public Q_SLOTS:
-    Q_SCRIPTABLE void
-    setRegion(int pid, qint64 token, double viewWidth, double viewHeight, double screenX, double screenY, double x, double y, double width, double height, double radius, bool active, int material);
+    Q_SCRIPTABLE void setRegion(int pid,
+                                qint64 token,
+                                double viewWidth,
+                                double viewHeight,
+                                double screenX,
+                                double screenY,
+                                double x,
+                                double y,
+                                double width,
+                                double height,
+                                double radius,
+                                bool active,
+                                int material,
+                                double tintR,
+                                double tintG,
+                                double tintB,
+                                double tintOpacity);
     Q_SCRIPTABLE void setOptics(double magnification, double rimBend, double sharpness, double rimStrength);
     Q_SCRIPTABLE QString diagnostics() const;
+    Q_SCRIPTABLE int protocolVersion() const;
 
   private Q_SLOTS:
     void slotWindowDeleted(KWin::EffectWindow *w);
@@ -92,23 +112,21 @@ class LiquidGlassEffect : public Effect
 
     MatchResult matchRegion(EffectWindow *w) const;
     bool shouldRenderWindow(const EffectWindow *w, int mask, const WindowPaintData &data) const;
-    bool renderLens(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, const LiquidGlassRegion &region, const QRectF &globalPillRect, const WindowPaintData &data);
+    bool renderLens(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, const LiquidGlassRegion &region, const QRectF &globalPillRect, const WindowPaintData &data, const Region &deviceRegion);
     bool ensureShaders();
     void updateEffectItem(EffectWindow *w, const LiquidGlassRegion &region);
     void removeWindowData(EffectWindow *w);
 
-    std::unique_ptr<GLShader> m_downsampleShader;
-    std::unique_ptr<GLShader> m_upsampleShader;
     std::unique_ptr<GLShader> m_lensShader;
     std::unique_ptr<GLShader> m_frostedShader;
     bool m_shadersTried = false;
     bool m_shadersReady = false;
     bool m_serviceRegistered = false;
 
-    qreal m_magnification = 1.08;
-    qreal m_rimBend = 34.0;
+    qreal m_magnification = 1.035;
+    qreal m_rimBend = 15.0;
     qreal m_sharpness = 0.66;
-    qreal m_rimStrength = 0.9;
+    qreal m_rimStrength = 0.95;
 
     RenderView *m_currentView = nullptr;
     QHash<int, QHash<qint64, LiquidGlassRegion>> m_regions;

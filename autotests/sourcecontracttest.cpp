@@ -2306,7 +2306,7 @@ void SourceContractTest::modernDockBackgroundShadowDefaultUsesSoftGradient()
     QVERIFY(backgroundSource.contains(QStringLiteral("return customShadow;")));
     QVERIFY(backgroundSource.contains(QStringLiteral("Qt.lighter(overlayedBackground.backgroundColor, 2.0)")));
     QVERIFY(backgroundSource.contains(QStringLiteral("Qt.rgba(0, 0, 0, 0.16)")));
-    QVERIFY(backgroundSource.contains(QStringLiteral("modernDefaultGlassOpacity: barLine.frostedGlassActive ? (barLine.liquidGlassIsDark ? 0.52 : 0.78) : (barLine.liquidGlassActive ? (barLine.liquidGlassIsDark ? 0.24 : 0.34) : (barLine.modernGlassIsDark ? 0.5 : 0.58))")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("modernDefaultGlassOpacity: barLine.frostedGlassActive ? (barLine.liquidGlassIsDark ? 0.2 : 0.78) : (barLine.liquidGlassActive ? 0 : (barLine.modernGlassIsDark ? 0.5 : 0.58))")));
 
     QFile shadowRectFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/colorizer/KirigamiShadowedRectangle.qml"));
     QVERIFY(shadowRectFile.open(QFile::ReadOnly));
@@ -2398,6 +2398,31 @@ void SourceContractTest::liquidGlassFallbackContractIsStable()
     QVERIFY(effectsSource.contains(QStringLiteral("if (m_liquidGlassRegionSent) {\n        sendLiquidGlassRegion(false);")));
     QVERIFY(effectsSource.contains(QStringLiteral("KWindowEffects::enableBlurBehind(m_view, true, fixedMask);")));
     QVERIFY(effectsSource.contains(QStringLiteral("org.kde.LatteDock.LiquidGlass")));
+    QVERIFY(effectsSource.contains(QStringLiteral("m_lastLiquidGlassTintColor != m_liquidGlassTintColor")));
+    QVERIFY(effectsSource.contains(QStringLiteral("!m_liquidGlassCompatible")));
+    QVERIFY(effectsSource.contains(QStringLiteral("QStringLiteral(\"protocolVersion\")")));
+    QVERIFY(effectsSource.contains(QStringLiteral("m_lastLiquidGlassTintOpacity != tintOpacity")));
+    QVERIFY(effectsSource.contains(QStringLiteral("LATTE_LIQUID_GLASS_PLUGIN_ID")));
+
+    QFile pluginFile(QStringLiteral(LATTE_SOURCE_DIR "/app/kwin/liquidglass/liquidglass.cpp"));
+    QVERIFY(pluginFile.open(QFile::ReadOnly));
+    const QString pluginSource = withoutComments(QString::fromUtf8(pluginFile.readAll()));
+    QVERIFY(pluginSource.contains(QStringLiteral("int\nLiquidGlassEffect::protocolVersion() const")));
+    QVERIFY(pluginSource.contains(QStringLiteral("uniform float uTintOpacity;")));
+    QVERIFY(pluginSource.contains(QStringLiteral("vbo->draw(scissorRegion, GL_TRIANGLES, 0, 6, true);")));
+    const auto protocolVersionValue = [](const QString &src) {
+        const QLatin1StringView key("kLiquidGlassProtocolVersion = ");
+        const qsizetype pos = src.indexOf(key);
+        return pos < 0 ? -1 : src.mid(pos + key.size()).section(QLatin1Char(';'), 0, 0).toInt();
+    };
+    QVERIFY(protocolVersionValue(effectsSource) > 0);
+    QVERIFY(protocolVersionValue(effectsSource) == protocolVersionValue(pluginSource));
+
+    QFile itemWrapperFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/applet/ItemWrapper.qml"));
+    QVERIFY(itemWrapperFile.open(QFile::ReadOnly));
+    const QString itemWrapperSource = withoutComments(QString::fromUtf8(itemWrapperFile.readAll()));
+    QVERIFY(itemWrapperSource.contains(QStringLiteral("readonly property int glassMaterial:")));
+    QVERIFY(itemWrapperSource.contains(QStringLiteral("&& wrapper.glassMaterial < 0")));
 
     QFile cmakeFile(QStringLiteral(LATTE_SOURCE_DIR "/CMakeLists.txt"));
     QVERIFY(cmakeFile.open(QFile::ReadOnly));

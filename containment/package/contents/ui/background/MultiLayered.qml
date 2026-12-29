@@ -31,7 +31,7 @@ BackgroundProperties{
     readonly property color frostedTintColor: barLine.liquidGlassIsDark ? Qt.darker(barLine.liquidGlassTintColor, 1.12) : Qt.lighter(barLine.liquidGlassTintColor, 1.08)
     readonly property real themeBackgroundLuminance: Kirigami.Theme.backgroundColor.r * 0.299 + Kirigami.Theme.backgroundColor.g * 0.587 + Kirigami.Theme.backgroundColor.b * 0.114
     readonly property bool modernGlassIsDark: barLine.themeBackgroundLuminance < 0.5
-    readonly property real modernDefaultGlassOpacity: barLine.frostedGlassActive ? (barLine.liquidGlassIsDark ? 0.52 : 0.78) : (barLine.liquidGlassActive ? (barLine.liquidGlassIsDark ? 0.24 : 0.34) : (barLine.modernGlassIsDark ? 0.5 : 0.58))
+    readonly property real modernDefaultGlassOpacity: barLine.frostedGlassActive ? (barLine.liquidGlassIsDark ? 0.2 : 0.78) : (barLine.liquidGlassActive ? 0 : (barLine.modernGlassIsDark ? 0.5 : 0.58))
     readonly property int visualAlignment: latteView && latteView.alignment !== LatteCore.types.NoneAlignment ? latteView.alignment : myView.alignment
 
     //! Layer 0: Multi-Layer container in order to provide a consistent final element that acts
@@ -42,7 +42,7 @@ BackgroundProperties{
     opacity: root.useThemePanel ? 1 : 0
     currentOpacity: overlayedBackground.backgroundOpacity>0 ? overlayedBackground.backgroundOpacity : solidBackground.opacity
 
-    isShown: (solidBackground.opacity > 0) || (overlayedBackground.backgroundOpacity > 0)
+    isShown: (solidBackground.opacity > 0) || (overlayedBackground.backgroundOpacity > 0) || barLine.liquidGlassActive
 
     hasAllBorders: solidBackground.enabledBorders === KSvg.FrameSvg.AllBorders
     hasLeftBorder: hasAllBorders || ((solidBackground.enabledBorders & KSvg.FrameSvg.LeftBorder) > 0)
@@ -50,10 +50,17 @@ BackgroundProperties{
     hasTopBorder: hasAllBorders || ((solidBackground.enabledBorders & KSvg.FrameSvg.TopBorder) > 0)
     hasBottomBorder: hasAllBorders || ((solidBackground.enabledBorders & KSvg.FrameSvg.BottomBorder) > 0)
 
-    readonly property int modernThicknessPadding: Math.max(6, Math.round(metrics.iconSize * 0.18))
-    readonly property int modernLengthEndPadding: modernThicknessPadding
+    readonly property int modernThicknessPadding: {
+        const icon = metrics.iconSize;
+        return barLine.glassMaterial >= 0 ? Math.max(12, Math.round(icon * 0.28)) : Math.max(6, Math.round(icon * 0.18));
+    }
+    readonly property int modernLengthEndPadding: barLine.glassMaterial >= 0 ? barLine.glassLengthEndPadding : modernThicknessPadding
+    readonly property int glassLengthEndPadding: Math.max(14, Math.round(barLine.modernThicknessPadding * 1.08))
     readonly property int modernDefaultShadowSize: 24
-    readonly property int modernMaxThicknessPadding: Math.max(6, Math.round(metrics.maxIconSize * 0.18))
+    readonly property int modernMaxThicknessPadding: {
+        const icon = metrics.maxIconSize;
+        return barLine.glassMaterial >= 0 ? Math.max(12, Math.round(icon * 0.28)) : Math.max(6, Math.round(icon * 0.18));
+    }
     readonly property real modernContentLength: root.isHorizontal ? layoutsContainerItem.mainLayout.implicitWidth : layoutsContainerItem.mainLayout.implicitHeight
 
     shadows.left: hasLeftBorder ? (customShadowIsEnabled ? customShadow : shadowsSvgItem.margins.left) : 0
@@ -309,6 +316,9 @@ BackgroundProperties{
             }
             //! default Modern behavior: auto-compute from panel thickness
             var thickness = root.isHorizontal ? solidBackground.height : solidBackground.width;
+            if (barLine.glassMaterial >= 0) {
+                return Math.max(12, Math.round(thickness * 0.27));
+            }
             return Math.max(10, Math.min(30, Math.round(thickness * 0.36)));
         }
 
@@ -578,6 +588,9 @@ BackgroundProperties{
 
         backgroundColor: barLine.frostedGlassActive && !overlayedBackground.coloredView ? barLine.frostedTintColor : (!overlayedBackground.coloredView && barLine.liquidGlassActive ? barLine.liquidGlassTintColor : colorizerManager.backgroundColor)
         shadowColor: {
+            if (barLine.glassMaterial >= 0) {
+                return Qt.rgba(0, 0, 0, 0.26);
+            }
             if (!barLine.modernDockStyle || !barLine.glassEdgeEnabled) {
                 return barLine.modernDockStyle ? Qt.rgba(0, 0, 0, 0.35) : barLine.customShadowColor;
             }
@@ -636,6 +649,9 @@ BackgroundProperties{
             } else if (!root.userShowPanelBackground || root.forcePanelForBusyBackground || root.forceTransparentPanel) {
                 return 0;
             } else if (barLine.modernDockStyle) {
+                if (barLine.liquidGlassActive) {
+                    return 0;
+                }
                 var storedOpacity = barLine.isDefaultOpacityEnabled ? (barLine.glassEdgeEnabled ? barLine.modernDefaultGlassOpacity : 0.62) : root.myView.backgroundStoredOpacity;
                 // The user opacity owns transparency; Modern only supplies a default.
                 return storedOpacity;

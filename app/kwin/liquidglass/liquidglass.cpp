@@ -30,10 +30,7 @@ namespace KWin {
 
 namespace {
 constexpr qreal kMargin = 72.0;
-constexpr int kBlurIterations = 3;
-constexpr float kBlurOffset = 0.8f;
-constexpr int kFrostBlurIterations = 5;
-constexpr float kFrostBlurOffset = 1.5f;
+constexpr int kLiquidGlassProtocolVersion = 4;
 
 const QByteArray kVertexSource = QByteArrayLiteral(R"GLSL(#version 140
 
@@ -51,56 +48,35 @@ void main(void)
 }
 )GLSL");
 
-const QByteArray kDownsampleSource = QByteArrayLiteral(R"GLSL(#version 140
-
-uniform sampler2D texUnit;
-uniform float offset;
-uniform vec2 halfpixel;
-
-in vec2 uv;
-
-out vec4 fragColor;
-
-void main(void)
+const QByteArray kBlurAndSdfGlsl = QByteArrayLiteral(R"GLSL(
+vec3 diskBlur(sampler2D tex, vec2 uv, vec2 r)
 {
-    vec4 sum = texture(texUnit, uv) * 4.0;
-    sum += texture(texUnit, uv - halfpixel.xy * offset);
-    sum += texture(texUnit, uv + halfpixel.xy * offset);
-    sum += texture(texUnit, uv + vec2(halfpixel.x, -halfpixel.y) * offset);
-    sum += texture(texUnit, uv - vec2(halfpixel.x, -halfpixel.y) * offset);
-
-    fragColor = sum / 8.0;
+    vec3 sum = texture(tex, uv).rgb * 4.0;
+    sum += texture(tex, uv + vec2(r.x, 0.0)).rgb;
+    sum += texture(tex, uv - vec2(r.x, 0.0)).rgb;
+    sum += texture(tex, uv + vec2(0.0, r.y)).rgb;
+    sum += texture(tex, uv - vec2(0.0, r.y)).rgb;
+    sum += texture(tex, uv + vec2(r.x, r.y) * 0.7071).rgb;
+    sum += texture(tex, uv + vec2(-r.x, r.y) * 0.7071).rgb;
+    sum += texture(tex, uv + vec2(r.x, -r.y) * 0.7071).rgb;
+    sum += texture(tex, uv - vec2(r.x, r.y) * 0.7071).rgb;
+    sum += texture(tex, uv + vec2(r.x * 1.7, r.y * 0.6)).rgb * 0.5;
+    sum += texture(tex, uv + vec2(-r.x * 1.7, -r.y * 0.6)).rgb * 0.5;
+    sum += texture(tex, uv + vec2(r.x * 0.6, -r.y * 1.7)).rgb * 0.5;
+    sum += texture(tex, uv + vec2(-r.x * 0.6, r.y * 1.7)).rgb * 0.5;
+    return sum / 14.0;
 }
-)GLSL");
 
-const QByteArray kUpsampleSource = QByteArrayLiteral(R"GLSL(#version 140
-
-uniform sampler2D texUnit;
-uniform float offset;
-uniform vec2 halfpixel;
-
-in vec2 uv;
-
-out vec4 fragColor;
-
-void main(void)
+float sdRoundBox(vec2 p, vec2 b, float r)
 {
-    vec4 sum = texture(texUnit, uv + vec2(-halfpixel.x * 2.0, 0.0) * offset);
-    sum += texture(texUnit, uv + vec2(-halfpixel.x, halfpixel.y) * offset) * 2.0;
-    sum += texture(texUnit, uv + vec2(0.0, halfpixel.y * 2.0) * offset);
-    sum += texture(texUnit, uv + vec2(halfpixel.x, halfpixel.y) * offset) * 2.0;
-    sum += texture(texUnit, uv + vec2(halfpixel.x * 2.0, 0.0) * offset);
-    sum += texture(texUnit, uv + vec2(halfpixel.x, -halfpixel.y) * offset);
-    sum += texture(texUnit, uv + vec2(0.0, -halfpixel.y * 2.0) * offset);
-    sum += texture(texUnit, uv + vec2(-halfpixel.x, -halfpixel.y) * offset);
-
-    fragColor = sum / 12.0;
+    vec2 q = abs(p) - b + vec2(r);
+    return length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - r;
 }
 )GLSL");
 
 const QByteArray kFrostedFragmentSource = QByteArrayLiteral(R"GLSL(#version 140
 
-uniform sampler2D uBlurTex;
+uniform sampler2D uTex;
 uniform vec2 uBackgroundSize;
 uniform vec2 uPillOrigin;
 uniform vec2 uPillSize;
@@ -112,11 +88,7 @@ in vec2 uv;
 
 out vec4 fragColor;
 
-float sdRoundBox(vec2 p, vec2 b, float r)
-{
-    vec2 q = abs(p) - b + vec2(r);
-    return length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - r;
-}
+)GLSL") + kBlurAndSdfGlsl + QByteArrayLiteral(R"GLSL(
 
 void main(void)
 {
@@ -133,7 +105,9 @@ void main(void)
     }
 
     vec2 sampleUv = vec2(localInBg.x / uBackgroundSize.x, 1.0 - localInBg.y / uBackgroundSize.y);
-    vec3 color = texture(uBlurTex, sampleUv).rgb;
+    vec2 blurUv = vec2(12.0 / uBackgroundSize.x, 12.0 / uBackgroundSize.y);
+    vec3 color = diskBlur(uTex, sampleUv, blurUv);
+
     float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
     color = mix(vec3(luma), color, uSaturation);
 
@@ -144,8 +118,7 @@ void main(void)
 
 const QByteArray kLensFragmentSource = QByteArrayLiteral(R"GLSL(#version 140
 
-uniform sampler2D uBlurTex;
-uniform sampler2D uSharpTex;
+uniform sampler2D uTex;
 uniform vec2 uBackgroundSize;
 uniform vec2 uPillOrigin;
 uniform vec2 uPillSize;
@@ -153,20 +126,17 @@ uniform float uRadius;
 uniform float uMagnification;
 uniform float uRimBend;
 uniform float uRimWidth;
-uniform float uSharpness;
 uniform float uRimStrength;
 uniform float uSaturation;
 uniform float uOpacity;
+uniform vec3 uTintColor;
+uniform float uTintOpacity;
 
 in vec2 uv;
 
 out vec4 fragColor;
 
-float sdRoundBox(vec2 p, vec2 b, float r)
-{
-    vec2 q = abs(p) - b + vec2(r);
-    return length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - r;
-}
+)GLSL") + kBlurAndSdfGlsl + QByteArrayLiteral(R"GLSL(
 
 vec2 lensUv(vec2 pillPoint, vec2 originInBg, vec2 bgSize)
 {
@@ -197,41 +167,45 @@ void main(void)
 
     float inwardDepth = max(-d, 0.0);
     float rimT = clamp(inwardDepth / max(uRimWidth, 1.0), 0.0, 1.0);
-    float curve = pow(1.0 - rimT, 2.2);
+    float curve = pow(1.0 - rimT, 2.0);
 
-    vec2 basePoint = p / uMagnification;
-    vec2 refractedPoint = basePoint + normal * (uRimBend * curve);
+    vec2 normPos = p / halfSize;
+    float radial = length(normPos);
+    float centerWeight = 1.0 - smoothstep(0.15, 0.95, radial);
+    float localScale = mix(1.0, 1.0 / uMagnification, centerWeight);
+    vec2 refractedPoint = p * localScale + normal * (uRimBend * curve);
 
-    float dispersion = 2.4 * curve;
+    float dispersion = 1.1 * curve;
     vec2 uvCenter = lensUv(refractedPoint, originInBg, uBackgroundSize);
     vec2 uvRed = lensUv(refractedPoint - normal * dispersion, originInBg, uBackgroundSize);
     vec2 uvBlue = lensUv(refractedPoint + normal * dispersion, originInBg, uBackgroundSize);
 
-    vec3 blurred;
-    blurred.r = texture(uBlurTex, uvRed).r;
-    blurred.g = texture(uBlurTex, uvCenter).g;
-    blurred.b = texture(uBlurTex, uvBlue).b;
-
-    vec3 sharp;
-    sharp.r = texture(uSharpTex, uvRed).r;
-    sharp.g = texture(uSharpTex, uvCenter).g;
-    sharp.b = texture(uSharpTex, uvBlue).b;
-
-    vec3 color = mix(blurred, sharp, uSharpness * (1.0 - 0.55 * curve));
+    float blurScale = uTintOpacity >= 0.0 ? mix(0.75, 1.6, uTintOpacity) : 1.0;
+    float blurPx = mix(5.5, 9.5, curve) * blurScale;
+    vec2 blurUv = vec2(blurPx / uBackgroundSize.x, blurPx / uBackgroundSize.y);
+    vec3 color = diskBlur(uTex, uvCenter, blurUv);
+    float dispMix = 0.22 * curve;
+    color.r = mix(color.r, texture(uTex, uvRed).r, dispMix);
+    color.b = mix(color.b, texture(uTex, uvBlue).b, dispMix);
 
     float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
     color = mix(vec3(luma), color, uSaturation);
 
-    float lightDir = clamp(0.5 + 0.5 * dot(normal, normalize(vec2(-0.3, -0.95))), 0.0, 1.0);
-    float outerHairline = exp(-pow((d + 0.55) / 0.85, 2.0));
-    float rimLine = exp(-pow((d + 2.3) / 1.55, 2.0));
-    float innerBand = exp(-pow((d + 8.0) / 4.5, 2.0));
-    float innerGlow = exp(-pow((d + 15.0) / 8.0, 2.0));
+    float tintLuma = dot(uTintColor, vec3(0.299, 0.587, 0.114));
+    float modeScale = mix(1.2, 0.85, smoothstep(0.3, 0.7, tintLuma));
+    float haze = uTintOpacity >= 0.0 ? mix(0.02, 0.46, uTintOpacity) * mix(0.88, 1.12, 1.0 - centerWeight) : mix(0.17, 0.08, centerWeight) * modeScale;
+    float topness = clamp((-p.y / max(halfSize.y, 1.0)) * 0.5 + 0.5, 0.0, 1.0);
+    float sheenBand = exp(-pow((d + 12.0) / 12.0, 2.0)) * smoothstep(0.2, 0.95, topness) * 0.035 * modeScale;
+    float veil = clamp(haze + sheenBand, 0.0, 0.55);
+    color = mix(color, uTintColor, veil);
 
-    color *= 1.0 - 0.13 * innerBand * (0.8 + 0.2 * (1.0 - lightDir));
-    color *= 1.0 - 0.14 * outerHairline * (1.0 - 0.55 * uRimStrength * lightDir);
-    color += vec3(0.03) * innerGlow * lightDir;
-    color = mix(color, vec3(1.0), clamp(rimLine * (0.62 + 0.38 * lightDir) * uRimStrength, 0.0, 0.92));
+    float lightDir = clamp(0.5 + 0.5 * dot(normal, normalize(vec2(-0.3, -0.95))), 0.0, 1.0);
+    float topInnerShadow = exp(-pow((d + 5.0) / 3.5, 2.0)) * smoothstep(0.0, 0.8, topness) * 0.09;
+    color *= (1.0 - topInnerShadow);
+
+    float specLine = exp(-pow((d + 1.4) / 1.15, 2.0));
+    float specAlpha = clamp(specLine * (0.18 + 0.22 * lightDir) * uRimStrength, 0.0, 0.4);
+    color = mix(color, vec3(1.0), specAlpha);
 
     float alpha = coverage * uOpacity;
     fragColor = vec4(clamp(color, 0.0, 1.0) * alpha, alpha);
@@ -261,11 +235,13 @@ LiquidGlassEffect::~LiquidGlassEffect()
 
     effects->makeOpenGLContextCurrent();
     m_windowData.clear();
-    m_downsampleShader.reset();
-    m_upsampleShader.reset();
     m_lensShader.reset();
     m_frostedShader.reset();
 }
+
+int
+LiquidGlassEffect::protocolVersion() const
+{ return kLiquidGlassProtocolVersion; }
 
 bool
 LiquidGlassEffect::supported()
@@ -287,11 +263,9 @@ LiquidGlassEffect::ensureShaders()
         return false;
     }
 
-    m_downsampleShader = ShaderManager::instance()->generateCustomShader(ShaderTraits(), kVertexSource, kDownsampleSource);
-    m_upsampleShader = ShaderManager::instance()->generateCustomShader(ShaderTraits(), kVertexSource, kUpsampleSource);
     m_lensShader = ShaderManager::instance()->generateCustomShader(ShaderTraits(), kVertexSource, kLensFragmentSource);
     m_frostedShader = ShaderManager::instance()->generateCustomShader(ShaderTraits(), kVertexSource, kFrostedFragmentSource);
-    m_shadersReady = m_downsampleShader && m_upsampleShader && m_lensShader && m_frostedShader;
+    m_shadersReady = m_lensShader && m_frostedShader;
     return m_shadersReady;
 }
 
@@ -315,7 +289,11 @@ LiquidGlassEffect::setRegion(int pid,
                              double height,
                              double radius,
                              bool active,
-                             int material)
+                             int material,
+                             double tintR,
+                             double tintG,
+                             double tintB,
+                             double tintOpacity)
 {
     if (pid <= 0 || token == 0) {
         return;
@@ -353,6 +331,10 @@ LiquidGlassEffect::setRegion(int pid,
     region.localRect = QRectF(x, y, width, height);
     region.radius = std::clamp(radius, 0.0, std::min(width, height) * 0.5);
     region.material = material == 1 ? 1 : 0;
+    region.tintR = static_cast<float>(tintR);
+    region.tintG = static_cast<float>(tintG);
+    region.tintB = static_cast<float>(tintB);
+    region.tintOpacity = tintOpacity < 0.0 ? -1.0f : static_cast<float>(std::clamp(tintOpacity, 0.0, 1.0));
 
     const QRectF localRect = region.localRect;
     m_regions[pid].insert(token, region);
@@ -394,6 +376,7 @@ LiquidGlassEffect::diagnostics() const
     }
     obj.insert(QStringLiteral("regions"), regionCount);
     obj.insert(QStringLiteral("serviceRegistered"), m_serviceRegistered);
+    obj.insert(QStringLiteral("protocolVersion"), protocolVersion());
     return QString::fromUtf8(QJsonDocument(obj).toJson(QJsonDocument::Compact));
 }
 
@@ -498,7 +481,7 @@ LiquidGlassEffect::drawWindow(const RenderTarget &renderTarget, const RenderView
 {
     const MatchResult match = matchRegion(w);
     if (match.region && shouldRenderWindow(w, mask, data)) {
-        renderLens(renderTarget, viewport, w, *match.region, match.globalPillRect, data);
+        renderLens(renderTarget, viewport, w, *match.region, match.globalPillRect, data, deviceRegion);
     } else if (m_windowData.find(w) != m_windowData.end()) {
         removeWindowData(w);
     }
@@ -516,7 +499,8 @@ LiquidGlassEffect::renderLens(const RenderTarget &renderTarget,
                               EffectWindow *w,
                               const LiquidGlassRegion &region,
                               const QRectF &globalPillRect,
-                              const WindowPaintData &data)
+                              const WindowPaintData &data,
+                              const Region &deviceRegion)
 {
     if (!m_currentView || !renderTarget.framebuffer() || !ensureShaders()) {
         return false;
@@ -526,82 +510,60 @@ LiquidGlassEffect::renderLens(const RenderTarget &renderTarget,
 
     const RectF expandedF(globalPillRect.x() - kMargin, globalPillRect.y() - kMargin, globalPillRect.width() + 2.0 * kMargin, globalPillRect.height() + 2.0 * kMargin);
     const Rect backgroundRect = expandedF.rounded();
-    const RectF scaledRectF(backgroundRect.scaled(viewport.scale()));
-    const Rect scaledBackgroundRect = scaledRectF.rounded();
+    const Rect scaledBackgroundRect = RectF(backgroundRect.scaled(viewport.scale())).rounded();
     if (backgroundRect.width() < 16 || backgroundRect.height() < 16 || scaledBackgroundRect.width() < 4 || scaledBackgroundRect.height() < 4) {
         return false;
     }
 
     LiquidGlassRenderBuffers &buffers = m_windowData[w].render[m_currentView];
-    GLenum textureFormat = GL_RGBA8;
-    if (renderTarget.texture()) {
-        textureFormat = renderTarget.texture()->internalFormat();
-    }
-
+    GLenum textureFormat = renderTarget.texture() ? renderTarget.texture()->internalFormat() : GL_RGBA8;
     const QSize textureSize(backgroundRect.width(), backgroundRect.height());
-    const bool frosted = region.material == 1;
-    const int blurIterations = frosted ? kFrostBlurIterations : kBlurIterations;
-    const float blurOffset = frosted ? kFrostBlurOffset : kBlurOffset;
 
-    if (buffers.size != textureSize || static_cast<int>(buffers.framebuffers.size()) != blurIterations + 1) {
-        buffers.framebuffers.clear();
-        buffers.textures.clear();
-        buffers.size = textureSize;
+    if (!buffers.texture || buffers.size != textureSize || buffers.texture->internalFormat() != static_cast<GLenum>(textureFormat)) {
+        buffers.framebuffer.reset();
+        buffers.texture.reset();
 
-        glClearColor(0, 0, 0, 0);
-        for (int i = 0; i <= blurIterations; ++i) {
-            const QSize levelSize(std::max(2, backgroundRect.width() / (1 << i)), std::max(2, backgroundRect.height() / (1 << i)));
-            auto texture = GLTexture::allocate(textureFormat, levelSize);
-            if (!texture) {
-                buffers.framebuffers.clear();
-                buffers.textures.clear();
-                return false;
-            }
-            texture->setFilter(GL_LINEAR);
-            texture->setWrapMode(GL_CLAMP_TO_EDGE);
-
-            auto framebuffer = std::make_unique<GLFramebuffer>(texture.get());
-            if (!framebuffer->valid()) {
-                buffers.framebuffers.clear();
-                buffers.textures.clear();
-                return false;
-            }
-            GLFramebuffer::pushFramebuffer(framebuffer.get());
-            glClear(GL_COLOR_BUFFER_BIT);
-            GLFramebuffer::popFramebuffer();
-
-            buffers.textures.push_back(std::move(texture));
-            buffers.framebuffers.push_back(std::move(framebuffer));
+        auto texture = GLTexture::allocate(textureFormat, textureSize);
+        if (!texture) {
+            return false;
         }
+        texture->setFilter(GL_LINEAR);
+        texture->setWrapMode(GL_CLAMP_TO_EDGE);
+
+        auto framebuffer = std::make_unique<GLFramebuffer>(texture.get());
+        if (!framebuffer->valid()) {
+            return false;
+        }
+        GLFramebuffer::pushFramebuffer(framebuffer.get());
+        glClearColor(0, 0, 0, 0);
+        glClear(GL_COLOR_BUFFER_BIT);
+        GLFramebuffer::popFramebuffer();
+
+        buffers.texture = std::move(texture);
+        buffers.framebuffer = std::move(framebuffer);
+        buffers.size = textureSize;
     }
 
     const Rect renderBounds = viewport.mapFromDeviceCoordinates(RectF(viewport.deviceRect().x(), viewport.deviceRect().y(), viewport.deviceRect().width(), viewport.deviceRect().height())).rounded();
     const Rect sourceRect = backgroundRect.intersected(renderBounds);
     if (!sourceRect.isEmpty()) {
-        buffers.framebuffers[0]->blitFromRenderTarget(renderTarget, viewport, sourceRect, sourceRect.translated(-backgroundRect.x(), -backgroundRect.y()));
+        buffers.framebuffer->blitFromRenderTarget(renderTarget, viewport, sourceRect, sourceRect.translated(-backgroundRect.x(), -backgroundRect.y()));
     }
 
     GLVertexBuffer *vbo = GLVertexBuffer::streamingBuffer();
     vbo->reset();
     vbo->setAttribLayout(std::span(GLVertexBuffer::GLVertex2DLayout), sizeof(GLVertex2D));
 
-    const float x0 = 0.0f;
-    const float y0 = 0.0f;
-    const float x1 = static_cast<float>(backgroundRect.width());
-    const float y1 = static_cast<float>(backgroundRect.height());
-    const float sx1 = static_cast<float>(scaledBackgroundRect.width());
-    const float sy1 = static_cast<float>(scaledBackgroundRect.height());
-
-    if (auto result = vbo->map<GLVertex2D>(12)) {
+    const float x1 = static_cast<float>(scaledBackgroundRect.width());
+    const float y1 = static_cast<float>(scaledBackgroundRect.height());
+    if (auto result = vbo->map<GLVertex2D>(6)) {
         auto map = *result;
-        const float xs[6] = { x0, x1, x0, x0, x1, x1 };
-        const float ys[6] = { y0, y1, y1, y0, y1, y0 };
+        const float xs[6] = { 0.0f, x1, 0.0f, 0.0f, x1, x1 };
+        const float ys[6] = { 0.0f, y1, y1, 0.0f, y1, 0.0f };
         const float txs[6] = { 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f };
         const float tys[6] = { 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f };
-
         for (int i = 0; i < 6; ++i) {
             map[i] = GLVertex2D{ .position = QVector2D(xs[i], ys[i]), .texcoord = QVector2D(txs[i], tys[i]) };
-            map[6 + i] = GLVertex2D{ .position = QVector2D(xs[i] / x1 * sx1, ys[i] / y1 * sy1), .texcoord = QVector2D(txs[i], tys[i]) };
         }
         vbo->unmap();
     } else {
@@ -610,37 +572,7 @@ LiquidGlassEffect::renderLens(const RenderTarget &renderTarget,
 
     vbo->bindArrays();
 
-    QMatrix4x4 blurProjection;
-    blurProjection.ortho(QRectF(0.0, 0.0, backgroundRect.width(), backgroundRect.height()));
-
-    ShaderManager::instance()->pushShader(m_downsampleShader.get());
-    m_downsampleShader->setUniform("modelViewProjectionMatrix", blurProjection);
-    m_downsampleShader->setUniform("offset", blurOffset);
-    for (size_t i = 1; i < buffers.framebuffers.size(); ++i) {
-        const auto &read = buffers.framebuffers[i - 1];
-        m_downsampleShader->setUniform("halfpixel", QVector2D(0.5f / read->colorAttachment()->width(), 0.5f / read->colorAttachment()->height()));
-        read->colorAttachment()->bind();
-
-        GLFramebuffer::pushFramebuffer(buffers.framebuffers[i].get());
-        vbo->draw(GL_TRIANGLES, 0, 6);
-        GLFramebuffer::popFramebuffer();
-    }
-    ShaderManager::instance()->popShader();
-
-    ShaderManager::instance()->pushShader(m_upsampleShader.get());
-    m_upsampleShader->setUniform("modelViewProjectionMatrix", blurProjection);
-    m_upsampleShader->setUniform("offset", blurOffset);
-    for (int i = blurIterations; i >= 2; --i) {
-        const auto &read = buffers.framebuffers[i];
-        m_upsampleShader->setUniform("halfpixel", QVector2D(0.5f / read->colorAttachment()->width(), 0.5f / read->colorAttachment()->height()));
-        read->colorAttachment()->bind();
-
-        GLFramebuffer::pushFramebuffer(buffers.framebuffers[i - 1].get());
-        vbo->draw(GL_TRIANGLES, 0, 6);
-        GLFramebuffer::popFramebuffer();
-    }
-    ShaderManager::instance()->popShader();
-
+    const bool frosted = region.material == 1;
     GLShader *activeShader = (frosted ? m_frostedShader : m_lensShader).get();
     ShaderManager::instance()->pushShader(activeShader);
     QMatrix4x4 mvp = viewport.projectionMatrix();
@@ -656,31 +588,42 @@ LiquidGlassEffect::renderLens(const RenderTarget &renderTarget,
     if (!frosted) {
         activeShader->setUniform("uMagnification", static_cast<float>(m_magnification));
         activeShader->setUniform("uRimBend", static_cast<float>(m_rimBend));
-        activeShader->setUniform("uRimWidth", 30.0f);
-        activeShader->setUniform("uSharpness", static_cast<float>(m_sharpness));
+        activeShader->setUniform("uRimWidth", static_cast<float>(std::clamp(std::min(globalPillRect.width(), globalPillRect.height()) * 0.34, 14.0, 28.0)));
         activeShader->setUniform("uRimStrength", static_cast<float>(m_rimStrength));
-        activeShader->setUniform("uSaturation", 1.14f);
-        glActiveTexture(GL_TEXTURE1);
-        buffers.textures[0]->bind();
-        activeShader->setUniform("uSharpTex", 1);
-        glActiveTexture(GL_TEXTURE0);
+        activeShader->setUniform("uSaturation", 1.05f);
+        activeShader->setUniform("uTintColor", QVector3D(region.tintR, region.tintG, region.tintB));
+        activeShader->setUniform("uTintOpacity", region.tintOpacity);
     } else {
-        activeShader->setUniform("uSaturation", 1.08f);
+        activeShader->setUniform("uSaturation", 1.5f);
     }
 
     const float opacity = static_cast<float>(std::clamp(w->opacity() * data.opacity(), 0.0, 1.0));
     activeShader->setUniform("uOpacity", opacity);
 
-    buffers.textures[1]->bind();
-    activeShader->setUniform("uBlurTex", 0);
+    glActiveTexture(GL_TEXTURE0);
+    buffers.texture->bind();
+    activeShader->setUniform("uTex", 0);
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 
-    vbo->draw(GL_TRIANGLES, 6, 6);
+    const Region scissorRegion = viewport.transform().map(deviceRegion & renderTarget.transformedRect(), renderTarget.transformedSize());
+    if (scissorRegion.isEmpty()) {
+        vbo->unbindArrays();
+        glDisable(GL_BLEND);
+        ShaderManager::instance()->popShader();
+        return true;
+    }
+    const bool hadScissorTest = glIsEnabled(GL_SCISSOR_TEST);
+    if (!hadScissorTest) {
+        glEnable(GL_SCISSOR_TEST);
+    }
+    vbo->draw(scissorRegion, GL_TRIANGLES, 0, 6, true);
+    if (!hadScissorTest) {
+        glDisable(GL_SCISSOR_TEST);
+    }
 
     glDisable(GL_BLEND);
-    glActiveTexture(GL_TEXTURE0);
     ShaderManager::instance()->popShader();
     vbo->unbindArrays();
 

@@ -191,6 +191,8 @@ private:
     bool computeLiquidGlassActive() const;
     void sendLiquidGlassRegion(bool active);
     void requestLiquidGlassEffect();
+    void refreshLiquidGlassServiceState();
+    QString liquidGlassPluginName() const;
     void updateLiquidGlassTintColor();
 
 private:
@@ -202,10 +204,13 @@ private:
     bool m_liquidGlassRequested{false};
     bool m_liquidGlassActive{false};
     bool m_liquidGlassServiceAvailable{false};
+    bool m_liquidGlassCompatible{false};
+    bool m_liquidGlassIncompatibleWarned{false};
     bool m_liquidGlassRegionSent{false};
     int m_liquidGlassLoadAttempts{0};
     int m_glassMaterial{-1};
     int m_lastLiquidGlassMaterial{-1};
+    QColor m_lastLiquidGlassTintColor;
     QColor m_liquidGlassTintColor{QColor(36, 38, 44)};
     bool m_forceTopBorder{false};
     bool m_forceBottomBorder{false};
@@ -232,6 +237,7 @@ private:
     QPoint m_lastLiquidGlassScreenOrigin;
     QSize m_lastLiquidGlassViewSize;
     int m_lastLiquidGlassRadius{-1};
+    float m_lastLiquidGlassTintOpacity{-2.0f};
     QTimer m_liquidGlassRetryTimer;
     QDBusServiceWatcher *m_liquidGlassWatcher{nullptr};
     QRect m_mask;

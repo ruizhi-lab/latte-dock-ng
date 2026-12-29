@@ -18,14 +18,22 @@
   syncs the local capsule rect plus material index to `org.kde.LatteDock.LiquidGlass`
   when the optional bundled KWin effect `latteliquidglass` (built when `KWin::kwin`
   headers are found, `EnabledByDefault=false`) is loaded; `Effects` then disables
-  window blur/contrast while the plugin renders below the window surface. For
-  Liquid Glass (`0`) the plugin draws refractive lens bending, dispersion and a
-  specular rim and QML draws a light tint. For Frosted Look (`1`) the plugin draws
+  window blur/contrast while the plugin renders below the window surface, clipped
+  to the KWin `deviceRegion` damage region so icons outside a partial repaint are
+  not overwritten without being redrawn, and only
+  when its `protocolVersion()` D-Bus slot matches the client's expected version
+  (an older cached KWin plugin binary is rejected in favor of native blur).
+  For Liquid Glass (`0`) the plugin draws refractive lens bending, dispersion and
+  a specular rim; the QML overlay stays transparent and the Opacity slider
+  (`panelTransparency`, sent as `tintOpacity` in `setRegion`, `<0` for default)
+  adjusts shader haze and blur strength. For Frosted Look (`1`) the plugin draws
   heavier frosted blur and QML draws high-coverage milky-white/deep-charcoal
-  acrylic with a 1px hairline (`rgba(255,255,255,0.2)` dark); when the plugin is
-  absent or unloaded, Frosted Look falls back to native window `blurBehind` with
+  acrylic with a 1px hairline (`rgba(255,255,255,0.2)` dark); while glass material is selected the task/widget icon hover and shadow `MultiEffect`
+  overlays are bypassed so parabolic wave scaling keeps native crisp icons without
+  brightness/texture glitches. When the plugin is absent, incompatible or unloaded,
+  Frosted Look falls back to native window `blurBehind` with
   the same QML acrylic and hairline, and Liquid Glass falls back to Modern glass.
-  Explicit opacity >= 0.95 or solid/transparent panel disables the plugin path.
+  Solid/transparent panel disables the plugin path.
 - The blueprint pencil gates widget reordering and Justify handles in Dock and
   Panel. Turning it off cancels pending reordering.
   The containment layout manager previews drag changes and saves only on drop.

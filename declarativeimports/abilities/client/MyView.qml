@@ -35,6 +35,7 @@ AbilityDefinition.MyView {
     alignment: safeInt(ref.myView, "alignment", 0)
     itemsAlignment: safeInt(ref.myView, "itemsAlignment", 0)
     visibilityMode: safeInt(ref.myView, "visibilityMode", -1)
+    property int glassMaterial: _myView.safeInt(ref.myView, "glassMaterial", -1)
 
     backgroundOpacity: ref.myView.backgroundOpacity
 

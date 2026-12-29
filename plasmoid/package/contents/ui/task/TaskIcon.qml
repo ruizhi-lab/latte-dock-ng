@@ -21,6 +21,7 @@ Item {
     id: taskIconContainer
     anchors.fill: parent
     property bool toBeDestroyed: false
+    readonly property int glassMaterial: (taskItem.abilities && taskItem.abilities.myView) ? taskItem.abilities.myView.glassMaterial : -1 // qmllint disable unqualified
     required property real iconSize
     required property real zoom
     required property real maxZoom
@@ -417,6 +418,7 @@ Item {
         source: hoverTexture
 
         opacity: taskItem.visualContainsMouse
+                 && taskIconContainer.glassMaterial < 0
                  && !clickedAnimation.running
                  && !taskItem.abilities.indicators.info.providesHoveredAnimation ? 1 : 0
         visible: opacity > 0   //! do not render the effect while it is fully transparent
