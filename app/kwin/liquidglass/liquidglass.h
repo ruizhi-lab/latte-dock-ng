@@ -17,6 +17,7 @@ using LiquidGlassDrawResult = void;
 #endif
 
 #include <QHash>
+#include <QRect>
 #include <QRectF>
 #include <QSizeF>
 #include <QVector>
@@ -50,6 +51,7 @@ struct LiquidGlassRenderBuffers
     std::unique_ptr<GLTexture> texture;
     std::unique_ptr<GLFramebuffer> framebuffer;
     QSize size;
+    QRect validTextureRect;
 };
 
 struct LiquidGlassWindowData

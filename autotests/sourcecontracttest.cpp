@@ -2411,6 +2411,7 @@ void SourceContractTest::liquidGlassFallbackContractIsStable()
     QVERIFY(pluginSource.contains(QStringLiteral("uniform float uTintOpacity;")));
     QVERIFY(pluginSource.contains(QStringLiteral("uniform vec2 uValidUvMin;")));
     QVERIFY(pluginSource.contains(QStringLiteral("uniform vec2 uValidUvMax;")));
+    QVERIFY(pluginSource.contains(QStringLiteral("viewport.mapFromDeviceCoordinatesContained(deviceRegion) & backgroundRect")));
     QVERIFY(pluginSource.contains(QStringLiteral("vbo->draw(scissorRegion, GL_TRIANGLES, 0, 6, true);")));
 
     QFile metricsFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/abilities/Metrics.qml"));

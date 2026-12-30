@@ -568,14 +568,21 @@ LiquidGlassEffect::renderLens(const RenderTarget &renderTarget,
         buffers.texture = std::move(texture);
         buffers.framebuffer = std::move(framebuffer);
         buffers.size = textureSize;
+        buffers.validTextureRect = QRect();
     }
 
-    const Rect renderBounds = viewport.mapFromDeviceCoordinates(RectF(viewport.deviceRect().x(), viewport.deviceRect().y(), viewport.deviceRect().width(), viewport.deviceRect().height())).rounded();
-    const Rect sourceRect = backgroundRect.intersected(renderBounds);
-    if (sourceRect.isEmpty()) {
+    // Like KWin's BlurEffect, cache background across frames and only update damage
+    // rects that KWin repainted this frame; copying sourceRect wholesale pulls stale
+    // composited dock pixels (icons, rim) from renderTarget into the sampled texture.
+    const Region dirtyRegion = viewport.mapFromDeviceCoordinatesContained(deviceRegion) & backgroundRect;
+    for (const Rect &dirtyRect : dirtyRegion.rects()) {
+        buffers.framebuffer->blitFromRenderTarget(renderTarget, viewport, dirtyRect, dirtyRect.translated(-backgroundRect.x(), -backgroundRect.y()));
+        buffers.validTextureRect |= QRect(dirtyRect.x() - backgroundRect.x(), dirtyRect.y() - backgroundRect.y(), dirtyRect.width(), dirtyRect.height());
+    }
+
+    if (buffers.validTextureRect.isEmpty()) {
         return false;
     }
-    buffers.framebuffer->blitFromRenderTarget(renderTarget, viewport, sourceRect, sourceRect.translated(-backgroundRect.x(), -backgroundRect.y()));
 
     GLVertexBuffer *vbo = GLVertexBuffer::streamingBuffer();
     vbo->reset();
@@ -608,14 +615,15 @@ LiquidGlassEffect::renderLens(const RenderTarget &renderTarget,
     activeShader->setUniform("modelViewProjectionMatrix", mvp);
     activeShader->setUniform("uBackgroundSize", QVector2D(static_cast<float>(backgroundRect.width()), static_cast<float>(backgroundRect.height())));
 
-    // Only sourceRect is blitted each frame; regions beyond renderBounds (e.g. below
-    // the screen edge) keep stale/zero texels that blur and refraction must not sample.
+    // Clamp sampling to the texture bounding rect populated by blitted damage rects
+    // so taps never reach unwritten texels.
     const float bgW = static_cast<float>(backgroundRect.width());
     const float bgH = static_cast<float>(backgroundRect.height());
-    const float srcLeft = static_cast<float>(sourceRect.x() - backgroundRect.x());
-    const float srcTop = static_cast<float>(sourceRect.y() - backgroundRect.y());
-    const float srcRight = srcLeft + static_cast<float>(sourceRect.width());
-    const float srcBottom = srcTop + static_cast<float>(sourceRect.height());
+    const QRect &valid = buffers.validTextureRect;
+    const float srcLeft = static_cast<float>(valid.x());
+    const float srcTop = static_cast<float>(valid.y());
+    const float srcRight = srcLeft + static_cast<float>(valid.width());
+    const float srcBottom = srcTop + static_cast<float>(valid.height());
     const float minU = std::clamp(srcLeft / bgW + 0.5f / bgW, 0.0f, 1.0f);
     const float maxU = std::clamp(srcRight / bgW - 0.5f / bgW, minU, 1.0f);
     const float minV = std::clamp(1.0f - srcBottom / bgH + 0.5f / bgH, 0.0f, 1.0f);
