@@ -1,3 +1,41 @@
+## [v1.5.16]
+
+### Fixed
+
+- Keep icons vertically centered inside the Modern capsule for default and glass
+  materials by matching `tailThickness` to the Modern thickness padding so
+  `headThickness` stays symmetric.
+- Eliminate the dark band at the bottom of Liquid Glass and Frosted Glass
+  capsules near screen edges: the KWin glass effect now caches background in an
+  offscreen texture across frames and blits only the damage rects repainted in
+  the current frame (like KWin's Blur effect), instead of copying the full
+  expanded source rect and pulling stale composited dock pixels from previous
+  frames into the sampled texture. Blur/refraction UVs are clamped to the
+  texture region populated by those blits.
+
+### Changed
+
+- Tune Modern default capsule geometry to macOS 27 proportions: shared
+  `max(8, round(0.26 * iconSize))` thickness and length-end padding and an
+  uncapped `max(10, round(0.34 * thickness))` corner radius across Modern
+  default and glass-material modes. Update offline handbook `Radius / Shadow`
+  `Def.` wording for Modern in all 41 locales.
+- In `install.sh`, user-prefix source installs that print the manual
+  `sudo install -Dm755` command for `latteliquidglass.so` now also remind the
+  user to restart the Plasma session afterwards so KWin loads the new binary.
+  Update `README.md` and `INSTALLATION.md` with package-manager ownership
+  recovery for manual `/usr` overwrites, user vs system source install paths
+  and KWin glass effect plugin location/cache behavior.
+
+### Verification
+
+- Clean GCC and Clang Release builds with `-DVERSION=1.5.16` and full CTest suites
+  (including `handbookdocumenttest`, `installscriptbehaviortest` and
+  `releaseversiontest`) plus local `qmllint` checks on Gentoo/Arch test hosts.
+  Local ShellCheck skipped (not installed on build hosts); CI Build's Shell
+  script checks job runs ShellCheck on all shell scripts. Gentoo runtime install
+  from the published overlay is verified after release publication.
+
 ## [v1.5.15]
 
 ### Added

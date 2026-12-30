@@ -614,6 +614,7 @@ esac
     ).stdout
     assert "sudo install -Dm755" in kwin_info and "latteliquidglass.so" in kwin_info, kwin_info
     assert "kwin/effects/plugins" in kwin_info and "outside KWin system plugin search paths" in kwin_info, kwin_info
+    assert "Restart the Plasma session after installing or updating that binary" in kwin_info, kwin_info
 
     assert debug_wrapper.is_file()
     assert "NoDisplay=true" in debug_desktop.read_text()

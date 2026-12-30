@@ -80,9 +80,15 @@ standalone release package. openSUSE Leap with Plasma 5 is unsupported.
 
 See [`INSTALLATION.md`](INSTALLATION.md) for distribution-specific build
 packages and installation commands. Repository and release-package installs
-do not require development packages.
+do not require development packages. Source `--system` install/uninstall scripts
+refuse files owned by a package manager; use a user-prefix build for side-by-side
+testing or upgrade through the package manager.
 
-To try a source build alongside a system installation, see the
+For the optional Liquid/Frosted glass shaders, see the [KWin glass effect
+plugin](INSTALLATION.md#kwin-glass-effect-plugin) notes: user-prefix source
+installs keep the plugin outside KWin's search paths until copied system-wide,
+and updating an already-loaded KWin effect binary requires restarting the Plasma
+session. To try a source build alongside a system installation, see the
 [user Debug installation](INSTALLATION.md#user-debug-installation).
 
 Maintainer release procedures are in

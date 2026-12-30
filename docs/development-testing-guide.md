@@ -63,7 +63,8 @@ CTest suite. When KWin development headers are found, builds also produce the
 optional `latteliquidglass` KWin effect. KWin only loads C++ effects from its
 system plugin directory, so user-prefix installs keep the plugin inside the
 prefix and print the exact `sudo install -Dm755` command for copying it there
-(liquid/frosted shaders fall back to native blur until KWin can load it).
+plus a reminder to restart the Plasma session afterwards (liquid/frosted shaders
+fall back to native blur until KWin can load it).
 System uninstalls unload a running `latteliquidglass` effect best-effort after
 package-ownership checks pass, and remove `latteliquidglass.so` on both manifest
 and manifestless cleanup paths; dry runs never touch a running KWin. KWin caches

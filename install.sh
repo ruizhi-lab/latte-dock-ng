@@ -675,6 +675,7 @@ if [[ -n "$kwin_effect_plugin" ]]; then
         printf 'Info: Optional glass effect is outside KWin system plugin search paths: %s\n' "$kwin_effect_plugin"
         printf 'Info: Liquid Glass / Frosted Glass use native blur fallback unless you copy it system-wide:\n'
         printf '      sudo install -Dm755 "%s" "%s/latteliquidglass.so"\n' "$kwin_effect_plugin" "$kwin_system_plugins"
+        echo "      Restart the Plasma session after installing or updating that binary so KWin loads the new binary."
     else
         printf 'Info: Bundled glass effect is in KWin plugin directory (%s). Restart the Plasma session if an older\n' "$kwin_system_plugins"
         echo "      effect binary was already loaded in this session so KWin loads the new binary."

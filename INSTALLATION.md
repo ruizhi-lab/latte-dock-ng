@@ -189,12 +189,19 @@ bump](#upgrading-plasma-across-a-libplasma-soname-bump).
 
 ## Gentoo
 
-Install from the personal overlay:
+Install or upgrade from the personal overlay:
 
 ```bash
-eselect repository add ruizhi-overlay git https://github.com/ruizhi-lab/gentoo-overlay.git
-emaint sync -r ruizhi-overlay
-emerge -av kde-misc/latte-dock-ng
+sudo eselect repository add ruizhi-overlay git https://github.com/ruizhi-lab/gentoo-overlay.git
+sudo emaint sync -r ruizhi-overlay
+sudo emerge -av kde-misc/latte-dock-ng
+```
+
+If files under `/usr` were previously edited or overwritten manually, force a
+clean reinstall to restore all package-tracked files:
+
+```bash
+sudo emerge -1 kde-misc/latte-dock-ng
 ```
 
 ## Fedora (45+)
@@ -301,12 +308,20 @@ available memory, CPU count, and cgroup v2 resource limits:
 ```bash
 git clone https://github.com/ruizhi-lab/latte-dock-ng.git
 cd latte-dock-ng
-bash install.sh
+bash install.sh --user          # user install under ~/.local
+# or, for a system-wide source install into /usr:
+sudo bash install.sh --system
 ```
 
+Plain `bash install.sh` also auto-selects `~/.local` for non-root callers and
+`/usr` when run as root. A user Release install puts the executable at
+`~/.local/bin/latte-dock-ng` (add `~/.local/bin` to `PATH` or run
+`~/.local/bin/latte-dock-ng --replace`).
+
 The install script automatically:
-- Handles user-level (`~/.local`) vs system-level (`/usr`) installation
+- Installs to the user prefix (`--user`, `~/.local` Release or the isolated Debug prefix) or system prefix (`--system`, `/usr`)
 - Removes obsolete files on clean upgrades and clears caches after publication
+- Refuses `--system` installation or uninstallation over files owned by a package manager, and refuses source `--system` uninstall while a distribution package manages Latte
 
 ### Memory limits and OOM
 
@@ -333,7 +348,47 @@ sudo cmake --install .
 
 Source installations under `/usr` require any package-managed Latte Dock NG
 installation to be removed using its package manager first. Source installs
-under the user prefix can coexist with a system package.
+under the user prefix can coexist with a system package. Do not manually copy
+compiled binaries or QML files into a package-managed `/usr` to upgrade or test
+a build: package ownership/checksum databases no longer match, and KWin keeps
+running its cached effect binary. If that happened, reinstall the distribution
+package to restore every tracked file cleanly:
+
+```bash
+# Gentoo (from ruizhi-overlay or Portage tree)
+sudo emerge -1 kde-misc/latte-dock-ng
+# Debian / Ubuntu (package available from configured APT sources)
+sudo apt install --reinstall latte-dock-ng
+# Fedora / Mageia
+sudo dnf reinstall latte-dock-ng
+# openSUSE
+sudo zypper reinstall latte-dock-ng
+# Arch
+sudo pacman -S latte-dock-ng
+```
+
+### KWin glass effect plugin
+
+The optional `latteliquidglass` KWin compositor effect is built when KWin
+development headers are found. It renders the full shader backgrounds for
+**Glass material** `Liquid Glass` and `Frosted Glass` and stays disabled in KWin
+until a glass material is selected. KWin loads C++ effects only from its system
+plugin directory (`$(qtpaths6 --query QT_INSTALL_PLUGINS)/kwin/effects/plugins`).
+
+- `install.sh --system` places the plugin in KWin's system plugin directory
+  (verify the install prefix/libdir match that directory).
+- `install.sh --user` (both `~/.local` Release and Debug prefix) keeps the plugin
+  inside the user prefix, outside KWin's search paths. Liquid Glass and Frosted
+  Glass then use native blur fallback until you copy the plugin with the exact
+  `sudo install -Dm755 ...` command printed at the end of the install. That
+  output also reminds you to restart the Plasma session afterwards.
+- KWin caches loaded effect libraries by path in the running process: after
+  installing or replacing `latteliquidglass.so` system-wide (including with
+  `sudo install` or a package upgrade), **log out and back into the Plasma
+  session** so KWin loads the new binary. For QML-only updates, restarting Latte
+  is enough. System source uninstalls (`uninstall.sh --system`) best-effort
+  unload a running `latteliquidglass` effect after package-ownership checks pass
+  before removing the file; `--dry-run` never touches a running KWin.
 
 ### Install script options
 
