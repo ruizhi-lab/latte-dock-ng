@@ -23,8 +23,14 @@
   repaint are not overwritten without being redrawn, and only when its
   `protocolVersion()` D-Bus slot matches the client's expected version (an
   older cached KWin plugin binary is rejected in favor of native blur).
-  For Liquid Glass (`0`) the plugin draws refractive lens bending, dispersion
-  and a specular rim; the QML overlay stays transparent and the Opacity slider
+  Shaders clamp blur taps and refraction/dispersion UVs to the valid blitted
+  texture region (`uValidUvMin`/`uValidUvMax`) so areas beyond `renderBounds`
+  (such as below a near-edge dock) never bleed unblitted black texels into the
+  capsule. Modern `margin.tailThickness`/`maxTailThickness` include the Modern
+  thickness padding so `headThickness` stays symmetric and icons center inside
+  the capsule. For Liquid Glass (`0`) the plugin draws refractive lens bending,
+  dispersion and a specular rim; the QML overlay stays transparent and the
+  Opacity slider
   (`panelTransparency`, sent as `tintOpacity` in `setRegion`, `<0` for default)
   adjusts shader haze and blur strength. For Frosted Glass (`1`) the plugin
   draws heavier frosted blur and QML draws high-coverage milky-white/deep-charcoal

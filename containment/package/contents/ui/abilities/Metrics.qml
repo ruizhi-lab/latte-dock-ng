@@ -38,8 +38,10 @@ Ability.MetricsPrivate {
 
     //! Margin
     margin.length: fraction.lengthMargin * iconSize
-    margin.tailThickness: marginMinThickness + fraction.thicknessMargin * Math.max(0, _iconSize - marginMinThickness)
-    margin.maxTailThickness: marginMinThickness + fraction.thicknessMargin * Math.max(0, _maxIconSize - marginMinThickness)
+    readonly property real modernThicknessPaddingFloor: (background && background.modernDockStyle) ? Number(background.modernThicknessPadding) : 0 // qmllint disable missing-property
+    readonly property real modernMaxThicknessPaddingFloor: (background && background.modernDockStyle) ? Number(background.modernMaxThicknessPadding) : 0 // qmllint disable missing-property
+    margin.tailThickness: Math.max(marginMinThickness + fraction.thicknessMargin * Math.max(0, _iconSize - marginMinThickness), modernThicknessPaddingFloor)
+    margin.maxTailThickness: Math.max(marginMinThickness + fraction.thicknessMargin * Math.max(0, _maxIconSize - marginMinThickness), modernMaxThicknessPaddingFloor)
     margin.headThickness: (background.isGreaterThanItemThickness ? (background.totals.visualThickness - _iconSize - margin.tailThickness) : margin.tailThickness)
     margin.maxHeadThickness: (background.isGreaterThanItemThickness ? (background.totals.visualMaxThickness - _maxIconSize - margin.maxTailThickness) : margin.maxTailThickness)
     //margin.thickness: fraction.thicknessMargin * iconSize

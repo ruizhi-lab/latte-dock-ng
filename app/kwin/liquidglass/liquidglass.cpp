@@ -55,21 +55,26 @@ void main(void)
 const QByteArray &blurAndSdfGlsl()
 {
     static const QByteArray source = QByteArrayLiteral(R"GLSL(
-vec3 diskBlur(sampler2D tex, vec2 uv, vec2 r)
+vec3 tapValid(sampler2D tex, vec2 uv, vec2 uvMin, vec2 uvMax)
 {
-    vec3 sum = texture(tex, uv).rgb * 4.0;
-    sum += texture(tex, uv + vec2(r.x, 0.0)).rgb;
-    sum += texture(tex, uv - vec2(r.x, 0.0)).rgb;
-    sum += texture(tex, uv + vec2(0.0, r.y)).rgb;
-    sum += texture(tex, uv - vec2(0.0, r.y)).rgb;
-    sum += texture(tex, uv + vec2(r.x, r.y) * 0.7071).rgb;
-    sum += texture(tex, uv + vec2(-r.x, r.y) * 0.7071).rgb;
-    sum += texture(tex, uv + vec2(r.x, -r.y) * 0.7071).rgb;
-    sum += texture(tex, uv - vec2(r.x, r.y) * 0.7071).rgb;
-    sum += texture(tex, uv + vec2(r.x * 1.7, r.y * 0.6)).rgb * 0.5;
-    sum += texture(tex, uv + vec2(-r.x * 1.7, -r.y * 0.6)).rgb * 0.5;
-    sum += texture(tex, uv + vec2(r.x * 0.6, -r.y * 1.7)).rgb * 0.5;
-    sum += texture(tex, uv + vec2(-r.x * 0.6, r.y * 1.7)).rgb * 0.5;
+    return texture(tex, clamp(uv, uvMin, uvMax)).rgb;
+}
+
+vec3 diskBlur(sampler2D tex, vec2 uv, vec2 r, vec2 uvMin, vec2 uvMax)
+{
+    vec3 sum = tapValid(tex, uv, uvMin, uvMax) * 4.0;
+    sum += tapValid(tex, uv + vec2(r.x, 0.0), uvMin, uvMax);
+    sum += tapValid(tex, uv - vec2(r.x, 0.0), uvMin, uvMax);
+    sum += tapValid(tex, uv + vec2(0.0, r.y), uvMin, uvMax);
+    sum += tapValid(tex, uv - vec2(0.0, r.y), uvMin, uvMax);
+    sum += tapValid(tex, uv + vec2(r.x, r.y) * 0.7071, uvMin, uvMax);
+    sum += tapValid(tex, uv + vec2(-r.x, r.y) * 0.7071, uvMin, uvMax);
+    sum += tapValid(tex, uv + vec2(r.x, -r.y) * 0.7071, uvMin, uvMax);
+    sum += tapValid(tex, uv - vec2(r.x, r.y) * 0.7071, uvMin, uvMax);
+    sum += tapValid(tex, uv + vec2(r.x * 1.7, r.y * 0.6), uvMin, uvMax) * 0.5;
+    sum += tapValid(tex, uv + vec2(-r.x * 1.7, -r.y * 0.6), uvMin, uvMax) * 0.5;
+    sum += tapValid(tex, uv + vec2(r.x * 0.6, -r.y * 1.7), uvMin, uvMax) * 0.5;
+    sum += tapValid(tex, uv + vec2(-r.x * 0.6, r.y * 1.7), uvMin, uvMax) * 0.5;
     return sum / 14.0;
 }
 
@@ -93,6 +98,8 @@ uniform vec2 uPillSize;
 uniform float uRadius;
 uniform float uSaturation;
 uniform float uOpacity;
+uniform vec2 uValidUvMin;
+uniform vec2 uValidUvMax;
 
 in vec2 uv;
 
@@ -116,7 +123,7 @@ void main(void)
 
     vec2 sampleUv = vec2(localInBg.x / uBackgroundSize.x, 1.0 - localInBg.y / uBackgroundSize.y);
     vec2 blurUv = vec2(12.0 / uBackgroundSize.x, 12.0 / uBackgroundSize.y);
-    vec3 color = diskBlur(uTex, sampleUv, blurUv);
+    vec3 color = diskBlur(uTex, sampleUv, blurUv, uValidUvMin, uValidUvMax);
 
     float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
     color = mix(vec3(luma), color, uSaturation);
@@ -145,6 +152,8 @@ uniform float uSaturation;
 uniform float uOpacity;
 uniform vec3 uTintColor;
 uniform float uTintOpacity;
+uniform vec2 uValidUvMin;
+uniform vec2 uValidUvMax;
 
 in vec2 uv;
 
@@ -197,10 +206,10 @@ void main(void)
     float blurScale = uTintOpacity >= 0.0 ? mix(0.75, 1.6, uTintOpacity) : 1.0;
     float blurPx = mix(5.5, 9.5, curve) * blurScale;
     vec2 blurUv = vec2(blurPx / uBackgroundSize.x, blurPx / uBackgroundSize.y);
-    vec3 color = diskBlur(uTex, uvCenter, blurUv);
+    vec3 color = diskBlur(uTex, uvCenter, blurUv, uValidUvMin, uValidUvMax);
     float dispMix = 0.22 * curve;
-    color.r = mix(color.r, texture(uTex, uvRed).r, dispMix);
-    color.b = mix(color.b, texture(uTex, uvBlue).b, dispMix);
+    color.r = mix(color.r, texture(uTex, clamp(uvRed, uValidUvMin, uValidUvMax)).r, dispMix);
+    color.b = mix(color.b, texture(uTex, clamp(uvBlue, uValidUvMin, uValidUvMax)).b, dispMix);
 
     float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
     color = mix(vec3(luma), color, uSaturation);
@@ -563,9 +572,10 @@ LiquidGlassEffect::renderLens(const RenderTarget &renderTarget,
 
     const Rect renderBounds = viewport.mapFromDeviceCoordinates(RectF(viewport.deviceRect().x(), viewport.deviceRect().y(), viewport.deviceRect().width(), viewport.deviceRect().height())).rounded();
     const Rect sourceRect = backgroundRect.intersected(renderBounds);
-    if (!sourceRect.isEmpty()) {
-        buffers.framebuffer->blitFromRenderTarget(renderTarget, viewport, sourceRect, sourceRect.translated(-backgroundRect.x(), -backgroundRect.y()));
+    if (sourceRect.isEmpty()) {
+        return false;
     }
+    buffers.framebuffer->blitFromRenderTarget(renderTarget, viewport, sourceRect, sourceRect.translated(-backgroundRect.x(), -backgroundRect.y()));
 
     GLVertexBuffer *vbo = GLVertexBuffer::streamingBuffer();
     vbo->reset();
@@ -597,6 +607,24 @@ LiquidGlassEffect::renderLens(const RenderTarget &renderTarget,
 
     activeShader->setUniform("modelViewProjectionMatrix", mvp);
     activeShader->setUniform("uBackgroundSize", QVector2D(static_cast<float>(backgroundRect.width()), static_cast<float>(backgroundRect.height())));
+
+    // Only sourceRect is blitted each frame; regions beyond renderBounds (e.g. below
+    // the screen edge) keep stale/zero texels that blur and refraction must not sample.
+    const float bgW = static_cast<float>(backgroundRect.width());
+    const float bgH = static_cast<float>(backgroundRect.height());
+    const float srcLeft = static_cast<float>(sourceRect.x() - backgroundRect.x());
+    const float srcTop = static_cast<float>(sourceRect.y() - backgroundRect.y());
+    const float srcRight = srcLeft + static_cast<float>(sourceRect.width());
+    const float srcBottom = srcTop + static_cast<float>(sourceRect.height());
+    const float minU = std::clamp(srcLeft / bgW + 0.5f / bgW, 0.0f, 1.0f);
+    const float maxU = std::clamp(srcRight / bgW - 0.5f / bgW, minU, 1.0f);
+    const float minV = std::clamp(1.0f - srcBottom / bgH + 0.5f / bgH, 0.0f, 1.0f);
+    const float maxV = std::clamp(1.0f - srcTop / bgH - 0.5f / bgH, minV, 1.0f);
+    const QVector2D validUvMin(minU, minV);
+    const QVector2D validUvMax(maxU, maxV);
+    activeShader->setUniform("uValidUvMin", validUvMin);
+    activeShader->setUniform("uValidUvMax", validUvMax);
+
     const QPointF pillOriginInBg(globalPillRect.x() - backgroundRect.x(), globalPillRect.y() - backgroundRect.y());
     activeShader->setUniform("uPillOrigin", QVector2D(static_cast<float>(pillOriginInBg.x()), static_cast<float>(pillOriginInBg.y())));
     activeShader->setUniform("uPillSize", QVector2D(static_cast<float>(globalPillRect.width()), static_cast<float>(globalPillRect.height())));

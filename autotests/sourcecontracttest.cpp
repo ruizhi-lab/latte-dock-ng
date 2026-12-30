@@ -2409,7 +2409,15 @@ void SourceContractTest::liquidGlassFallbackContractIsStable()
     const QString pluginSource = withoutComments(QString::fromUtf8(pluginFile.readAll()));
     QVERIFY(pluginSource.contains(QStringLiteral("int\nLiquidGlassEffect::protocolVersion() const")));
     QVERIFY(pluginSource.contains(QStringLiteral("uniform float uTintOpacity;")));
+    QVERIFY(pluginSource.contains(QStringLiteral("uniform vec2 uValidUvMin;")));
+    QVERIFY(pluginSource.contains(QStringLiteral("uniform vec2 uValidUvMax;")));
     QVERIFY(pluginSource.contains(QStringLiteral("vbo->draw(scissorRegion, GL_TRIANGLES, 0, 6, true);")));
+
+    QFile metricsFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/abilities/Metrics.qml"));
+    QVERIFY(metricsFile.open(QFile::ReadOnly));
+    const QString metricsSource = withoutComments(QString::fromUtf8(metricsFile.readAll()));
+    QVERIFY(metricsSource.contains(QStringLiteral("Math.max(marginMinThickness + fraction.thicknessMargin * Math.max(0, _iconSize - marginMinThickness), modernThicknessPaddingFloor)")));
+    QVERIFY(metricsSource.contains(QStringLiteral("Math.max(marginMinThickness + fraction.thicknessMargin * Math.max(0, _maxIconSize - marginMinThickness), modernMaxThicknessPaddingFloor)")));
     const auto protocolVersionValue = [](const QString &src) {
         const QLatin1StringView key("kLiquidGlassProtocolVersion = ");
         const qsizetype pos = src.indexOf(key);
