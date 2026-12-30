@@ -10,7 +10,10 @@
   Dock/Panel keeps screen, edge, widgets, and order. Reload applies no preset.
   Panel behavior follows the effective type. Modern/Classic share controls.
   Use the saved style for older layouts with unset options and verify parity
-  for equivalent settings.
+  for equivalent settings. Default Modern capsule geometry uses thickness and
+  length-end padding `max(8, round(0.26 * iconSize))` (`max(8, round(0.26 * maxIconSize))`
+  for max) and corner radius `max(10, round(0.34 * thickness))` when
+  `backgroundRadius` is unset, shared by default and glass-material Modern modes.
 - Appearance → Background **Glass material** (`glassMaterial`) is a single-select
   dropdown, disabled (`-1`) by default so Modern glass keeps its existing look.
   Only `0` (`Liquid Glass`) or `1` (`Frosted Glass`) opts in. For both values,

@@ -50,17 +50,10 @@ BackgroundProperties{
     hasTopBorder: hasAllBorders || ((solidBackground.enabledBorders & KSvg.FrameSvg.TopBorder) > 0)
     hasBottomBorder: hasAllBorders || ((solidBackground.enabledBorders & KSvg.FrameSvg.BottomBorder) > 0)
 
-    readonly property int modernThicknessPadding: {
-        const icon = metrics.iconSize;
-        return barLine.glassMaterial >= 0 ? Math.max(12, Math.round(icon * 0.28)) : Math.max(6, Math.round(icon * 0.18));
-    }
-    readonly property int modernLengthEndPadding: barLine.glassMaterial >= 0 ? barLine.glassLengthEndPadding : modernThicknessPadding
-    readonly property int glassLengthEndPadding: Math.max(14, Math.round(barLine.modernThicknessPadding * 1.08))
+    readonly property int modernThicknessPadding: Math.max(8, Math.round(metrics.iconSize * 0.26))
+    readonly property int modernLengthEndPadding: modernThicknessPadding
     readonly property int modernDefaultShadowSize: 24
-    readonly property int modernMaxThicknessPadding: {
-        const icon = metrics.maxIconSize;
-        return barLine.glassMaterial >= 0 ? Math.max(12, Math.round(icon * 0.28)) : Math.max(6, Math.round(icon * 0.18));
-    }
+    readonly property int modernMaxThicknessPadding: Math.max(8, Math.round(metrics.maxIconSize * 0.26))
     readonly property real modernContentLength: root.isHorizontal ? layoutsContainerItem.mainLayout.implicitWidth : layoutsContainerItem.mainLayout.implicitHeight
 
     shadows.left: hasLeftBorder ? (customShadowIsEnabled ? customShadow : shadowsSvgItem.margins.left) : 0
@@ -316,10 +309,7 @@ BackgroundProperties{
             }
             //! default Modern behavior: auto-compute from panel thickness
             var thickness = root.isHorizontal ? solidBackground.height : solidBackground.width;
-            if (barLine.glassMaterial >= 0) {
-                return Math.max(12, Math.round(thickness * 0.27));
-            }
-            return Math.max(10, Math.min(30, Math.round(thickness * 0.36)));
+            return Math.max(10, Math.round(thickness * 0.34));
         }
 
         if (customDefShadowIsEnabled && !customRadiusIsEnabled && themeExtendedBackground) {

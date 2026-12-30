@@ -2301,6 +2301,9 @@ void SourceContractTest::modernDockBackgroundShadowDefaultUsesSoftGradient()
     QVERIFY(backgroundFile.open(QFile::ReadOnly));
     const QString backgroundSource = withoutComments(QString::fromUtf8(backgroundFile.readAll()));
     QVERIFY(backgroundSource.contains(QStringLiteral("modernDefaultShadowSize: 24")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("modernThicknessPadding: Math.max(8, Math.round(metrics.iconSize * 0.26))")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("modernLengthEndPadding: modernThicknessPadding")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("return Math.max(10, Math.round(thickness * 0.34));")));
     QVERIFY(backgroundSource.contains(
                 QStringLiteral("if (modernDockStyle && customDefShadowIsEnabled) {\n            return barLine.glassEdgeEnabled ? barLine.modernDefaultShadowSize : 6;\n        }")));
     QVERIFY(backgroundSource.contains(QStringLiteral("return customShadow;")));

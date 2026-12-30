@@ -29,11 +29,10 @@ QtObject {
     readonly property real kSpacerMaxSizeIconRatio: 0.55
 
     // --- background ---
-    readonly property real kModernThicknessIconRatio: 0.18
-    readonly property int   kModernThicknessMinPixels: 6
+    readonly property real kModernThicknessIconRatio: 0.26
+    readonly property int   kModernThicknessMinPixels: 8
     readonly property int   kCornerRadiusMinPixels: 10
-    readonly property int   kCornerRadiusMaxPixels: 30
-    readonly property real kCornerRadiusThicknessRatio: 0.36
+    readonly property real kCornerRadiusThicknessRatio: 0.34
 
     // --- screen edge ---
     readonly property int   kScreenEdgeMarginMinPixels: 4
