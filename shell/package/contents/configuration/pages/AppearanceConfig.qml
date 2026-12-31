@@ -140,10 +140,9 @@ PlasmaComponents.Page {
         }
 
         property bool applyingPreset: false
-        readonly property int classicPanelSize: 6
-        readonly property int modernPanelSize: 100
-        // Panel type needs full panelSize to keep isGreaterThanItemThickness.
-        readonly property int expectedClassicPanelSize: page.dockConfiguration.panelBehaviorEnabled ? modernPanelSize : classicPanelSize
+        readonly property var presetTable: page.viewConfig
+                                             ? page.viewConfig.dockStylePresetTable(page.dockConfiguration.panelBehaviorEnabled, page.dockConfiguration.iconSize)
+                                             : ({})
 
         readonly property var presetOptions: [
             {key: "singleRowLayout", label: i18n("Keep dock items together")},
@@ -157,31 +156,19 @@ PlasmaComponents.Page {
             var idx = styleIndex(styleValue);
             applyingPreset = true;
             if (idx !== 2) {
-                // Write each option before changing the preset label so old layouts
-                // never briefly inherit a different arrangement during the switch.
-                for (var option of presetOptions) {
-                    page.dockConfiguration[option.key] = idx;
-                }
-                if (idx === 1) {
-                    page.dockConfiguration.panelSize = modernPanelSize;
-                } else {
-                    // v1.1.15 Classic profile: slim non-floating background flush
-                    // to the screen edge, default zoom and theme roundness.
-                    page.dockConfiguration.panelSize = expectedClassicPanelSize;
-                    page.dockConfiguration.screenEdgeMargin = -1;
-                    page.dockConfiguration.proportionIconSize = -1;
-                    page.dockConfiguration.zoomLevel = 10;
-                    const cfgIcon = Number(page.dockConfiguration.iconSize);
-                    if (!isNaN(cfgIcon) && cfgIcon > 160) {
-                        page.dockConfiguration.iconSize = 64;
+                const entry = idx === 1 ? presetTable.Modern : presetTable.Classic;
+                if (entry && entry.values) {
+                    // Write each preset value before changing the preset label so
+                    // layout options never inherit a transient style arrangement.
+                    for (var key in entry.values) {
+                        page.dockConfiguration[key] = entry.values[key];
                     }
-                }
-
-                if (page.latteView && page.latteView.indicator) {
-                    page.latteView.indicator.type = "org.kde.latte.default";
-                    const indCfg = page.latteView.indicator.configuration;
-                    if (indCfg && indCfg.activeStyle !== undefined) {
-                        indCfg.activeStyle = idx === 1 ? 1 : 0;
+                    if (entry.indicator && page.latteView && page.latteView.indicator) {
+                        page.latteView.indicator.type = entry.indicator.type;
+                        const indCfg = page.latteView.indicator.configuration;
+                        if (indCfg && entry.indicator.activeStyle !== undefined) {
+                            indCfg.activeStyle = entry.indicator.activeStyle;
+                        }
                     }
                 }
             }
@@ -194,37 +181,30 @@ PlasmaComponents.Page {
             return styleIndex(styleValue);
         }
 
-        function effectivePresetOption(key, presetDefault) {
-            var value = Number(page.dockConfiguration[key]);
-            return value === -1 ? presetDefault : value;
-        }
-
-        // Modern ignores panelSize in its thickness formula, so Modern matching
-        // only compares the five arrangement switches it actually controls.
-        function matchesStylePreset(modern) {
-            var presetValue = modern ? 1 : 0;
-            for (const option of presetOptions) {
-                if (effectivePresetOption(option.key, presetValue) !== presetValue) {
+        function matchesPresetEntry(entry) {
+            if (!entry || !entry.values || !entry.compareKeys) {
+                return false;
+            }
+            const switchKeys = presetTable.switchKeys || [];
+            for (let i = 0; i < entry.compareKeys.length; i++) {
+                const key = entry.compareKeys[i];
+                const expected = entry.values[key];
+                if (switchKeys.indexOf(key) >= 0) {
+                    // qmllint disable unqualified
+                    if (page.latteView.presetOptionEnabled(page.dockConfiguration[key], page.dockConfiguration.dockStyle) !== (Number(expected) !== 0)) {
+                        // qmllint enable unqualified
+                        return false;
+                    }
+                } else if (Number(page.dockConfiguration[key]) !== Number(expected)) {
                     return false;
                 }
-            }
-            if (!modern && (Number(page.dockConfiguration.panelSize) !== expectedClassicPanelSize
-                            || Number(page.dockConfiguration.screenEdgeMargin) !== -1)) {
-                return false;
             }
             return true;
         }
 
         function isPresetSettingKey(key) {
-            if (key === "panelSize" || key === "screenEdgeMargin") {
-                return true;
-            }
-            for (const option of presetOptions) {
-                if (option.key === key) {
-                    return true;
-                }
-            }
-            return false;
+            const trackKeys = presetTable.trackKeys || [];
+            return trackKeys.indexOf(key) >= 0;
         }
 
         // Only promote to Custom on mismatch; never overwrite an explicit
@@ -234,7 +214,7 @@ PlasmaComponents.Page {
                 return;
             }
 
-            if (matchesStylePreset(false) || matchesStylePreset(true)) {
+            if (matchesPresetEntry(presetTable.Classic) || matchesPresetEntry(presetTable.Modern)) {
                 return;
             }
 
@@ -333,8 +313,8 @@ PlasmaComponents.Page {
                             Layout.maximumWidth: page.dialog.optionsWidth
                             text: presetOption.modelData.label
                             value: {
-                                var option = page.dockConfiguration[presetOption.modelData.key];
-                                return option === -1 ? content.styleIndex(page.dockConfiguration.dockStyle) === 1 : option === 1;
+                                const option = page.dockConfiguration[presetOption.modelData.key]; // qmllint disable unqualified
+                                return page.latteView.presetOptionEnabled(option, page.dockConfiguration.dockStyle); // qmllint disable unqualified
                             }
                             onClicked: page.dockConfiguration[presetOption.modelData.key] = presetOption.checked ? 1 : 0
                         }

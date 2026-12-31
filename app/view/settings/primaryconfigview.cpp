@@ -108,6 +108,24 @@ PrimaryConfigView::~PrimaryConfigView()
 
 }
 
+QVariantMap PrimaryConfigView::dockStylePresetTable(bool panelBehavior, int iconSize) const
+{
+    auto *view = parentView();
+    auto *containment = view ? view->containment() : nullptr;
+    if (!containment || !corona()) {
+        return QVariantMap();
+    }
+
+    const QString templatePath = corona()->kPackage().filePath("templates") + QStringLiteral("/Default Dock.view.latte");
+    if (!QFileInfo::exists(templatePath)) {
+        return QVariantMap();
+    }
+
+    KConfig preset(templatePath, KConfig::SimpleConfig);
+    const KConfigGroup styles = preset.group(QStringLiteral("DockPresets"));
+    return Config::DockPreset::stylePresetTable(containment->configScheme(), styles, panelBehavior, iconSize);
+}
+
 bool
 PrimaryConfigView::restoreDockPreset()
 {

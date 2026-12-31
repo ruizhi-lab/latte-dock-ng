@@ -97,6 +97,7 @@ public Q_SLOTS:
     Q_INVOKABLE void openHelp(const QString &section);
     Q_INVOKABLE void updateEffects();
     Q_INVOKABLE bool restoreDockPreset();
+    Q_INVOKABLE QVariantMap dockStylePresetTable(bool panelBehavior, int iconSize) const;
 
 Q_SIGNALS:
     void availableScreenGeometryChanged();

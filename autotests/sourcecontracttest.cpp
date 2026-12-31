@@ -2483,20 +2483,16 @@ void SourceContractTest::dockStylePresetsSupportCustomAndClassicSlimThickness()
     const int presetPos = appearanceSource.indexOf(QStringLiteral("function applyDockStylePreset(styleValue)"));
     QVERIFY(presetPos >= 0);
     const QString presetBody = appearanceSource.mid(presetPos, appearanceSource.indexOf(QStringLiteral("\n        }"), presetPos) - presetPos);
-    QVERIFY(presetBody.contains(QStringLiteral("if (idx !== 2)")));
-    QVERIFY(presetBody.contains(QStringLiteral("page.dockConfiguration.panelSize = expectedClassicPanelSize;")));
-    QVERIFY(presetBody.contains(QStringLiteral("page.dockConfiguration.screenEdgeMargin = -1;")));
-    QVERIFY(presetBody.contains(QStringLiteral("page.dockConfiguration.proportionIconSize = -1;")));
-    QVERIFY(presetBody.contains(QStringLiteral("page.dockConfiguration.zoomLevel = 10;")));
-    QVERIFY(appearanceSource.contains(QStringLiteral("Number(page.dockConfiguration.screenEdgeMargin) !== -1")));
-    QVERIFY(appearanceSource.contains(QStringLiteral("panelBehaviorEnabled ? modernPanelSize : classicPanelSize")));
+    QVERIFY(presetBody.contains(QStringLiteral("page.dockConfiguration[key] = entry.values[key];")));
     QVERIFY(presetBody.contains(QStringLiteral("page.dockConfiguration.dockStyle = dockStyleEnumValue(idx);")));
-    QVERIFY(appearanceSource.contains(QStringLiteral("classicPanelSize: 6")));
-    QVERIFY(appearanceSource.contains(QStringLiteral("modernPanelSize: 100")));
-    QVERIFY(appearanceSource.contains(QStringLiteral("function matchesStylePreset(modern)")));
-    QVERIFY(appearanceSource.contains(QStringLiteral("function syncStylePresetFromValues()")));
-    QVERIFY(appearanceSource.contains(QStringLiteral("page.dockConfiguration.dockStyle = dockStyleEnumValue(2);")));
-    QVERIFY(appearanceSource.contains(QStringLiteral("\"Custom\"")));
+    QVERIFY(appearanceSource.contains(QStringLiteral("function matchesPresetEntry(entry)")));
+    QVERIFY(appearanceSource.contains(QStringLiteral("entry.compareKeys")));
+    QVERIFY(appearanceSource.contains(QStringLiteral("presetTable.trackKeys")));
+    QVERIFY(appearanceSource.contains(QStringLiteral("page.latteView.presetOptionEnabled(")));
+    QVERIFY(!appearanceSource.contains(QStringLiteral("classicPanelSize:")));
+    QVERIFY(!appearanceSource.contains(QStringLiteral("modernPanelSize:")));
+    QVERIFY(!appearanceSource.contains(QStringLiteral("expectedClassicPanelSize")));
+    QVERIFY(appearanceSource.contains(QStringLiteral("dockStylePresetTable(")));
 
     QFile behaviorFile(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/pages/BehaviorConfig.qml"));
     QVERIFY(behaviorFile.open(QFile::ReadOnly));
@@ -2526,6 +2522,24 @@ void SourceContractTest::dockStylePresetsSupportCustomAndClassicSlimThickness()
     const QString viewPresetSource = QString::fromUtf8(viewPresetFile.readAll());
     QVERIFY(viewPresetSource.contains(QStringLiteral("[DockPresets][Classic]\npanelSize=6")));
     QVERIFY(viewPresetSource.contains(QStringLiteral("[DockPresets][Modern]\npanelSize=100")));
+    QVERIFY(viewPresetSource.contains(QStringLiteral("screenEdgeMargin=-1")));
+    QVERIFY(viewPresetSource.contains(QStringLiteral("zoomLevel=10")));
+
+    QFile viewQmlFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/main.qml"));
+    QVERIFY(viewQmlFile.open(QFile::ReadOnly));
+    const QString viewQmlSource = withoutComments(QString::fromUtf8(viewQmlFile.readAll()));
+    QVERIFY(viewQmlSource.contains(QStringLiteral("return latteView ? latteView.presetOptionEnabled(value, currentDockStyleIndex) : false;")));
+
+    QFile effectsQmlFile(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/pages/EffectsConfig.qml"));
+    QVERIFY(effectsQmlFile.open(QFile::ReadOnly));
+    const QString effectsQmlSource = withoutComments(QString::fromUtf8(effectsQmlFile.readAll()));
+    QVERIFY(effectsQmlSource.contains(QStringLiteral("page.latteView.presetOptionEnabled(option, plasmoid.configuration.dockStyle)")));
+
+    QFile indicatorCppFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/indicator/indicator.cpp"));
+    QVERIFY(indicatorCppFile.open(QFile::ReadOnly));
+    const QString indicatorCppSource = withoutComments(QString::fromUtf8(indicatorCppFile.readAll()));
+    QVERIFY(indicatorCppSource.contains(QStringLiteral("Config::DockPreset::resolveStyleOption(option, style)")));
+    QVERIFY(indicatorCppSource.contains(QStringLiteral("ensureStyleConfigConnection")));
 }
 
 void SourceContractTest::editCanvasHeaderInputsAndControlsAreSeparated()
@@ -4174,7 +4188,8 @@ void SourceContractTest::dynamicWindowDotsAreOptInAndAggregateOverflow()
     QFile indicatorHeader(QStringLiteral(LATTE_SOURCE_DIR "/app/view/indicator/indicator.h"));
     QVERIFY(indicatorHeader.open(QFile::ReadOnly));
     const QString indicatorHeaderSrc = QString::fromUtf8(indicatorHeader.readAll());
-    QVERIFY(indicatorHeaderSrc.contains(QStringLiteral("Q_PROPERTY(bool isModernDockStyle READ isModernDockStyle CONSTANT)")));
+    QVERIFY(indicatorHeaderSrc.contains(QStringLiteral("Q_PROPERTY(bool isModernDockStyle READ isModernDockStyle NOTIFY isModernDockStyleChanged)")));
+    QVERIFY(!indicatorHeaderSrc.contains(QStringLiteral("isModernDockStyle READ isModernDockStyle CONSTANT")));
 }
 
 void SourceContractTest::appearanceConfigPreservesIndicatorStyleConfiguration()

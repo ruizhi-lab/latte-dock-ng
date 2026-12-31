@@ -281,6 +281,7 @@ public Q_SLOTS:
 
     Q_INVOKABLE bool isHighestPriorityView();
     Q_INVOKABLE QAction *action(const QString &name);
+    Q_INVOKABLE bool presetOptionEnabled(const QVariant &optionValue, const QVariant &fallbackStyle) const;
 
 protected Q_SLOTS:
     void showConfigurationInterface(Plasma::Applet *applet) override;

@@ -483,8 +483,7 @@ PlasmaComponents.Page {
                     // not the legacy CONSTANT snapshot exposed by Indicator.
                     readonly property bool isModernDockStyle: {
                         var option = plasmoid.configuration.compactIndicators;
-                        var style = plasmoid.configuration.dockStyle;
-                        return option === -1 ? (style === 1 || style === "1" || style === "Modern") : option === 1;
+                        return page.latteView ? page.latteView.presetOptionEnabled(option, plasmoid.configuration.dockStyle) : false;
                     }
                     readonly property int optionsWidth: page.dialog.optionsWidth
                     readonly property bool deprecatedOptionsAreHidden: true // @since 0.10.0

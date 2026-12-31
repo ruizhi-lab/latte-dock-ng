@@ -17,6 +17,7 @@
 #include "../wm/tracker/schemes.h"
 #include "../apptypes.h"
 #include "settings/primaryconfigview.h"
+#include "settings/dockpresetdefaults.h"
 #include "settings/viewsettingsfactory.h"
 #include "settings/widgetexplorerview.h"
 #include "../apptypes.h"
@@ -2160,6 +2161,12 @@ bool View::isHighestPriorityView()
 
     return false;
 }
+
+bool View::presetOptionEnabled(const QVariant &optionValue, const QVariant &fallbackStyle) const
+{
+    return ViewPart::Config::DockPreset::resolveStyleOption(optionValue, fallbackStyle);
+}
+
 
 //! BEGIN: WORKAROUND order to force top panels always on top and above left/right panels
 void View::topViewAlwaysOnTop()

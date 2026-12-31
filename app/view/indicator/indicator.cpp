@@ -19,6 +19,9 @@
 
 // Qt
 #include <QFileDialog>
+#include <QQmlEngine>
+#include <QQmlContext>
+#include <QQmlPropertyMap>
 #include <QFileInfo>
 #include <QLatin1String>
 
@@ -69,6 +72,8 @@ Indicator::Indicator(Latte::View *parent)
     load(m_type);
 
     loadPlasmaComponent();
+
+    QTimer::singleShot(0, this, &Indicator::ensureStyleConfigConnection);
 }
 
 Indicator::~Indicator()
@@ -146,15 +151,58 @@ bool Indicator::isModernDockStyle() const
     }
 
     // The legacy property name is part of the indicator options API.
-    // Match the live QML option, using the saved preset for older docks only.
-    const auto general = m_view->containment()->config().group(QStringLiteral("General"));
-    const int compactIndicators = general.readEntry(QStringLiteral("compactIndicators"), -1);
-    if (compactIndicators != -1) {
-        return compactIndicators == 1;
+    // Read the live plasmoid configuration map and fall back to the preset label
+    // for -1 options, matching QML presetOptionEnabled exactly.
+    QVariant option;
+    QVariant style;
+    if (m_styleConfigMap) {
+        option = m_styleConfigMap->value(QStringLiteral("compactIndicators"));
+        style = m_styleConfigMap->value(QStringLiteral("dockStyle"));
+    } else {
+        const auto general = m_view->containment()->config().group(QStringLiteral("General"));
+        option = general.readEntry(QStringLiteral("compactIndicators"), -1);
+        style = general.readEntry(QStringLiteral("dockStyle"), QStringLiteral("Classic"));
     }
 
-    const QString dockStyle = general.readEntry(QStringLiteral("dockStyle"), QStringLiteral("Classic"));
-    return dockStyle == QLatin1String("Modern") || dockStyle == QLatin1String("1");
+    return Config::DockPreset::resolveStyleOption(option, style);
+}
+
+void Indicator::ensureStyleConfigConnection()
+{
+    if (m_styleConfigMap) {
+        return;
+    }
+
+    if (m_view && m_view->containment()) {
+        m_styleConfigMap = qobject_cast<QQmlPropertyMap *>(m_view->containment()->property("configuration").value<QObject *>());
+    }
+
+    if (!m_styleConfigMap && m_view && m_view->rootObject()) {
+        QQmlEngine *engine = qmlEngine(m_view->rootObject());
+        QQmlContext *ctx = engine ? engine->contextForObject(m_view->rootObject()) : nullptr;
+        while (ctx && !m_styleConfigMap) {
+            QObject *pl = ctx->contextProperty(QStringLiteral("plasmoid")).value<QObject *>();
+            if (pl) {
+                m_styleConfigMap = qobject_cast<QQmlPropertyMap *>(pl->property("configuration").value<QObject *>());
+            }
+            ctx = ctx->parentContext();
+        }
+    }
+
+    if (!m_styleConfigMap) {
+        if (m_styleConfigAttempts < 50) {
+            ++m_styleConfigAttempts;
+            QTimer::singleShot(200, this, &Indicator::ensureStyleConfigConnection);
+        }
+        return;
+    }
+
+    connect(m_styleConfigMap, &QQmlPropertyMap::valueChanged, this, [this](const QString &key, const QVariant &) {
+        if (key == QLatin1String("compactIndicators") || key == QLatin1String("dockStyle")) {
+            Q_EMIT isModernDockStyleChanged();
+        }
+    });
+    Q_EMIT isModernDockStyleChanged();
 }
 
 void Indicator::setPluginIsReady(bool ready)

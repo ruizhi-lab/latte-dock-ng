@@ -146,9 +146,7 @@ IndicatorUnitTest::dockPresetDefaultsRestoreEditorOptionsButPreserveContents()
     QFile dockFile(dockXml);
     KConfigLoader dockLoader(config.group(QStringLiteral("Dock")), &dockFile);
     KConfigPropertyMap dockMap(&dockLoader);
-    const QStringList presetOptions{
-        QStringLiteral("adaptiveItemSpacing"), QStringLiteral("automaticFloatingGap"), QStringLiteral("compactIndicators"), QStringLiteral("roundedBackground"), QStringLiteral("singleRowLayout")
-    };
+    const QStringList presetOptions = Latte::ViewPart::Config::DockPreset::switchKeys();
     for (int style : { 0, 1 }) {
         dockMap.insert(QStringLiteral("dockStyle"), style);
         for (const QString &key : presetOptions) {
@@ -171,7 +169,7 @@ IndicatorUnitTest::dockPresetDefaultsRestoreEditorOptionsButPreserveContents()
         QCOMPARE(dockMap.value(QStringLiteral("splitterPosition")).toInt(), 2);
         QCOMPARE(dockMap.value(QStringLiteral("iconSize")).toInt(), 64);
         QCOMPARE(dockMap.value(QStringLiteral("shadows")).toInt(), 2);
-        QCOMPARE(dockMap.value(QStringLiteral("zoomLevel")).toInt(), 17); // Shipped Dock overrides schema's 10.
+        QCOMPARE(dockMap.value(QStringLiteral("zoomLevel")).toInt(), style == 0 ? 10 : 17); // Style presets override shipped base zoomLevel=17.
         QCOMPARE(dockMap.value(QStringLiteral("customBackgroundColorEnabled")).toBool(), false);
         QCOMPARE(dockMap.value(QStringLiteral("titleTooltips")).toBool(), true);
         const auto notifications = changes.count();
@@ -181,6 +179,37 @@ IndicatorUnitTest::dockPresetDefaultsRestoreEditorOptionsButPreserveContents()
             QVERIFY2(dockLoader.findItemByName(key), qPrintable(key));
         }
     }
+    using namespace Latte::ViewPart::Config;
+    QVERIFY(DockPreset::isModernStyleLabel(1));
+    QVERIFY(DockPreset::isModernStyleLabel(QStringLiteral("Modern")));
+    QVERIFY(!DockPreset::isModernStyleLabel(2));
+    QVERIFY(!DockPreset::isModernStyleLabel(QStringLiteral("Custom")));
+    QVERIFY(DockPreset::resolveStyleOption(-1, QStringLiteral("Modern")));
+    QVERIFY(!DockPreset::resolveStyleOption(-1, 2));
+    QVERIFY(DockPreset::resolveStyleOption(1, 0));
+    QVERIFY(!DockPreset::resolveStyleOption(0, QStringLiteral("Modern")));
+
+    const QVariantMap dockTable = DockPreset::stylePresetTable(&dockLoader, styles, false, 64);
+    const QVariantMap classicPreset = dockTable.value(QStringLiteral("Classic")).toMap();
+    const QVariantMap modernPreset = dockTable.value(QStringLiteral("Modern")).toMap();
+    const QVariantMap classicVals = classicPreset.value(QStringLiteral("values")).toMap();
+    const QVariantMap modernVals = modernPreset.value(QStringLiteral("values")).toMap();
+    QCOMPARE(classicVals.value(QStringLiteral("panelSize")).toInt(), 6);
+    QCOMPARE(classicVals.value(QStringLiteral("screenEdgeMargin")).toInt(), -1);
+    QCOMPARE(classicVals.value(QStringLiteral("zoomLevel")).toInt(), 10);
+    QCOMPARE(modernVals.value(QStringLiteral("panelSize")).toInt(), 100);
+    QCOMPARE(modernVals.value(QStringLiteral("zoomLevel")).toInt(), 17);
+    const QStringList classicCmp = classicPreset.value(QStringLiteral("compareKeys")).toStringList();
+    const QStringList modernCmp = modernPreset.value(QStringLiteral("compareKeys")).toStringList();
+    QVERIFY(classicCmp.contains(QStringLiteral("screenEdgeMargin")));
+    QVERIFY(classicCmp.contains(QStringLiteral("panelSize")));
+    QVERIFY(!modernCmp.contains(QStringLiteral("panelSize")));
+    QVERIFY(dockTable.value(QStringLiteral("trackKeys")).toStringList().contains(QStringLiteral("screenEdgeMargin")));
+    const QVariantMap panelTable = DockPreset::stylePresetTable(&dockLoader, styles, true, 200);
+    const QVariantMap panelClassicVals = panelTable.value(QStringLiteral("Classic")).toMap().value(QStringLiteral("values")).toMap();
+    QCOMPARE(panelClassicVals.value(QStringLiteral("panelSize")).toInt(), 100);
+    QCOMPARE(panelClassicVals.value(QStringLiteral("iconSize")).toInt(), 64);
+
     QFile taskFile(taskXml);
     KConfigLoader taskLoader(config.group(QStringLiteral("Tasks")), &taskFile);
     KConfigPropertyMap taskMap(&taskLoader);

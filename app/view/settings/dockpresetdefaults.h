@@ -10,8 +10,58 @@
 #include <KConfigLoader>
 #include <KConfigPropertyMap>
 #include <QStringList>
+#include <QVariant>
+#include <QVariantMap>
+#include <QVariantList>
 
 namespace Latte::ViewPart::Config::DockPreset {
+
+inline bool
+isModernStyleLabel(const QVariant &styleValue)
+{
+    const QString s = styleValue.toString();
+    return s == QLatin1String("Modern") || s == QLatin1String("1");
+}
+
+// Only the five arrangement switches use -1 as "inherit preset fallback".
+inline bool
+resolveStyleOption(const QVariant &optionValue, const QVariant &fallbackStyle)
+{
+    const int value = optionValue.toInt();
+    if (value == -1 || !optionValue.isValid()) {
+        return isModernStyleLabel(fallbackStyle);
+    }
+    return value != 0;
+}
+
+inline QStringList
+switchKeys()
+{
+    return {
+        QStringLiteral("singleRowLayout"),
+        QStringLiteral("roundedBackground"),
+        QStringLiteral("adaptiveItemSpacing"),
+        QStringLiteral("automaticFloatingGap"),
+        QStringLiteral("compactIndicators"),
+    };
+}
+
+inline QStringList
+classicCompareKeys()
+{
+    QStringList keys = switchKeys();
+    keys.append(QStringLiteral("panelSize"));
+    keys.append(QStringLiteral("screenEdgeMargin"));
+    return keys;
+}
+
+inline QStringList
+modernCompareKeys()
+{
+    // Modern computes capsule thickness and floating gap with its own formula.
+    return switchKeys();
+}
+
 
 // Only editor options belong to a preset. Layout identity, applet order,
 // launchers, migration flags and per-widget contents must never be reset.
@@ -84,6 +134,64 @@ dockKeys()
         QStringLiteral("windowGap"),
         QStringLiteral("zoomLevel"),
     };
+}
+
+
+inline QVariantMap
+stylePresetTable(KConfigLoader *schema, const KConfigGroup &styles, bool panelBehavior, int currentIconSize)
+{
+    constexpr int kPanelBehaviorPanelSize = 100;
+    constexpr int kLegacyOversizedIconLimit = 160;
+    constexpr int kLegacyResetIconSize = 64;
+    constexpr int kClassicDefaultPanelSize = 6;
+
+    QVariantMap table;
+    table.insert(QStringLiteral("switchKeys"), switchKeys());
+
+    QStringList allCompare;
+    const QStringList keysInPreset = dockKeys();
+
+    for (const QString &name : {QStringLiteral("Classic"), QStringLiteral("Modern")}) {
+        const KConfigGroup group = styles.group(name);
+        QVariantMap values;
+        for (const QString &key : keysInPreset) {
+            if (!group.hasKey(key)) {
+                continue;
+            }
+            const auto *item = schema ? schema->findItemByName(key) : nullptr;
+            const QVariant def = item ? item->getDefault() : QVariant(group.readEntry(key, QString()));
+            values.insert(key, group.readEntry(key, def));
+        }
+
+        QStringList compare;
+        if (name == QLatin1String("Classic")) {
+            values.insert(QStringLiteral("panelSize"), panelBehavior ? kPanelBehaviorPanelSize : values.value(QStringLiteral("panelSize"), kClassicDefaultPanelSize).toInt());
+            if (currentIconSize > kLegacyOversizedIconLimit) {
+                values.insert(QStringLiteral("iconSize"), kLegacyResetIconSize);
+            }
+            compare = classicCompareKeys();
+        } else {
+            compare = modernCompareKeys();
+        }
+
+        QVariantMap entry;
+        entry.insert(QStringLiteral("values"), values);
+        entry.insert(QStringLiteral("compareKeys"), compare);
+        QVariantMap indicator;
+        indicator.insert(QStringLiteral("type"), QStringLiteral("org.kde.latte.default"));
+        indicator.insert(QStringLiteral("activeStyle"), name == QLatin1String("Modern") ? 1 : 0);
+        entry.insert(QStringLiteral("indicator"), indicator);
+        table.insert(name, entry);
+
+        for (const QString &key : compare) {
+            if (!allCompare.contains(key)) {
+                allCompare.append(key);
+            }
+        }
+    }
+
+    table.insert(QStringLiteral("trackKeys"), allCompare);
+    return table;
 }
 
 inline QStringList
@@ -160,8 +268,7 @@ restoreDockAppearanceAndBehavior(KConfigLoader *schema, KConfigPropertyMap *map,
     // The editor map owns the selected preset before it reaches disk. Older
     // layouts can store the enum by name. Overlay only style-specific values
     // so both presets inherit future changes to the common defaults.
-    const QString style = map->value(QStringLiteral("dockStyle")).toString();
-    const bool modern = style == QLatin1String("Modern") || style == QLatin1String("1");
+    const bool modern = isModernStyleLabel(map->value(QStringLiteral("dockStyle")));
     const auto overrides = styles.group(modern ? QStringLiteral("Modern") : QStringLiteral("Classic"));
     return restore(schema, map, dockKeys(), base, overrides);
 }

@@ -75,7 +75,7 @@ ContainmentItem {
     // Layouts saved before these options existed inherit their selected
     // preset. An explicit option always takes precedence over that fallback.
     function presetOptionEnabled(value) {
-        return value === -1 ? currentDockStyleIndex === 1 : value === 1;
+        return latteView ? latteView.presetOptionEnabled(value, currentDockStyleIndex) : false; // qmllint disable unqualified missing-property
     }
 
     readonly property bool panelJustifyGroupsEnabled: effectiveViewType === LatteCore.types.PanelView

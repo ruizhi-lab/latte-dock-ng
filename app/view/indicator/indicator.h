@@ -11,6 +11,7 @@
 #include "indicatorresources.h"
 
 // Qt
+#include <QQmlPropertyMap>
 #include <QStringList>
 #include <QObject>
 #include <QPointer>
@@ -43,7 +44,7 @@ class Indicator: public QObject
     Q_PROPERTY(bool enabledForApplets READ enabledForApplets WRITE setEnabledForApplets NOTIFY enabledForAppletsChanged)
     Q_PROPERTY(bool latteTasksArePresent READ latteTasksArePresent NOTIFY latteTasksArePresentChanged)
     Q_PROPERTY(bool pluginIsReady READ pluginIsReady NOTIFY pluginIsReadyChanged)
-    Q_PROPERTY(bool isModernDockStyle READ isModernDockStyle CONSTANT)
+    Q_PROPERTY(bool isModernDockStyle READ isModernDockStyle NOTIFY isModernDockStyleChanged)
 
     Q_PROPERTY(QString type READ type WRITE setType NOTIFY pluginChanged)
     Q_PROPERTY(QString customType READ customType NOTIFY customPluginChanged)
@@ -123,6 +124,7 @@ Q_SIGNALS:
     void configurationChanged();
     void customPluginChanged();
     void infoChanged();
+    void isModernDockStyleChanged();
     void latteTasksArePresentChanged();
     void plasmaComponentChanged();
     void pluginChanged();
@@ -130,6 +132,9 @@ Q_SIGNALS:
     void resourcesChanged();
 
 private:
+    void ensureStyleConfigConnection();
+    QPointer<QQmlPropertyMap> m_styleConfigMap;
+    int m_styleConfigAttempts{0};
     void loadConfig();
     void saveConfig();
 

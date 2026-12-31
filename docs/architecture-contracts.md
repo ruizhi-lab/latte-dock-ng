@@ -8,18 +8,23 @@
 - Dock/Panel and Custom/Classic/Modern style presets are independent presets in
   one editor with one configuration per view. Explicit Classic/Modern switches
   write shared preset settings; selecting `Custom` keeps current values and only
-  records the label. Dock/Panel keeps screen, edge, widgets, and order. Reload
-  applies no preset. Panel behavior follows the effective type. Modern is a
-  macOS-like parameter preset; Classic is the default (`dockStyle` enum index 0)
-  and uses the v1.1.15 non-floating slim profile (`panelSize=6`, background
-  strip does not cover the icons; `screenEdgeMargin=-1` flush to the screen
-  edge, `proportionIconSize=-1`, `zoomLevel=10`, default indicator `activeStyle=0`;
-  schema/Default Dock `panelSize` default `6`, Dock view-type switch `6` and
-  Panel view-type switch `100` so PanelView thickness predicates still hold).
-  When preset-controlled values (the five arrangement switches, plus
-  `panelSize` and `screenEdgeMargin` for Classic; Modern ignores `panelSize` in its thickness formula
-  and in preset matching) differ from both Classic and Modern presets, the
-  editor switches `dockStyle` to `Custom` automatically after a short debounce;
+  records the label. Preset **values** have a single source: `[DockPresets]` groups
+  in `Default Dock.view.latte` (shared with `restoreDockAppearanceAndBehavior`),
+  and `DockPreset::stylePresetTable()` (`dockpresetdefaults.h`) packages them with
+  per-preset `compareKeys` and `switchKeys` via `PrimaryConfigView::dockStylePresetTable`.
+  The style editor only loops over that table (`apply` writes `values`, Custom
+  matching iterates `compareKeys`, change tracking uses `trackKeys`) with no
+  hard-coded preset numbers or keys in QML. `-1` option fallback resolution has a
+  single C++ implementation (`DockPreset::resolveStyleOption` /
+  `isModernStyleLabel`) exposed to QML as `Latte::View::presetOptionEnabled` and
+  used by `Indicator::isModernDockStyle` (live `NOTIFY isModernDockStyleChanged`
+  from the containment `QQmlPropertyMap::valueChanged` signal, not `CONSTANT`).
+  `dockStyle` is stored as KConfig Enum int (`0` Classic default, `1` Modern,
+  `2` Custom). Classic uses the v1.1.15 non-floating slim profile (`panelSize=6`,
+  `screenEdgeMargin=-1` for Dock; `panelSize=100` for Panel type so PanelView
+  thickness predicates hold). When preset-controlled `compareKeys` values differ
+  from both presets, the editor switches `dockStyle` to `Custom` automatically
+  after a short debounce;
   `Custom` (`2`) behaves like Classic as the base for `-1` unset options and
   non-Modern material defaults. Default Modern capsule geometry uses thickness and
   length-end padding `max(8, round(0.26 * iconSize))` (`max(8, round(0.26 * maxIconSize))`
