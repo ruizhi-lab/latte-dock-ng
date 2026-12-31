@@ -20,6 +20,7 @@
       <choices>
             <choice name="Classic"/>
             <choice name="Modern"/>
+            <choice name="Custom"/>
       </choices>
       <default>0</default>
       <label>dock visual style profile</label>
@@ -125,7 +126,7 @@
       <default>true</default>
     </entry>
     <entry name="panelSize" type="Int">
-      <default>100</default>
+      <default>6</default>
     </entry>
     <entry name="panelShadows" type="Bool">
       <default>true</default>

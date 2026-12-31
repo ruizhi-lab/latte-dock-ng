@@ -27,6 +27,9 @@ Item{
                                           || tooltipMouseArea.containsMouse || editBackMouseArea.containsMouse*/
     readonly property int thickness: headerSettings.thickness + spacing * 2
     readonly property int spacing: 4
+    property real crossCenter: 0
+    readonly property real topOccupied: headerSettings.topOccupiedLength
+    readonly property real bottomOccupied: headerSettings.bottomOccupiedLength
 
     property int textShadow: {
         if (textColorIsDark)  {
@@ -72,5 +75,6 @@ Item{
         latteView: settingsOverlayReference.latteViewReference
         plasmoid: settingsOverlayReference.plasmoidReference
         settingsRoot: settingsOverlayReference
+        crossCenter: settingsOverlayReference.crossCenter // qmllint disable unqualified
     }
 }

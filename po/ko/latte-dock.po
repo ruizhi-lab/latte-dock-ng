@@ -4555,3 +4555,8 @@ msgstr "Liquid Glass"
 #, kde-format
 msgid "Frosted Glass"
 msgstr "Frosted Glass"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml:227
+#, kde-format
+msgid "Custom"
+msgstr "사용자 정의"

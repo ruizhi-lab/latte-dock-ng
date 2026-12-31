@@ -166,6 +166,7 @@ IndicatorUnitTest::dockPresetDefaultsRestoreEditorOptionsButPreserveContents()
         for (const QString &key : presetOptions) {
             QCOMPARE(dockMap.value(key).toInt(), style);
         }
+        QCOMPARE(dockMap.value(QStringLiteral("panelSize")).toInt(), style == 0 ? 6 : 100);
         QCOMPARE(dockMap.value(QStringLiteral("appletOrder")).toString(), QStringLiteral("42;2;8"));
         QCOMPARE(dockMap.value(QStringLiteral("splitterPosition")).toInt(), 2);
         QCOMPARE(dockMap.value(QStringLiteral("iconSize")).toInt(), 64);

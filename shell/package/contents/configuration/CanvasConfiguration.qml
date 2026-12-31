@@ -147,10 +147,14 @@ Loader {
             readonly property rect canvas: root.latteView.positioner.canvasGeometry
             readonly property int edge: root.plasmoid.location
             readonly property bool vertical: root.isVertical
-            readonly property real span: (vertical ? root.height : root.width) * configuration.maxLength / 100
-            readonly property real displayedSpan: Math.min(vertical ? root.height : root.width, Math.max(implicitWidth, span))
-            readonly property real center: vertical ? panel.y + panel.height / 2 - canvas.y : panel.x + panel.width / 2 - canvas.x
-            readonly property real lead: Math.max(0, Math.min((vertical ? root.height : root.width) - displayedSpan, center - displayedSpan / 2))
+            // Keep the vertical ruler between the Stick buttons so the narrow
+            // side band never stacks overlapping controls on top of each other.
+            readonly property real bandStart: vertical ? (settingsOverlay.topOccupied + 8) : 0 // qmllint disable unqualified
+            readonly property real bandLength: vertical ? Math.max(0, root.height - settingsOverlay.topOccupied - settingsOverlay.bottomOccupied - 16) : root.width // qmllint disable unqualified
+            readonly property real span: (vertical ? bandLength : root.width) * configuration.maxLength / 100
+            readonly property real displayedSpan: Math.min(vertical ? bandLength : root.width, Math.max(implicitWidth, span))
+            readonly property real center: vertical ? (bandStart + bandLength / 2) : (panel.x + panel.width / 2 - canvas.x)
+            readonly property real lead: Math.max(bandStart, Math.min((vertical ? bandLength : root.width) - displayedSpan, center - displayedSpan / 2))
             readonly property real cross: edge === PlasmaCore.Types.TopEdge || edge === PlasmaCore.Types.LeftEdge
                                           ? (vertical ? root.width : root.height) - height - 4 : 4
             readonly property rect inputRect: visible
@@ -175,11 +179,15 @@ Loader {
         //! Settings Overlay
         CanvasComponent.SettingsOverlay {
             id: settingsOverlay
+            // Qualify outer inputs explicitly: SettingsOverlay declares its own
+            // latteViewReference/plasmoidReference aliases which would shadow
+            // unqualified names here and create self-referencing bindings.
             root: canvasRootReference
-            latteView: latteViewReference
-            plasmoid: plasmoidReference
-            themeExtended: themeExtendedReference
+            latteView: canvasRootReference.latteView // qmllint disable unqualified
+            plasmoid: canvasRootReference.plasmoid // qmllint disable unqualified
+            themeExtended: canvasRootReference.themeExtended
             graphicsSystem: graphicsSystemReference
+            crossCenter: ruler.cross + ruler.height / 2 // qmllint disable unqualified
             anchors.fill: parent
         }
     }

@@ -88,6 +88,24 @@ PlasmaComponents.Page {
         onTriggered: page.viewConfig.syncGeometry()
     }
 
+    Timer {
+        id: customStyleTimer
+
+        interval: 180
+        repeat: false
+        onTriggered: content.syncStylePresetFromValues()
+        Component.onCompleted: start()
+    }
+
+    Connections {
+        target: page.dockConfiguration
+        function onValueChanged(key: string, value: var): void {
+            if (content.isPresetSettingKey(key)) {
+                customStyleTimer.restart();
+            }
+        }
+    }
+
     ColumnLayout {
         id: content
 
@@ -101,13 +119,31 @@ PlasmaComponents.Page {
                 return 1;
             }
 
-            if (styleValue === "Classic") {
-                return 0;
+            if (styleValue === "Custom") {
+                return 2;
             }
 
             var numericStyle = Number(styleValue);
-            return numericStyle === 1 ? 1 : 0;
+            if (numericStyle === 1) {
+                return 1;
+            }
+            if (numericStyle === 2) {
+                return 2;
+            }
+            return 0;
         }
+
+        // dockStyle is a KConfig Enum whose skeleton property is an int index;
+        // writing a display name string makes ItemEnum toInt() fall back to 0.
+        function dockStyleEnumValue(styleIdx) {
+            return styleIdx === 1 ? 1 : (styleIdx === 2 ? 2 : 0);
+        }
+
+        property bool applyingPreset: false
+        readonly property int classicPanelSize: 6
+        readonly property int modernPanelSize: 100
+        // Panel type needs full panelSize to keep isGreaterThanItemThickness.
+        readonly property int expectedClassicPanelSize: page.dockConfiguration.panelBehaviorEnabled ? modernPanelSize : classicPanelSize
 
         readonly property var presetOptions: [
             {key: "singleRowLayout", label: i18n("Keep dock items together")},
@@ -118,22 +154,95 @@ PlasmaComponents.Page {
         ]
 
         function applyDockStylePreset(styleValue) {
-            var value = styleIndex(styleValue);
-            // Write each option before changing the preset label so old layouts
-            // never briefly inherit a different arrangement during the switch.
-            for (var option of presetOptions) {
-                page.dockConfiguration[option.key] = value;
-            }
-            page.dockConfiguration.panelSize = 100;
+            var idx = styleIndex(styleValue);
+            applyingPreset = true;
+            if (idx !== 2) {
+                // Write each option before changing the preset label so old layouts
+                // never briefly inherit a different arrangement during the switch.
+                for (var option of presetOptions) {
+                    page.dockConfiguration[option.key] = idx;
+                }
+                if (idx === 1) {
+                    page.dockConfiguration.panelSize = modernPanelSize;
+                } else {
+                    // v1.1.15 Classic profile: slim non-floating background flush
+                    // to the screen edge, default zoom and theme roundness.
+                    page.dockConfiguration.panelSize = expectedClassicPanelSize;
+                    page.dockConfiguration.screenEdgeMargin = -1;
+                    page.dockConfiguration.proportionIconSize = -1;
+                    page.dockConfiguration.zoomLevel = 10;
+                    const cfgIcon = Number(page.dockConfiguration.iconSize);
+                    if (!isNaN(cfgIcon) && cfgIcon > 160) {
+                        page.dockConfiguration.iconSize = 64;
+                    }
+                }
 
-            if (value === 1 && page.latteView && page.latteView.indicator) {
-                page.latteView.indicator.type = "org.kde.latte.default";
+                if (page.latteView && page.latteView.indicator) {
+                    page.latteView.indicator.type = "org.kde.latte.default";
+                    const indCfg = page.latteView.indicator.configuration;
+                    if (indCfg && indCfg.activeStyle !== undefined) {
+                        indCfg.activeStyle = idx === 1 ? 1 : 0;
+                    }
+                }
             }
-            page.dockConfiguration.dockStyle = styleValue;
+            page.dockConfiguration.dockStyle = dockStyleEnumValue(idx);
+            applyingPreset = false;
+            customStyleTimer.restart();
         }
 
         function dockStyleIndex(styleValue) {
             return styleIndex(styleValue);
+        }
+
+        function effectivePresetOption(key, presetDefault) {
+            var value = Number(page.dockConfiguration[key]);
+            return value === -1 ? presetDefault : value;
+        }
+
+        // Modern ignores panelSize in its thickness formula, so Modern matching
+        // only compares the five arrangement switches it actually controls.
+        function matchesStylePreset(modern) {
+            var presetValue = modern ? 1 : 0;
+            for (const option of presetOptions) {
+                if (effectivePresetOption(option.key, presetValue) !== presetValue) {
+                    return false;
+                }
+            }
+            if (!modern && (Number(page.dockConfiguration.panelSize) !== expectedClassicPanelSize
+                            || Number(page.dockConfiguration.screenEdgeMargin) !== -1)) {
+                return false;
+            }
+            return true;
+        }
+
+        function isPresetSettingKey(key) {
+            if (key === "panelSize" || key === "screenEdgeMargin") {
+                return true;
+            }
+            for (const option of presetOptions) {
+                if (option.key === key) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Only promote to Custom on mismatch; never overwrite an explicit
+        // Custom selection just because values happen to match a preset.
+        function syncStylePresetFromValues() {
+            if (applyingPreset || !page.dockConfiguration) {
+                return;
+            }
+
+            if (matchesStylePreset(false) || matchesStylePreset(true)) {
+                return;
+            }
+
+            if (styleIndex(page.dockConfiguration.dockStyle) !== 2) {
+                applyingPreset = true;
+                page.dockConfiguration.dockStyle = dockStyleEnumValue(2);
+                applyingPreset = false;
+            }
         }
 
         //! BEGIN: Items
@@ -174,6 +283,10 @@ PlasmaComponents.Page {
                         {
                             "name": i18nc("modern dock visual style", "Modern"),
                             "value": 1
+                        },
+                        {
+                            "name": i18n("Custom"), // qmllint disable unqualified
+                            "value": 2
                         }
                     ]
                     textRole: "name"

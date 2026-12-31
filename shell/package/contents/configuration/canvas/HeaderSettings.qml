@@ -20,17 +20,23 @@ Item {
     readonly property var _plasmoid: headerSettings.plasmoid
     readonly property var _settingsRoot: headerSettings.settingsRoot
 
-    width: _plasmoid && parent ? (_plasmoid.formFactor === PlasmaCore.Types.Horizontal ? parent.width : parent.height) : 0
+    width: _plasmoid && parent ? (isVerticalLayout ? parent.height : parent.width) : 0
     height: thickness
 
     readonly property bool containsMouse: stickOnBottomBtn.containsMouse || stickOnTopBtn.containsMouse
     readonly property int thickness: stickOnTopBtn.implicitHeight
+    property real crossCenter: 0
 
+    readonly property bool isVerticalLayout: _root ? _root.isVertical : false
+    readonly property bool isRightEdge: _plasmoid ? _plasmoid.location === PlasmaCore.Types.RightEdge : false
     readonly property int headMargin: _settingsRoot ? _settingsRoot.spacing * 2 : 0
 
+    readonly property real topOccupiedLength: isVerticalLayout ? (headMargin + stickOnTopBtn.width) : 0
+    readonly property real bottomOccupiedLength: isVerticalLayout ? (headMargin + stickOnBottomBtn.width) : 0
+
     rotation: {
-        if (!_plasmoid || _plasmoid.formFactor === PlasmaCore.Types.Horizontal) {
-            return  0;
+        if (!isVerticalLayout || !_plasmoid) {
+            return 0;
         }
 
         if (_plasmoid.location === PlasmaCore.Types.LeftEdge) {
@@ -41,52 +47,30 @@ Item {
         return 0;
     }
 
-    x: {
-        if (!_plasmoid || !_latteView || !_plasmoid.formFactor || !parent) {
-            return 0;
-        }
-
-        if (_plasmoid.formFactor === PlasmaCore.Types.Horizontal) {
-            return 0;
-        }
-
-        if (_plasmoid.location === PlasmaCore.Types.LeftEdge) {
-            return _latteView.maxNormalThickness + headMargin * 2 - width/2 + height/2;
-        } else if (_plasmoid.location === PlasmaCore.Types.RightEdge) {
-            return headMargin - width/2 + height/2;
-        }
-        return 0;
-    }
-
-    y: {
-        if (!_plasmoid || !parent) {
-            return 0;
-        }
-
-        if (_plasmoid.formFactor === PlasmaCore.Types.Vertical) {
-            return width/2 - height/2;
-        }
-
-        if (_plasmoid.location === PlasmaCore.Types.BottomEdge) {
-            return headMargin;
-        } else if (_plasmoid.location === PlasmaCore.Types.TopEdge) {
-            return parent.height - stickOnTopBtn.height - headMargin;
-        }
-        return 0;
-    }
+    // For a bar rotated by +-90 degrees around its center, the center stays fixed.
+    x: isVerticalLayout ? (crossCenter - width / 2) : 0
+    y: isVerticalLayout && parent ? (parent.height / 2 - height / 2) : 0
 
     SettingsControls.Button{
         id: stickOnTopBtn
         latteView: headerSettings._latteView
         settingsRoot: headerSettings._settingsRoot
-        visible: headerSettings._root ? headerSettings._root.isVertical : false
+        visible: headerSettings.isVerticalLayout
+
+        // Position with plain x: conditional undefined anchors can leave both
+        // sides anchored on edge changes and stretch the button across the bar.
+        y: 0
+        // qmllint disable unqualified
+        x: headerSettings.isRightEdge
+           ? (headerSettings.width - headerSettings.headMargin - width)
+           : headerSettings.headMargin
+        // qmllint enable unqualified
 
         text: i18n("Stick On Top");
         tooltip: i18n("Stick maximum available space at top screen edge and ignore any top docks")
         checked: headerSettings._plasmoid && headerSettings._plasmoid.configuration
                  ? headerSettings._plasmoid.configuration.isStickedOnTopEdge : false
-        iconPositionReversed: !!(headerSettings._plasmoid
-                                 && headerSettings._plasmoid.location === PlasmaCore.Types.RightEdge)
+        iconPositionReversed: headerSettings.isRightEdge
 
         icon: SettingsControls.StickIcon{}
 
@@ -95,29 +79,6 @@ Item {
                 headerSettings._plasmoid.configuration.isStickedOnTopEdge = !headerSettings._plasmoid.configuration.isStickedOnTopEdge;
             }
         }
-
-        states: [
-            State {
-                name: "generalEdge"
-                when: !!(headerSettings._plasmoid
-                         && headerSettings._plasmoid.location !== PlasmaCore.Types.RightEdge)
-
-                AnchorChanges {
-                    target: stickOnTopBtn
-                    anchors{ top:parent.top; bottom:undefined; left:parent.left; right:undefined; horizontalCenter:undefined; verticalCenter:undefined}
-                }
-            },
-            State {
-                name: "rightEdge"
-                when: !!(headerSettings._plasmoid
-                         && headerSettings._plasmoid.location === PlasmaCore.Types.RightEdge)
-
-                AnchorChanges {
-                    target: stickOnTopBtn
-                    anchors{ top:parent.top; bottom:undefined; left:undefined; right:parent.right; horizontalCenter:undefined; verticalCenter:undefined}
-                }
-            }
-        ]
     }
 
 
@@ -125,14 +86,20 @@ Item {
         id: stickOnBottomBtn
         latteView: headerSettings._latteView
         settingsRoot: headerSettings._settingsRoot
-        visible: headerSettings._root ? headerSettings._root.isVertical : false
+        visible: headerSettings.isVerticalLayout
+
+        y: 0
+        // qmllint disable unqualified
+        x: headerSettings.isRightEdge
+           ? headerSettings.headMargin
+           : (headerSettings.width - headerSettings.headMargin - width)
+        // qmllint enable unqualified
 
         text: i18n("Stick On Bottom");
         tooltip: i18n("Stick maximum available space at bottom screen edge and ignore any bottom docks")
         checked: headerSettings._plasmoid && headerSettings._plasmoid.configuration
                  ? headerSettings._plasmoid.configuration.isStickedOnBottomEdge : false
-        iconPositionReversed: !!(headerSettings._plasmoid
-                                 && headerSettings._plasmoid.location !== PlasmaCore.Types.RightEdge)
+        iconPositionReversed: !headerSettings.isRightEdge
 
         icon: SettingsControls.StickIcon{}
 
@@ -141,28 +108,5 @@ Item {
                 headerSettings._plasmoid.configuration.isStickedOnBottomEdge = !headerSettings._plasmoid.configuration.isStickedOnBottomEdge;
             }
         }
-
-        states: [
-            State {
-                name: "generalEdge"
-                when: !!(headerSettings._plasmoid
-                         && headerSettings._plasmoid.location !== PlasmaCore.Types.RightEdge)
-
-                AnchorChanges {
-                    target: stickOnBottomBtn
-                    anchors{ top:parent.top; bottom:undefined; left:undefined; right:parent.right; horizontalCenter:undefined; verticalCenter:undefined}
-                }
-            },
-            State {
-                name: "rightEdge"
-                when: !!(headerSettings._plasmoid
-                         && headerSettings._plasmoid.location === PlasmaCore.Types.RightEdge)
-
-                AnchorChanges {
-                    target: stickOnBottomBtn
-                    anchors{ top:parent.top; bottom:undefined; left:parent.left; right:undefined; horizontalCenter:undefined; verticalCenter:undefined}
-                }
-            }
-        ]
     }
 }

@@ -4053,3 +4053,8 @@ msgstr "液态玻璃"
 #, kde-format
 msgid "Frosted Glass"
 msgstr "毛玻璃"
+
+#: shell/package/contents/configuration/pages/AppearanceConfig.qml:227
+#, kde-format
+msgid "Custom"
+msgstr "自定义"

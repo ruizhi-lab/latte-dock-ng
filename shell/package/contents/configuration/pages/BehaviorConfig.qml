@@ -31,7 +31,7 @@ PlasmaComponents.Page {
         page.latteView.visibility.mode = panel ? LatteCore.types.AlwaysVisible : LatteCore.types.DodgeActive;
         config.alignment = panel ? LatteCore.types.Justify : LatteCore.types.Center;
         config.useThemePanel = true;
-        config.panelSize = 100;
+        config.panelSize = panel ? 100 : 6;
         config.appletShadowsEnabled = !panel;
         config.zoomLevel = panel ? 0 : 16;
         config.dragActiveWindowEnabled = panel;

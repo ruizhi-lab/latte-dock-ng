@@ -10,13 +10,25 @@
   in `SubConfigView`) with keep-above and `setPanelTakesFocus(false)` plus a
   bounded `PlasmaWindow`-geometry position verifier that reasserts the target
   position in two distinct surface commits when KWin moves it internally.
-- Fix Classic backgrounds collapsing to a thin strip at the screen edge (losing
-  rounded corners) after switching from Modern or switching Dock from Panel,
-  where low `panelSize` values (5–6%) leaked into Classic's percentage-based
-  thickness formula. Schema and Default Dock templates now default `panelSize`
-  to full thickness (100%), and Modern/Classic and Dock/Panel preset switches
-  explicitly write `panelSize=100` (Modern ignores `panelSize` in its own
-  thickness preset).
+- Fix the **Edit Dock** blue canvas `Stick On Top` / `Stick On Bottom` buttons
+  overlapping at `(0,0)` and being clipped at the narrow side canvas edges with
+  the wrong label on top: `SettingsOverlay` inputs were self-shadowed by its own
+  `latteViewReference` / `plasmoidReference` aliases. Inputs are now qualified by
+  `canvasRootReference`, and on vertical docks the Stick buttons and length ruler
+  are centered in the same side band with disjoint vertical spans and screen-edge
+  margins so they never overlap.
+- Restore Classic's original v1.1.15 slim non-floating profile that does not
+  cover icons and sits flush at the screen edge (`panelSize=6` and
+  `screenEdgeMargin=-1` for Dock, `screenEdgeMargin=-1` + `panelSize=100` for
+  Panel type so PanelView keeps its required thickness predicate;
+  `proportionIconSize=-1`, `zoomLevel=10` and default indicator `activeStyle=0`
+  on Classic switch), and add a `Custom` option to **Dock Style**
+  (default remains `Classic`). Choosing Classic or Modern applies that preset;
+  choosing Custom keeps current values; editing preset switches so values match
+  neither Classic nor Modern switches the selector to `Custom` automatically
+  (debounced, one-way only so a manual `Custom` choice is never snapped back;
+  Modern matching ignores `panelSize` and `screenEdgeMargin` since Modern
+  computes its own capsule thickness and floating gap).
 - Keep icons vertically centered inside the Modern capsule for default and glass
   materials by matching `tailThickness` to the Modern thickness padding so
   `headThickness` stays symmetric.

@@ -5,16 +5,23 @@
   have separate owners. Give shared state one authority and define ownership,
   invalidation, cancellation, and teardown. Trace persisted settings, QML
   names, IPC, and install paths before changing them.
-- Dock/Panel and Modern/Classic are independent presets in one editor with
-  one configuration per view. Explicit switches write shared settings.
-  Dock/Panel keeps screen, edge, widgets, and order. Reload applies no preset.
-  Panel behavior follows the effective type. Modern/Classic share controls.
-  Use the saved style for older layouts with unset options and verify parity
-  for equivalent settings. Modern/Classic and Dock/Panel preset switches write
-  `panelSize=100` (full background thickness; Modern ignores `panelSize` in its
-  own thickness formula) and the schema/Default Dock default is `100`, so low
-  Modern-era values never collapse Classic's percentage-based background
-  thickness and rounded corners. Default Modern capsule geometry uses thickness and
+- Dock/Panel and Custom/Classic/Modern style presets are independent presets in
+  one editor with one configuration per view. Explicit Classic/Modern switches
+  write shared preset settings; selecting `Custom` keeps current values and only
+  records the label. Dock/Panel keeps screen, edge, widgets, and order. Reload
+  applies no preset. Panel behavior follows the effective type. Modern is a
+  macOS-like parameter preset; Classic is the default (`dockStyle` enum index 0)
+  and uses the v1.1.15 non-floating slim profile (`panelSize=6`, background
+  strip does not cover the icons; `screenEdgeMargin=-1` flush to the screen
+  edge, `proportionIconSize=-1`, `zoomLevel=10`, default indicator `activeStyle=0`;
+  schema/Default Dock `panelSize` default `6`, Dock view-type switch `6` and
+  Panel view-type switch `100` so PanelView thickness predicates still hold).
+  When preset-controlled values (the five arrangement switches, plus
+  `panelSize` and `screenEdgeMargin` for Classic; Modern ignores `panelSize` in its thickness formula
+  and in preset matching) differ from both Classic and Modern presets, the
+  editor switches `dockStyle` to `Custom` automatically after a short debounce;
+  `Custom` (`2`) behaves like Classic as the base for `-1` unset options and
+  non-Modern material defaults. Default Modern capsule geometry uses thickness and
   length-end padding `max(8, round(0.26 * iconSize))` (`max(8, round(0.26 * maxIconSize))`
   for max) and corner radius `max(10, round(0.34 * thickness))` when
   `backgroundRadius` is unset, shared by default and glass-material Modern modes.
@@ -86,6 +93,13 @@
   canvas also verifies `PlasmaWindow::geometry()` against `canvasGeometry()`
   top-left and reasserts position with two distinct `setPosition()` commits
   separated by a short timer (bounded attempts, visibility-guarded).
+  In canvas QML, `SettingsOverlay` inputs must be qualified from the outer
+  `canvasRootReference` (never bare `latteViewReference`/`plasmoidReference`,
+  which collide with `SettingsOverlay`'s own alias properties and evaluate to
+  `undefined`). On vertical docks `HeaderSettings` centers its rotated bar at
+  `crossCenter` (the ruler column center in the side band) and exposes
+  `topOccupied`/`bottomOccupied` so `BlueprintLengthControls` stays between the
+  Stick buttons with non-overlapping vertical spans.
 - Position Wayland Plasma popups through `PlasmaQuick::Dialog::adjustGeometry()`.
   The compositor can ignore raw `QWindow::setPosition()`.
   [Dialog adapter](../declarativeimports/core/dialog.cpp)

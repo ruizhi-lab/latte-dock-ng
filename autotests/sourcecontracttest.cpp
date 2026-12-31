@@ -222,8 +222,9 @@ private Q_SLOTS:
     void panelShadowSelectionMatrixIsStable();
     void liquidGlassFallbackContractIsStable();
     void switchingDockTypePreservesWheelAction();
-    void styleAndViewTypePresetsUseFullBackgroundThickness();
+    void dockStylePresetsSupportCustomAndClassicSlimThickness();
     void editCanvasUsesNonStackedPanelSurfaceRole();
+    void editCanvasHeaderInputsAndControlsAreSeparated();
     void layoutDetailsExposeCustomColorSchemeSelector();
     void showWindowAnimationContractMovedToQmlSmokeTest();
     void parabolicItemContractMovedToQmlSmokeTest();
@@ -2467,7 +2468,7 @@ void SourceContractTest::liquidGlassFallbackContractIsStable()
     QVERIFY(cmakeSource.contains(QStringLiteral("if(TARGET KWin::kwin)")));
 }
 
-void SourceContractTest::styleAndViewTypePresetsUseFullBackgroundThickness()
+void SourceContractTest::dockStylePresetsSupportCustomAndClassicSlimThickness()
 {
     QFile appearanceFile(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/pages/AppearanceConfig.qml"));
     QVERIFY(appearanceFile.open(QFile::ReadOnly));
@@ -2475,24 +2476,76 @@ void SourceContractTest::styleAndViewTypePresetsUseFullBackgroundThickness()
     const int presetPos = appearanceSource.indexOf(QStringLiteral("function applyDockStylePreset(styleValue)"));
     QVERIFY(presetPos >= 0);
     const QString presetBody = appearanceSource.mid(presetPos, appearanceSource.indexOf(QStringLiteral("\n        }"), presetPos) - presetPos);
-    QVERIFY(presetBody.contains(QStringLiteral("page.dockConfiguration.panelSize = 100;")));
+    QVERIFY(presetBody.contains(QStringLiteral("if (idx !== 2)")));
+    QVERIFY(presetBody.contains(QStringLiteral("page.dockConfiguration.panelSize = expectedClassicPanelSize;")));
+    QVERIFY(presetBody.contains(QStringLiteral("page.dockConfiguration.screenEdgeMargin = -1;")));
+    QVERIFY(presetBody.contains(QStringLiteral("page.dockConfiguration.proportionIconSize = -1;")));
+    QVERIFY(presetBody.contains(QStringLiteral("page.dockConfiguration.zoomLevel = 10;")));
+    QVERIFY(appearanceSource.contains(QStringLiteral("Number(page.dockConfiguration.screenEdgeMargin) !== -1")));
+    QVERIFY(appearanceSource.contains(QStringLiteral("panelBehaviorEnabled ? modernPanelSize : classicPanelSize")));
+    QVERIFY(presetBody.contains(QStringLiteral("page.dockConfiguration.dockStyle = dockStyleEnumValue(idx);")));
+    QVERIFY(appearanceSource.contains(QStringLiteral("classicPanelSize: 6")));
+    QVERIFY(appearanceSource.contains(QStringLiteral("modernPanelSize: 100")));
+    QVERIFY(appearanceSource.contains(QStringLiteral("function matchesStylePreset(modern)")));
+    QVERIFY(appearanceSource.contains(QStringLiteral("function syncStylePresetFromValues()")));
+    QVERIFY(appearanceSource.contains(QStringLiteral("page.dockConfiguration.dockStyle = dockStyleEnumValue(2);")));
+    QVERIFY(appearanceSource.contains(QStringLiteral("\"Custom\"")));
 
     QFile behaviorFile(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/pages/BehaviorConfig.qml"));
     QVERIFY(behaviorFile.open(QFile::ReadOnly));
     const QString behaviorSource = withoutComments(QString::fromUtf8(behaviorFile.readAll()));
-    QVERIFY(behaviorSource.contains(QStringLiteral("config.panelSize = 100;")));
-    QVERIFY(!behaviorSource.contains(QStringLiteral("panelSize = panel ? 100 : 5")));
+    QVERIFY(behaviorSource.contains(QStringLiteral("config.panelSize = panel ? 100 : 6;")));
 
     QFile schemaFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/config/main.xml"));
     QVERIFY(schemaFile.open(QFile::ReadOnly));
     const QString schemaSource = QString::fromUtf8(schemaFile.readAll());
-    QVERIFY(schemaSource.contains(QStringLiteral("<entry name=\"panelSize\" type=\"Int\">\n      <default>100</default>")));
+    QVERIFY(schemaSource.contains(QStringLiteral("<entry name=\"panelSize\" type=\"Int\">\n      <default>6</default>")));
+    const int dockStylePos = schemaSource.indexOf(QStringLiteral("<entry name=\"dockStyle\""));
+    QVERIFY(dockStylePos >= 0);
+    const QString dockStyleEntry = schemaSource.mid(dockStylePos, schemaSource.indexOf(QStringLiteral("</entry>"), dockStylePos) - dockStylePos);
+    QVERIFY(dockStyleEntry.contains(QStringLiteral("<choice name=\"Classic\"/>")));
+    QVERIFY(dockStyleEntry.contains(QStringLiteral("<choice name=\"Modern\"/>")));
+    QVERIFY(dockStyleEntry.contains(QStringLiteral("<choice name=\"Custom\"/>")));
+    QVERIFY(dockStyleEntry.contains(QStringLiteral("<default>0</default>")));
 
     for (const QString &name : {QStringLiteral("Default Dock.view.latte"), QStringLiteral("Default.layout.latte")}) {
         QFile templateFile(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/templates/") + name);
         QVERIFY(templateFile.open(QFile::ReadOnly));
-        QVERIFY(QString::fromUtf8(templateFile.readAll()).contains(QStringLiteral("panelSize=100")));
+        QVERIFY(QString::fromUtf8(templateFile.readAll()).contains(QStringLiteral("panelSize=6")));
     }
+
+    QFile viewPresetFile(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/templates/Default Dock.view.latte"));
+    QVERIFY(viewPresetFile.open(QFile::ReadOnly));
+    const QString viewPresetSource = QString::fromUtf8(viewPresetFile.readAll());
+    QVERIFY(viewPresetSource.contains(QStringLiteral("[DockPresets][Classic]\npanelSize=6")));
+    QVERIFY(viewPresetSource.contains(QStringLiteral("[DockPresets][Modern]\npanelSize=100")));
+}
+
+void SourceContractTest::editCanvasHeaderInputsAndControlsAreSeparated()
+{
+    QFile canvasFile(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/CanvasConfiguration.qml"));
+    QVERIFY(canvasFile.open(QFile::ReadOnly));
+    const QString canvasSource = withoutComments(QString::fromUtf8(canvasFile.readAll()));
+    QVERIFY(canvasSource.contains(QStringLiteral("plasmoid: canvasRootReference.plasmoid")));
+    QVERIFY(canvasSource.contains(QStringLiteral("latteView: canvasRootReference.latteView")));
+    QVERIFY(!canvasSource.contains(QStringLiteral("plasmoid: plasmoidReference")));
+    QVERIFY(!canvasSource.contains(QStringLiteral("latteView: latteViewReference")));
+    QVERIFY(canvasSource.contains(QStringLiteral("crossCenter: ruler.cross + ruler.height / 2")));
+    QVERIFY(canvasSource.contains(QStringLiteral("bandStart: vertical ? (settingsOverlay.topOccupied + 8) : 0")));
+
+    QFile settingsOverlayFile(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/canvas/SettingsOverlay.qml"));
+    QVERIFY(settingsOverlayFile.open(QFile::ReadOnly));
+    const QString overlaySource = withoutComments(QString::fromUtf8(settingsOverlayFile.readAll()));
+    QVERIFY(overlaySource.contains(QStringLiteral("crossCenter: settingsOverlayReference.crossCenter")));
+
+    QFile headerFile(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/canvas/HeaderSettings.qml"));
+    QVERIFY(headerFile.open(QFile::ReadOnly));
+    const QString headerSource = withoutComments(QString::fromUtf8(headerFile.readAll()));
+    QVERIFY(headerSource.contains(QStringLiteral("x: isVerticalLayout ? (crossCenter - width / 2) : 0")));
+    QVERIFY(headerSource.contains(QStringLiteral("topOccupiedLength")));
+    QVERIFY(headerSource.contains(QStringLiteral("bottomOccupiedLength")));
+    QVERIFY(!headerSource.contains(QStringLiteral("AnchorChanges")));
+    QVERIFY(!headerSource.contains(QStringLiteral("? undefined")));
 }
 
 void SourceContractTest::editCanvasUsesNonStackedPanelSurfaceRole()
