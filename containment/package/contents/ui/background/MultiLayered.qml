@@ -388,7 +388,7 @@ BackgroundProperties{
                                            || !root.panelShadowsActive
                                            || !themeHasShadow
                                            || barLine.customShadowIsEnabled
-                                           || barLine.glassMaterialSelected
+                                           || (barLine.glassMaterialSelected && barLine.modernDockStyle)
 
         Behavior on opacity {
             NumberAnimation { duration: LatteCore.WindowSystem.compositingActive ? barLine.animationTime : 0 }
@@ -598,6 +598,12 @@ BackgroundProperties{
         shadowSize: {
             if (barLine.glassMaterialSelected) {
                 if (!barLine.glassShadowsActive || (overlayedBackground.backgroundOpacity <= 0 && !barLine.liquidGlassActive)) {
+                    return 0;
+                }
+                // Default Classic glass keeps the theme SVG shadow whose center
+                // is transparent and whose borders honor enabledBorders. A blur
+                // rectangle over transparent glass shows its shadow as a dark bar.
+                if (!barLine.modernDockStyle && !barLine.customUserShadowIsEnabled) {
                     return 0;
                 }
                 return barLine.customUserShadowIsEnabled ? barLine.customShadow : barLine.modernDefaultShadowSize;

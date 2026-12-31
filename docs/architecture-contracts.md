@@ -48,9 +48,11 @@
   blur fallback mask, so QML acrylic, shader lens/blur and blur region never draw
   mismatched corners. `computeLiquidGlassActive` accepts regions down to `8x8`
   matching the KWin effect's minimum so slim Classic `panelSize=6` glass bars run
-  the real shader instead of falling back to a flat square QML rectangle. The theme SVG
-  shadow is hidden while a glass material is selected and replaced by a soft
-  rounded shadow whose `Kirigami.ShadowedRectangle` per-corner `corners` radii match the glass
+  the real shader instead of falling back to a flat square QML rectangle.
+  Default Classic glass keeps the border-aware theme SVG
+  shadow (`shadowsSvgItem`, transparent center so blur never covers transparent
+  glass), whereas Modern glass and explicit user shadow sizes use a
+  `Kirigami.ShadowedRectangle` whose `corners` radii match the glass
   rectangle (respecting `panelShadows`, user shadow size and visibility). The plugin renders below the window surface, clipped
   to the KWin `deviceRegion` damage region so icons outside a partial repaint are
   not overwritten without being redrawn, and only when its `protocolVersion()`

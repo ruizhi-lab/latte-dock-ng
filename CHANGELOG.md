@@ -2,6 +2,12 @@
 
 ### Fixed
 
+- Improve Classic glass shadows that appeared as a broad black horizontal band:
+  default Classic glass now uses the theme SVG shadow (`enabledBorders`-aware,
+  transparent center) instead of a 24px uniform `ShadowedRectangle` blur around
+  a transparent thin bar. Modern glass and user-specified shadow sizes keep
+  their existing shadow handling.
+
 - Fix glass materials losing rounded corners and real glass rendering on Classic
   non-floating slim bars (`panelSize=6`, `screenEdgeMargin=-1`): enabling glass
   zeroed `roundness` on partial-border backgrounds (squaring all four corners

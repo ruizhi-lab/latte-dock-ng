@@ -2373,6 +2373,8 @@ void SourceContractTest::panelShadowSelectionMatrixIsStable()
     QVERIFY(backgroundSource.contains(QStringLiteral("readonly property int glassCornerRadius:")));
     QVERIFY(backgroundSource.contains(QStringLiteral("exactGeometry: barLine.glassMaterialSelected")));
     QVERIFY(backgroundSource.contains(QStringLiteral("return barLine.customUserShadowIsEnabled ? barLine.customShadow : barLine.modernDefaultShadowSize;")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("|| (barLine.glassMaterialSelected && barLine.modernDockStyle)")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("if (!barLine.modernDockStyle && !barLine.customUserShadowIsEnabled) {")));
     QFile exactBgFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/colorizer/CustomBackground.qml"));
     QVERIFY(exactBgFile.open(QFile::ReadOnly));
     const QString exactBgSource = withoutComments(QString::fromUtf8(exactBgFile.readAll()));
