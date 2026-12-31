@@ -636,10 +636,6 @@ BackgroundProperties{
         }
 
         roundness: {
-            if (barLine.glassMaterialSelected && !barLine.hasAllBorders) {
-                return 0;
-            }
-
             if (barLine.customRadiusIsEnabled) {
                 return barLine.customRadius;
             }

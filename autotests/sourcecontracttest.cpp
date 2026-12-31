@@ -2377,6 +2377,8 @@ void SourceContractTest::panelShadowSelectionMatrixIsStable()
     QVERIFY(exactBgFile.open(QFile::ReadOnly));
     const QString exactBgSource = withoutComments(QString::fromUtf8(exactBgFile.readAll()));
     QVERIFY(exactBgSource.contains(QStringLiteral("property bool exactGeometry: false")));
+    QVERIFY(exactBgSource.contains(QStringLiteral("topLeftRadius: main.exactGeometry ? (main.leftBorder && main.topBorder ? main.roundness : 0) : radius")));
+    QVERIFY(!backgroundSource.contains(QStringLiteral("glassMaterialSelected && !barLine.hasAllBorders")));
     QVERIFY(exactBgSource.contains(QStringLiteral("if (main.exactGeometry) {\n                return parent.width;")));
     QVERIFY(backgroundSource.contains(QStringLiteral("property bool liquidGlassActive: false")));
     QVERIFY(backgroundSource.contains(QStringLiteral("property bool liquidGlassIsDark: false")));
@@ -2411,7 +2413,10 @@ void SourceContractTest::liquidGlassFallbackContractIsStable()
     const QString effectsSource = withoutComments(QString::fromUtf8(effectsFile.readAll()));
     QVERIFY(!effectsSource.contains(QStringLiteral("|| !m_backgroundRadiusEnabled")));
     QVERIFY(effectsSource.contains(QStringLiteral("m_lastLiquidGlassCornerMask != cornerMask")));
-    QVERIFY(effectsSource.contains(QStringLiteral("m_glassMaterial >= 0 || m_hasBottomLeftCorner,\n        m_glassMaterial >= 0 || m_hasBottomRightCorner,")));
+    QVERIFY(!effectsSource.contains(QStringLiteral("m_glassMaterial >= 0 || m_has")));
+    QVERIFY(effectsSource.contains(QStringLiteral("m_hasTopLeftCorner,\n        m_hasTopRightCorner,\n        m_hasBottomLeftCorner,\n        m_hasBottomRightCorner,")));
+    QVERIFY(effectsSource.contains(QStringLiteral("m_rect.width() < 8 || m_rect.height() < 8")));
+    QVERIFY(!effectsSource.contains(QStringLiteral("m_rect.height() < 16")));
     const int liquidStart = effectsSource.indexOf(QStringLiteral("if (liquidGlassNow) {"));
     const int liquidEnd = effectsSource.indexOf(QStringLiteral("bool clearEffects{true};"), liquidStart);
     QVERIFY(liquidStart >= 0);

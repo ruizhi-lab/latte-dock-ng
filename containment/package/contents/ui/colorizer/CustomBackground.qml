@@ -171,6 +171,12 @@ Item{
         }
 
         radius: main.exactGeometry ? main.roundness : (drawWithoutRoundness ? 0 : roundness)
+        // qmllint disable unqualified
+        topLeftRadius: main.exactGeometry ? (main.leftBorder && main.topBorder ? main.roundness : 0) : radius
+        topRightRadius: main.exactGeometry ? (main.rightBorder && main.topBorder ? main.roundness : 0) : radius
+        bottomLeftRadius: main.exactGeometry ? (main.leftBorder && main.bottomBorder ? main.roundness : 0) : radius
+        bottomRightRadius: main.exactGeometry ? (main.rightBorder && main.bottomBorder ? main.roundness : 0) : radius
+        // qmllint enable unqualified
         color: Qt.rgba(main.backgroundColor.r, main.backgroundColor.g, main.backgroundColor.b, main.backgroundOpacity * main.backgroundColor.a)
         border.width: main.borderWidth
         border.color: main.borderColor

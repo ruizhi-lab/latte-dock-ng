@@ -38,14 +38,19 @@
   `latteliquidglass` (built when `KWin::kwin` headers are found,
   `EnabledByDefault=false`) is loaded. `Effects` does not require
   `backgroundRadiusEnabled` for plugin activation. One `glassCornerRadius`
-  (`roundness` when all borders are present, `0` for edge-attached partial-border
-  backgrounds, using custom/theme radius) is shared by the QML overlay
-  (`CustomBackground` with `exactGeometry: true` so border-compensation offsets
-  never displace the glass rectangle from `effects.rect`), all four shader
-  `uCornerRadii` corners and the native blur fallback mask, so QML acrylic,
-  shader lens/blur and blur region never draw mismatched corners. The theme SVG
+  (custom/theme `roundness`) together with the four `enabledBorders`-derived
+  corner flags (`m_hasTopLeftCorner` etc., never forced true by glass) is shared
+  by the QML overlay (`CustomBackground` with `exactGeometry: true` and matching
+  per-corner `topLeftRadius`/`topRightRadius`/`bottomLeftRadius`/`bottomRightRadius`
+  so border-compensation offsets never displace the glass rectangle from
+  `effects.rect`), the shader's per-corner `uCornerRadii` (`cornerRadii` sets
+  attached corners to `0` and inner corners to the clamped radius) and the native
+  blur fallback mask, so QML acrylic, shader lens/blur and blur region never draw
+  mismatched corners. `computeLiquidGlassActive` accepts regions down to `8x8`
+  matching the KWin effect's minimum so slim Classic `panelSize=6` glass bars run
+  the real shader instead of falling back to a flat square QML rectangle. The theme SVG
   shadow is hidden while a glass material is selected and replaced by a soft
-  rounded shadow whose `Kirigami.ShadowedRectangle` radius matches the glass
+  rounded shadow whose `Kirigami.ShadowedRectangle` per-corner `corners` radii match the glass
   rectangle (respecting `panelShadows`, user shadow size and visibility). The plugin renders below the window surface, clipped
   to the KWin `deviceRegion` damage region so icons outside a partial repaint are
   not overwritten without being redrawn, and only when its `protocolVersion()`

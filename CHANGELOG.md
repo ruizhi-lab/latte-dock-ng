@@ -2,6 +2,16 @@
 
 ### Fixed
 
+- Fix glass materials losing rounded corners and real glass rendering on Classic
+  non-floating slim bars (`panelSize=6`, `screenEdgeMargin=-1`): enabling glass
+  zeroed `roundness` on partial-border backgrounds (squaring all four corners
+  through one scalar radius while forcing all four corner flags true) and
+  `computeLiquidGlassActive` rejected regions thinner than `16px`, falling back
+  to a flat square QML tint. Glass now uses per-corner radii derived from
+  `enabledBorders` (attached corners square, inner corners theme/custom radius)
+  across the shader, QML acrylic and blur mask, and activates down to the KWin
+  `8px` minimum region size.
+
 - Fix **Edit Dock** blue canvas appearing offset from the dock on Wayland edges
   (for example stacked below a top dock): `CanvasConfigView` used a `Role::Panel`
   shell surface so KWin placed it at a position different from
