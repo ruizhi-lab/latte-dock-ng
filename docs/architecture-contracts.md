@@ -15,37 +15,57 @@
   for max) and corner radius `max(10, round(0.34 * thickness))` when
   `backgroundRadius` is unset, shared by default and glass-material Modern modes.
 - Appearance → Background **Glass material** (`glassMaterial`) is a single-select
-  dropdown, disabled (`-1`) by default so Modern glass keeps its existing look.
-  Only `0` (`Liquid Glass`) or `1` (`Frosted Glass`) opts in. For both values,
-  `Effects` sets `liquidGlassRequested` for floating Modern backgrounds and
-  syncs the local capsule rect plus material index to `org.kde.LatteDock.LiquidGlass`
-  when the optional bundled KWin effect `latteliquidglass` (built when `KWin::kwin`
-  headers are found, `EnabledByDefault=false`) is loaded; `Effects` then disables
-  window blur/contrast while the plugin renders below the window surface,
-  clipped to the KWin `deviceRegion` damage region so icons outside a partial
-  repaint are not overwritten without being redrawn, and only when its
-  `protocolVersion()` D-Bus slot matches the client's expected version (an
-  older cached KWin plugin binary is rejected in favor of native blur).
-  The plugin caches background in an offscreen texture across frames and blits
-  only damage rects repainted this frame (`mapFromDeviceCoordinatesContained`),
-  avoiding stale composited dock pixels left in `renderTarget` outside damage;
-  shaders clamp blur/refraction/dispersion UVs to that populated texture rect
-  (`uValidUvMin`/`uValidUvMax`). Modern `margin.tailThickness` and
-  `maxTailThickness` include the Modern
-  thickness padding so `headThickness` stays symmetric and icons center inside
-  the capsule. For Liquid Glass (`0`) the plugin draws refractive lens bending,
-  dispersion and a specular rim; the QML overlay stays transparent and the
-  Opacity slider
-  (`panelTransparency`, sent as `tintOpacity` in `setRegion`, `<0` for default)
-  adjusts shader haze and blur strength. For Frosted Glass (`1`) the plugin
-  draws heavier frosted blur and QML draws high-coverage milky-white/deep-charcoal
-  acrylic with a 1px hairline (`rgba(255,255,255,0.2)` dark); while glass material
-  is selected the task/widget icon hover and shadow `MultiEffect` overlays are
-  bypassed so parabolic wave scaling keeps native crisp icons without
-  brightness/texture glitches. When the plugin is absent, incompatible or unloaded,
-  Frosted Glass falls back to native window `blurBehind` with
-  the same QML acrylic and hairline, and Liquid Glass falls back to Modern glass.
-  Solid/transparent panel disables the plugin path.
+  material shared by Modern and Classic styles and by Dock and Panel modes,
+  disabled (`-1`) by default so each style keeps its normal background. Only `0`
+  (`Liquid Glass`) or `1` (`Frosted Glass`) opts in; Modern is a macOS-like capsule
+  parameter preset, not a separate material code path. For both values, `Effects`
+  sets `liquidGlassRequested` for any user-visible background with compositing
+  active that is not forced solid or forced transparent (no Modern, floating or
+  all-borders requirement) and syncs the containment `viewId`, local background
+  rect, corner radius, four per-corner enabled flags and material index to
+  `org.kde.LatteDock.LiquidGlass` when the optional bundled KWin effect
+  `latteliquidglass` (built when `KWin::kwin` headers are found,
+  `EnabledByDefault=false`) is loaded. `Effects` does not require
+  `backgroundRadiusEnabled` for plugin activation. One `glassCornerRadius`
+  (`roundness` when all borders are present, `0` for edge-attached partial-border
+  backgrounds, using custom/theme radius) is shared by the QML overlay
+  (`CustomBackground` with `exactGeometry: true` so border-compensation offsets
+  never displace the glass rectangle from `effects.rect`), all four shader
+  `uCornerRadii` corners and the native blur fallback mask, so QML acrylic,
+  shader lens/blur and blur region never draw mismatched corners. The theme SVG
+  shadow is hidden while a glass material is selected and replaced by a soft
+  rounded shadow whose `Kirigami.ShadowedRectangle` radius matches the glass
+  rectangle (respecting `panelShadows`, user shadow size and visibility). The plugin renders below the window surface, clipped
+  to the KWin `deviceRegion` damage region so icons outside a partial repaint are
+  not overwritten without being redrawn, and only when its `protocolVersion()`
+  D-Bus slot matches the client's expected version (an older cached KWin plugin
+  binary is rejected in favor of native blur). The plugin matches each window to
+  its region by `viewId` parsed from the Latte `#view#<containmentId>` caption
+  prefix rather than by window size, so same-sized views in one process do not
+  share a region. While the plugin renders Liquid
+  Glass (`0`), window blur/contrast are disabled and the QML overlay is
+  transparent. The plugin caches background in an offscreen texture across frames
+  and blits only damage rects repainted this frame
+  (`mapFromDeviceCoordinatesContained`), avoiding stale composited dock pixels
+  left in `renderTarget` outside damage; shaders clamp
+  blur/refraction/dispersion UVs to that populated texture rect
+  (`uValidUvMin`/`uValidUvMax`) and clip coverage/refraction with a per-corner
+  signed-distance box (`uCornerRadii`). Modern `margin.tailThickness` and
+  `maxTailThickness` include the Modern thickness padding so `headThickness`
+  stays symmetric and icons center inside the capsule. For Liquid Glass (`0`) the
+  plugin draws refractive lens bending, dispersion and a specular rim and the
+  Opacity slider (`panelTransparency`, sent as `tintOpacity` in `setRegion`, `<0`
+  for default) adjusts shader haze and blur strength. For Frosted Glass (`1`) the
+  plugin draws heavier frosted blur and QML draws high-coverage
+  milky-white/deep-charcoal acrylic with a 1px hairline (`rgba(255,255,255,0.2)`
+  dark); while glass material is selected the task/widget icon hover and shadow
+  `MultiEffect` overlays are bypassed so parabolic wave scaling keeps native crisp
+  icons without brightness/texture glitches. When the plugin is absent,
+  incompatible or unloaded, Frosted Glass falls back to native window
+  `blurBehind` with the same QML acrylic and hairline, and Liquid Glass falls back
+  to native blurred glass using the default glass opacity (`0.5` dark / `0.58`
+  light, or user `panelTransparency`). Solid/transparent panel disables the plugin
+  path.
 - The blueprint pencil gates widget reordering and Justify handles in Dock and
   Panel. Turning it off cancels pending reordering.
   The containment layout manager previews drag changes and saves only on drop.

@@ -33,11 +33,16 @@ namespace Latte {
 namespace ViewPart {
 
 namespace {
-constexpr int kLiquidGlassProtocolVersion = 4;
+constexpr int kLiquidGlassProtocolVersion = 5;
 
 float liquidGlassTintOpacityFor(float backgroundOpacity)
 {
     return (backgroundOpacity >= 0.0f && backgroundOpacity <= 1.0f) ? backgroundOpacity : -1.0f;
+}
+
+int liquidGlassCornerMask(bool topLeft, bool topRight, bool bottomLeft, bool bottomRight)
+{
+    return (topLeft ? 1 : 0) | (topRight ? 2 : 0) | (bottomLeft ? 4 : 0) | (bottomRight ? 8 : 0);
 }
 }
 
@@ -344,7 +349,7 @@ QString Effects::liquidGlassPluginName() const
 
 bool Effects::computeLiquidGlassActive() const
 {
-    if (!m_liquidGlassRequested || !m_liquidGlassServiceAvailable || !m_liquidGlassCompatible || !m_view || !m_backgroundRadiusEnabled) {
+    if (!m_liquidGlassRequested || !m_liquidGlassServiceAvailable || !m_liquidGlassCompatible || !m_view) {
         return false;
     }
     if (m_rect.width() < 32 || m_rect.height() < 16 || m_rect == VisibilityManager::ISHIDDENMASK) {
@@ -367,6 +372,7 @@ void Effects::sendLiquidGlassRegion(bool active)
     message.setArguments(QVariantList{
         static_cast<int>(QCoreApplication::applicationPid()),
         static_cast<qint64>(reinterpret_cast<quintptr>(this)),
+        static_cast<qint64>(m_view->containment() ? m_view->containment()->id() : 0),
         static_cast<double>(m_view->width()),
         static_cast<double>(m_view->height()),
         static_cast<double>(screenOrigin.x()),
@@ -376,6 +382,10 @@ void Effects::sendLiquidGlassRegion(bool active)
         static_cast<double>(m_rect.width()),
         static_cast<double>(m_rect.height()),
         static_cast<double>(qMax(0, m_backgroundRadius)),
+        m_glassMaterial >= 0 || m_hasTopLeftCorner,
+        m_glassMaterial >= 0 || m_hasTopRightCorner,
+        m_glassMaterial >= 0 || m_hasBottomLeftCorner,
+        m_glassMaterial >= 0 || m_hasBottomRightCorner,
         active,
         m_glassMaterial,
         static_cast<double>(m_liquidGlassTintColor.redF()),
@@ -724,11 +734,16 @@ void Effects::updateEffects()
         const QPoint screenOrigin = m_view->screen() ? m_view->screen()->geometry().topLeft() : QPoint(0, 0);
         const QSize viewSize(m_view->width(), m_view->height());
         const int radius = qMax(0, m_backgroundRadius);
+        const int cornerMask = liquidGlassCornerMask(m_glassMaterial >= 0 || m_hasTopLeftCorner,
+                                                     m_glassMaterial >= 0 || m_hasTopRightCorner,
+                                                     m_glassMaterial >= 0 || m_hasBottomLeftCorner,
+                                                     m_glassMaterial >= 0 || m_hasBottomRightCorner);
         const float tintOpacity = liquidGlassTintOpacityFor(m_backgroundOpacity);
 
         if (!m_liquidGlassRegionSent
             || m_lastLiquidGlassRect != m_rect
             || m_lastLiquidGlassRadius != radius
+            || m_lastLiquidGlassCornerMask != cornerMask
             || m_lastLiquidGlassMaterial != m_glassMaterial
             || m_lastLiquidGlassTintColor != m_liquidGlassTintColor
             || m_lastLiquidGlassTintOpacity != tintOpacity
@@ -737,6 +752,7 @@ void Effects::updateEffects()
             sendLiquidGlassRegion(true);
             m_lastLiquidGlassRect = m_rect;
             m_lastLiquidGlassRadius = radius;
+            m_lastLiquidGlassCornerMask = cornerMask;
             m_lastLiquidGlassMaterial = m_glassMaterial;
             m_lastLiquidGlassTintColor = m_liquidGlassTintColor;
             m_lastLiquidGlassTintOpacity = tintOpacity;
@@ -777,8 +793,10 @@ void Effects::updateEffects()
                 const QRect baseRect = QRect(0, 0, m_rect.width(), m_rect.height());
                 backMask = roundedBackgroundRegion(baseRect.adjusted(inset, inset, -inset, -inset),
                                                    qMax(0, m_backgroundRadius - inset),
-                                                   m_hasTopLeftCorner, m_hasTopRightCorner,
-                                                   m_hasBottomLeftCorner, m_hasBottomRightCorner);
+                                                   m_glassMaterial >= 0 || m_hasTopLeftCorner,
+                                                   m_glassMaterial >= 0 || m_hasTopRightCorner,
+                                                   m_glassMaterial >= 0 || m_hasBottomLeftCorner,
+                                                   m_glassMaterial >= 0 || m_hasBottomRightCorner);
             } else {
                 //! Plasma::Theme way
                 //! this is used when compositing is disabled and provides

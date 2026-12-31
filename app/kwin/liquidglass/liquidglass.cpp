@@ -30,7 +30,24 @@ namespace KWin {
 
 namespace {
 constexpr qreal kMargin = 72.0;
-constexpr int kLiquidGlassProtocolVersion = 4;
+constexpr int kLiquidGlassProtocolVersion = 5;
+
+qint64 glassViewIdFromCaption(const QString &caption)
+{
+    const QString prefix = QStringLiteral("#view#");
+    if (!caption.startsWith(prefix)) {
+        return -1;
+    }
+    qsizetype i = prefix.size();
+    const qsizetype start = i;
+    while (i < caption.size() && caption.at(i).isDigit()) {
+        ++i;
+    }
+    if (i == start || (i < caption.size() && !caption.at(i).isSpace())) {
+        return -1;
+    }
+    return caption.mid(start, i - start).toLongLong();
+}
 
 const QByteArray &vertexSource()
 {
@@ -78,8 +95,9 @@ vec3 diskBlur(sampler2D tex, vec2 uv, vec2 r, vec2 uvMin, vec2 uvMax)
     return sum / 14.0;
 }
 
-float sdRoundBox(vec2 p, vec2 b, float r)
+float sdRoundBox(vec2 p, vec2 b, vec4 radii)
 {
+    float r = min(p.y > 0.0 ? (p.x > 0.0 ? radii.z : radii.w) : (p.x > 0.0 ? radii.y : radii.x), min(b.x, b.y));
     vec2 q = abs(p) - b + vec2(r);
     return length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - r;
 }
@@ -95,7 +113,7 @@ uniform sampler2D uTex;
 uniform vec2 uBackgroundSize;
 uniform vec2 uPillOrigin;
 uniform vec2 uPillSize;
-uniform float uRadius;
+uniform vec4 uCornerRadii;
 uniform float uSaturation;
 uniform float uOpacity;
 uniform vec2 uValidUvMin;
@@ -112,8 +130,7 @@ void main(void)
     vec2 localInBg = vec2(uv.x, 1.0 - uv.y) * uBackgroundSize;
     vec2 p = localInBg - (uPillOrigin + uPillSize * 0.5);
     vec2 halfSize = uPillSize * 0.5;
-    float r = min(uRadius, min(uPillSize.x, uPillSize.y) * 0.5);
-    float d = sdRoundBox(p, halfSize, r);
+    float d = sdRoundBox(p, halfSize, uCornerRadii);
 
     float aa = max(fwidth(d), 0.6);
     float coverage = clamp(0.5 - d / aa, 0.0, 1.0);
@@ -143,7 +160,7 @@ uniform sampler2D uTex;
 uniform vec2 uBackgroundSize;
 uniform vec2 uPillOrigin;
 uniform vec2 uPillSize;
-uniform float uRadius;
+uniform vec4 uCornerRadii;
 uniform float uMagnification;
 uniform float uRimBend;
 uniform float uRimWidth;
@@ -174,8 +191,7 @@ void main(void)
     vec2 p = localInBg - originInBg;
 
     vec2 halfSize = uPillSize * 0.5;
-    float r = min(uRadius, min(uPillSize.x, uPillSize.y) * 0.5);
-    float d = sdRoundBox(p, halfSize, r);
+    float d = sdRoundBox(p, halfSize, uCornerRadii);
 
     float aa = max(fwidth(d), 0.6);
     float coverage = clamp(0.5 - d / aa, 0.0, 1.0);
@@ -184,8 +200,8 @@ void main(void)
     }
 
     vec2 grad = vec2(
-        sdRoundBox(p + vec2(1.0, 0.0), halfSize, r) - sdRoundBox(p - vec2(1.0, 0.0), halfSize, r),
-        sdRoundBox(p + vec2(0.0, 1.0), halfSize, r) - sdRoundBox(p - vec2(0.0, 1.0), halfSize, r));
+        sdRoundBox(p + vec2(1.0, 0.0), halfSize, uCornerRadii) - sdRoundBox(p - vec2(1.0, 0.0), halfSize, uCornerRadii),
+        sdRoundBox(p + vec2(0.0, 1.0), halfSize, uCornerRadii) - sdRoundBox(p - vec2(0.0, 1.0), halfSize, uCornerRadii));
     vec2 normal = grad / max(length(grad), 1e-4);
 
     float inwardDepth = max(-d, 0.0);
@@ -304,6 +320,7 @@ LiquidGlassEffect::prePaintScreen(ScreenPrePaintData &data)
 void
 LiquidGlassEffect::setRegion(int pid,
                              qint64 token,
+                             qint64 viewId,
                              double viewWidth,
                              double viewHeight,
                              double screenX,
@@ -313,6 +330,10 @@ LiquidGlassEffect::setRegion(int pid,
                              double width,
                              double height,
                              double radius,
+                             bool topLeftCorner,
+                             bool topRightCorner,
+                             bool bottomLeftCorner,
+                             bool bottomRightCorner,
                              bool active,
                              int material,
                              double tintR,
@@ -349,12 +370,17 @@ LiquidGlassEffect::setRegion(int pid,
         return;
     }
 
+    const auto clampedRadius = static_cast<float>(std::clamp(radius, 0.0, std::min(width, height) * 0.5));
     LiquidGlassRegion region;
     region.token = token;
+    region.viewId = viewId;
     region.viewSize = QSizeF(viewWidth, viewHeight);
     region.screenOrigin = QPointF(screenX, screenY);
     region.localRect = QRectF(x, y, width, height);
-    region.radius = std::clamp(radius, 0.0, std::min(width, height) * 0.5);
+    region.cornerRadii = QVector4D(topLeftCorner ? clampedRadius : 0.0f,
+                                   topRightCorner ? clampedRadius : 0.0f,
+                                   bottomRightCorner ? clampedRadius : 0.0f,
+                                   bottomLeftCorner ? clampedRadius : 0.0f);
     region.material = material == 1 ? 1 : 0;
     region.tintR = static_cast<float>(tintR);
     region.tintG = static_cast<float>(tintG);
@@ -419,9 +445,17 @@ LiquidGlassEffect::matchRegion(EffectWindow *w) const
         return result;
     }
 
+    const qint64 viewId = glassViewIdFromCaption(w->caption());
+    if (viewId <= 0) {
+        return result;
+    }
+
     const RectF bufferGeo = w->bufferGeometry();
     for (auto it = pidIt->constBegin(); it != pidIt->constEnd(); ++it) {
         const LiquidGlassRegion &region = it.value();
+        if (region.viewId != viewId) {
+            continue;
+        }
         if (region.viewSize.width() > 1.0 && qAbs(bufferGeo.width() - region.viewSize.width()) > 4.0) {
             continue;
         }
@@ -636,7 +670,7 @@ LiquidGlassEffect::renderLens(const RenderTarget &renderTarget,
     const QPointF pillOriginInBg(globalPillRect.x() - backgroundRect.x(), globalPillRect.y() - backgroundRect.y());
     activeShader->setUniform("uPillOrigin", QVector2D(static_cast<float>(pillOriginInBg.x()), static_cast<float>(pillOriginInBg.y())));
     activeShader->setUniform("uPillSize", QVector2D(static_cast<float>(globalPillRect.width()), static_cast<float>(globalPillRect.height())));
-    activeShader->setUniform("uRadius", static_cast<float>(region.radius));
+    activeShader->setUniform("uCornerRadii", region.cornerRadii);
 
     if (!frosted) {
         activeShader->setUniform("uMagnification", static_cast<float>(m_magnification));

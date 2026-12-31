@@ -21,6 +21,7 @@ using LiquidGlassDrawResult = void;
 #include <QRectF>
 #include <QSizeF>
 #include <QVector>
+#include <QVector4D>
 #include <memory>
 #include <unordered_map>
 
@@ -35,10 +36,11 @@ class RenderView;
 struct LiquidGlassRegion
 {
     qint64 token = 0;
+    qint64 viewId = 0;
     QSizeF viewSize;
     QPointF screenOrigin;
     QRectF localRect;
-    qreal radius = 24.0;
+    QVector4D cornerRadii;
     int material = 0;
     float tintR = 0.95f;
     float tintG = 0.95f;
@@ -82,6 +84,7 @@ class LiquidGlassEffect : public Effect
   public Q_SLOTS:
     Q_SCRIPTABLE void setRegion(int pid,
                                 qint64 token,
+                                qint64 viewId,
                                 double viewWidth,
                                 double viewHeight,
                                 double screenX,
@@ -91,6 +94,10 @@ class LiquidGlassEffect : public Effect
                                 double width,
                                 double height,
                                 double radius,
+                                bool topLeftCorner,
+                                bool topRightCorner,
+                                bool bottomLeftCorner,
+                                bool bottomRightCorner,
                                 bool active,
                                 int material,
                                 double tintR,

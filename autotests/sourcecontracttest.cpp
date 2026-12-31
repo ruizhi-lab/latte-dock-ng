@@ -2309,7 +2309,7 @@ void SourceContractTest::modernDockBackgroundShadowDefaultUsesSoftGradient()
     QVERIFY(backgroundSource.contains(QStringLiteral("return customShadow;")));
     QVERIFY(backgroundSource.contains(QStringLiteral("Qt.lighter(overlayedBackground.backgroundColor, 2.0)")));
     QVERIFY(backgroundSource.contains(QStringLiteral("Qt.rgba(0, 0, 0, 0.16)")));
-    QVERIFY(backgroundSource.contains(QStringLiteral("modernDefaultGlassOpacity: barLine.frostedGlassActive ? (barLine.liquidGlassIsDark ? 0.2 : 0.78) : (barLine.liquidGlassActive ? 0 : (barLine.modernGlassIsDark ? 0.5 : 0.58))")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("defaultGlassOpacity: barLine.frostedGlassActive ? (barLine.liquidGlassIsDark ? 0.2 : 0.78) : (barLine.liquidGlassActive ? 0 : (barLine.modernGlassIsDark ? 0.5 : 0.58))")));
 
     QFile shadowRectFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/colorizer/KirigamiShadowedRectangle.qml"));
     QVERIFY(shadowRectFile.open(QFile::ReadOnly));
@@ -2319,7 +2319,7 @@ void SourceContractTest::modernDockBackgroundShadowDefaultUsesSoftGradient()
     QVERIFY(customBgFile.open(QFile::ReadOnly));
     const QString customBgSource = withoutComments(QString::fromUtf8(customBgFile.readAll()));
     QVERIFY(customBgSource.contains(QStringLiteral("shadowAlphaOffset + main.shadowColor.a")));
-    QVERIFY(backgroundSource.contains(QStringLiteral("shadowAlphaOffset: barLine.modernDockStyle && barLine.glassEdgeEnabled ? 0 : 0.336")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("shadowAlphaOffset: (barLine.modernDockStyle && barLine.glassEdgeEnabled) || barLine.glassMaterialSelected ? 0 : 0.336")));
 
     QFile schemaFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/config/main.xml"));
     QVERIFY(schemaFile.open(QFile::ReadOnly));
@@ -2365,10 +2365,20 @@ void SourceContractTest::panelShadowSelectionMatrixIsStable()
     QVERIFY(backgroundSource.contains(QStringLiteral("|| !root.panelShadowsActive\n                                           || !themeHasShadow\n                                           || barLine.customShadowIsEnabled")));
     QVERIFY(backgroundSource.contains(QStringLiteral("readonly property bool modernFloatingBackground: barLine.modernDockStyle && barLine.hasAllBorders && barLine.glassEdgeEnabled")));
     QVERIFY(backgroundSource.contains(QStringLiteral("property bool glassEdgeEnabled: true")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("readonly property bool glassMaterialSelected: barLine.glassMaterial >= 0")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("readonly property bool frostedGlassActive: barLine.glassMaterialSelected && barLine.glassMaterial === 1")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("readonly property int glassCornerRadius:")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("exactGeometry: barLine.glassMaterialSelected")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("return barLine.customUserShadowIsEnabled ? barLine.customShadow : barLine.modernDefaultShadowSize;")));
+    QFile exactBgFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/colorizer/CustomBackground.qml"));
+    QVERIFY(exactBgFile.open(QFile::ReadOnly));
+    const QString exactBgSource = withoutComments(QString::fromUtf8(exactBgFile.readAll()));
+    QVERIFY(exactBgSource.contains(QStringLiteral("property bool exactGeometry: false")));
+    QVERIFY(exactBgSource.contains(QStringLiteral("if (main.exactGeometry) {\n                return parent.width;")));
     QVERIFY(backgroundSource.contains(QStringLiteral("property bool liquidGlassActive: false")));
     QVERIFY(backgroundSource.contains(QStringLiteral("property bool liquidGlassIsDark: false")));
     QVERIFY(backgroundSource.contains(QStringLiteral("barLine.liquidGlassTintColor : colorizerManager.backgroundColor")));
-    QVERIFY(backgroundSource.contains(QStringLiteral("borderWidth: barLine.modernFloatingBackground")));
+    QVERIFY(backgroundSource.contains(QStringLiteral("borderWidth: (barLine.modernFloatingBackground || barLine.glassMaterialSelected)")));
     QVERIFY(backgroundSource.contains(QStringLiteral("barLine.frostedGlassActive ? 1 : (barLine.liquidGlassActive ? 0 : (barLine.modernGlassIsDark ? 0 : 1))")));
     QVERIFY(backgroundSource.contains(QStringLiteral("barLine.liquidGlassIsDark ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(0, 0, 0, 0.12)")));
     QVERIFY(backgroundSource.contains(QStringLiteral("barLine.modernGlassIsDark ? 0 : 1")));
@@ -2386,11 +2396,19 @@ void SourceContractTest::liquidGlassFallbackContractIsStable()
     QVERIFY(bindingsSource.contains(QStringLiteral("bindingsExternal.plasmoid.configuration.glassMaterial >= 0")));
     QVERIFY(bindingsSource.contains(QStringLiteral("property: \"liquidGlassActive\"")));
     QVERIFY(bindingsSource.contains(QStringLiteral("property: \"liquidGlassTintColor\"")));
-    QVERIFY(bindingsSource.contains(QStringLiteral("bindingsExternal.background.modernFloatingBackground")));
+    const int glassRequestPos = bindingsSource.indexOf(QStringLiteral("property: \"liquidGlassRequested\""));
+    QVERIFY(glassRequestPos >= 0);
+    const QString glassRequestBlock = bindingsSource.mid(glassRequestPos, bindingsSource.indexOf(QStringLiteral("Binding{"), glassRequestPos) - glassRequestPos);
+    QVERIFY(!glassRequestBlock.contains(QStringLiteral("modernFloatingBackground")));
+    QVERIFY(!glassRequestBlock.contains(QStringLiteral("modernDockStyle")));
+    QVERIFY(glassRequestBlock.contains(QStringLiteral("bindingsExternal.plasmoid.configuration.glassMaterial >= 0")));
 
     QFile effectsFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/effects.cpp"));
     QVERIFY(effectsFile.open(QFile::ReadOnly));
     const QString effectsSource = withoutComments(QString::fromUtf8(effectsFile.readAll()));
+    QVERIFY(!effectsSource.contains(QStringLiteral("|| !m_backgroundRadiusEnabled")));
+    QVERIFY(effectsSource.contains(QStringLiteral("m_lastLiquidGlassCornerMask != cornerMask")));
+    QVERIFY(effectsSource.contains(QStringLiteral("m_glassMaterial >= 0 || m_hasBottomLeftCorner,\n        m_glassMaterial >= 0 || m_hasBottomRightCorner,")));
     const int liquidStart = effectsSource.indexOf(QStringLiteral("if (liquidGlassNow) {"));
     const int liquidEnd = effectsSource.indexOf(QStringLiteral("bool clearEffects{true};"), liquidStart);
     QVERIFY(liquidStart >= 0);
@@ -2414,6 +2432,10 @@ void SourceContractTest::liquidGlassFallbackContractIsStable()
     QVERIFY(pluginSource.contains(QStringLiteral("uniform float uTintOpacity;")));
     QVERIFY(pluginSource.contains(QStringLiteral("uniform vec2 uValidUvMin;")));
     QVERIFY(pluginSource.contains(QStringLiteral("uniform vec2 uValidUvMax;")));
+    QVERIFY(pluginSource.contains(QStringLiteral("uniform vec4 uCornerRadii;")));
+    QVERIFY(pluginSource.contains(QStringLiteral("activeShader->setUniform(\"uCornerRadii\", region.cornerRadii);")));
+    QVERIFY(pluginSource.contains(QStringLiteral("region.viewId != viewId")));
+    QVERIFY(effectsSource.contains(QStringLiteral("m_view->containment() ? m_view->containment()->id() : 0")));
     QVERIFY(pluginSource.contains(QStringLiteral("viewport.mapFromDeviceCoordinatesContained(deviceRegion) & backgroundRect")));
     QVERIFY(pluginSource.contains(QStringLiteral("vbo->draw(scissorRegion, GL_TRIANGLES, 0, 6, true);")));
 

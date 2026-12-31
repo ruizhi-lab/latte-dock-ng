@@ -185,7 +185,7 @@ Item {
         target: latteView && latteView.effects ? latteView.effects : null
         property: "backgroundRadius"
         when: latteView && latteView.effects
-        value: background.customRadius
+        value: bindingsExternal.plasmoid.configuration.glassMaterial >= 0 ? bindingsExternal.background.glassCornerRadius : background.customRadius
     }
 
     Binding{
@@ -193,13 +193,15 @@ Item {
         property: "backgroundRadiusEnabled"
         when: latteView && latteView.effects
         value: background.customRadiusIsEnabled
+               || bindingsExternal.plasmoid.configuration.glassMaterial >= 0
     }
 
     Binding{
         target: bindingsExternal.latteView && bindingsExternal.effects ? bindingsExternal.effects : null
         property: "backgroundBlurInset"
         when: bindingsExternal.latteView && bindingsExternal.effects
-        value: bindingsExternal.background.modernFloatingBackground ? 1 : 0
+        value: bindingsExternal.background.modernFloatingBackground
+               || bindingsExternal.plasmoid.configuration.glassMaterial >= 0 ? 1 : 0
     }
 
     Binding{
@@ -218,6 +220,15 @@ Item {
     }
 
     Binding{
+        target: bindingsExternal.background
+        property: "glassShadowsActive"
+        when: bindingsExternal.background
+        value: bindingsExternal.root.panelShadowsActive
+               && bindingsExternal.root.userShowPanelBackground
+               && !bindingsExternal.root.forceTransparentPanel
+    }
+
+    Binding{
         target: bindingsExternal.effects ? bindingsExternal.effects : null
         property: "glassMaterial"
         when: bindingsExternal.effects
@@ -229,7 +240,6 @@ Item {
         property: "liquidGlassRequested"
         when: bindingsExternal.effects
         value: bindingsExternal.plasmoid.configuration.glassMaterial >= 0
-               && bindingsExternal.background.modernFloatingBackground
                && bindingsExternal.root.userShowPanelBackground
                && !bindingsExternal.root.forceSolidPanel
                && !bindingsExternal.root.forceTransparentPanel
@@ -277,7 +287,10 @@ Item {
         property: "drawEffects"
         when: latteView && latteView.effects && !root.inStartup
         value: LatteCore.WindowSystem.compositingActive
-               && (((root.blurEnabled && root.useThemePanel) || (root.blurEnabled && root.forceSolidPanel))
+               && ((((root.blurEnabled && root.useThemePanel) || (root.blurEnabled && root.forceSolidPanel))
+                    || (bindingsExternal.plasmoid.configuration.glassMaterial >= 0
+                        && bindingsExternal.root.userShowPanelBackground
+                        && !bindingsExternal.root.forceTransparentPanel))
                    && (!root.inStartup || visibilityManager.inRelocationHiding))
     }
 

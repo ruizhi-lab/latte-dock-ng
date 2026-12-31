@@ -5,6 +5,10 @@
 - Keep icons vertically centered inside the Modern capsule for default and glass
   materials by matching `tailThickness` to the Modern thickness padding so
   `headThickness` stays symmetric.
+- Match KWin liquid/frosted glass regions to their exact Latte view via the
+  `#view#` containment id instead of the first matching window size, so multiple
+  same-sized docks or panels in one process never render another view's material
+  or rect.
 - Eliminate the dark band at the bottom of Liquid Glass and Frosted Glass
   capsules near screen edges: the KWin glass effect now caches background in an
   offscreen texture across frames and blits only the damage rects repainted in
@@ -15,6 +19,15 @@
 
 ### Changed
 
+- Make **Glass material** (Liquid Glass and Frosted Glass) a general background
+  effect for Modern and Classic styles and for both Dock and Panel modes instead
+  of a Modern floating-capsule feature. Material requests, QML acrylic/rim layers
+  and native blur fallback now follow the view's background, radius and enabled
+  borders; QML glass overlay, KWin shader corners (protocol version 5) and native
+  blur fallback share one uniform glass corner radius and exact rectangle, and
+  the mismatched theme SVG shadow is replaced by a rounded glass shadow while a
+  material is selected. Modern remains the macOS-like parameter preset. Update
+  `architecture-contracts.md` and all 41 offline user guides.
 - Tune Modern default capsule geometry to macOS 27 proportions: shared
   `max(8, round(0.26 * iconSize))` thickness and length-end padding and an
   uncapped `max(10, round(0.34 * thickness))` corner radius across Modern

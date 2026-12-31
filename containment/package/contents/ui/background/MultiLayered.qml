@@ -24,14 +24,17 @@ BackgroundProperties{
     property bool glassEdgeEnabled: true
     readonly property bool modernFloatingBackground: barLine.modernDockStyle && barLine.hasAllBorders && barLine.glassEdgeEnabled
     property int glassMaterial: -1
+    readonly property bool glassMaterialSelected: barLine.glassMaterial >= 0
+    property bool glassShadowsActive: true
     property bool liquidGlassActive: false
     property bool liquidGlassIsDark: false
     property color liquidGlassTintColor: "#24262c"
-    readonly property bool frostedGlassActive: barLine.modernFloatingBackground && barLine.glassMaterial === 1
+    readonly property bool frostedGlassActive: barLine.glassMaterialSelected && barLine.glassMaterial === 1
     readonly property color frostedTintColor: barLine.liquidGlassIsDark ? Qt.darker(barLine.liquidGlassTintColor, 1.12) : Qt.lighter(barLine.liquidGlassTintColor, 1.08)
     readonly property real themeBackgroundLuminance: Kirigami.Theme.backgroundColor.r * 0.299 + Kirigami.Theme.backgroundColor.g * 0.587 + Kirigami.Theme.backgroundColor.b * 0.114
     readonly property bool modernGlassIsDark: barLine.themeBackgroundLuminance < 0.5
-    readonly property real modernDefaultGlassOpacity: barLine.frostedGlassActive ? (barLine.liquidGlassIsDark ? 0.2 : 0.78) : (barLine.liquidGlassActive ? 0 : (barLine.modernGlassIsDark ? 0.5 : 0.58))
+    readonly property real defaultGlassOpacity: barLine.frostedGlassActive ? (barLine.liquidGlassIsDark ? 0.2 : 0.78) : (barLine.liquidGlassActive ? 0 : (barLine.modernGlassIsDark ? 0.5 : 0.58))
+    readonly property int glassCornerRadius: overlayedBackground.roundness
     readonly property int visualAlignment: latteView && latteView.alignment !== LatteCore.types.NoneAlignment ? latteView.alignment : myView.alignment
 
     //! Layer 0: Multi-Layer container in order to provide a consistent final element that acts
@@ -385,6 +388,7 @@ BackgroundProperties{
                                            || !root.panelShadowsActive
                                            || !themeHasShadow
                                            || barLine.customShadowIsEnabled
+                                           || barLine.glassMaterialSelected
 
         Behavior on opacity {
             NumberAnimation { duration: LatteCore.WindowSystem.compositingActive ? barLine.animationTime : 0 }
@@ -569,7 +573,7 @@ BackgroundProperties{
                 return root.myView.backgroundStoredOpacity;
             }
 
-            if (barLine.modernDockStyle || coloredView || barLine.customShadowedRectangleIsEnabled) {
+            if (barLine.modernDockStyle || barLine.glassMaterialSelected || coloredView || barLine.customShadowedRectangleIsEnabled) {
                 return midOpacity;
             }
 
@@ -590,8 +594,14 @@ BackgroundProperties{
             }
             return Qt.rgba(0, 0, 0, 0.16);
         }
-        shadowAlphaOffset: barLine.modernDockStyle && barLine.glassEdgeEnabled ? 0 : 0.336
+        shadowAlphaOffset: (barLine.modernDockStyle && barLine.glassEdgeEnabled) || barLine.glassMaterialSelected ? 0 : 0.336
         shadowSize: {
+            if (barLine.glassMaterialSelected) {
+                if (!barLine.glassShadowsActive || (overlayedBackground.backgroundOpacity <= 0 && !barLine.liquidGlassActive)) {
+                    return 0;
+                }
+                return barLine.customUserShadowIsEnabled ? barLine.customShadow : barLine.modernDefaultShadowSize;
+            }
             if (barLine.modernDockStyle) {
                 if (!barLine.customShadowIsEnabled) {
                     return 0; //! shadows toggled off by user
@@ -603,17 +613,17 @@ BackgroundProperties{
             }
             return barLine.customShadowIsEnabled ? barLine.customShadow : 0;
         }
-        borderWidth: barLine.modernFloatingBackground
+        borderWidth: (barLine.modernFloatingBackground || barLine.glassMaterialSelected)
                      ? (barLine.frostedGlassActive ? 1 : (barLine.liquidGlassActive ? 0 : (barLine.modernGlassIsDark ? 0 : 1)))
                      : barLine.modernDockStyle ? (overlayedBackground.shadowSize > 0 ? 1 : 2) : 0
         borderColor: {
-            if (!barLine.modernDockStyle) {
-                return "transparent";
-            }
             if (barLine.frostedGlassActive) {
                 return barLine.liquidGlassIsDark ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(0, 0, 0, 0.12);
             }
-            if (barLine.modernFloatingBackground) {
+            if (!barLine.modernDockStyle && !barLine.glassMaterialSelected) {
+                return "transparent";
+            }
+            if (barLine.modernFloatingBackground || barLine.glassMaterialSelected) {
                 return barLine.modernGlassIsDark ? "transparent" : Qt.rgba(1, 1, 1, 0.4);
             }
             if (overlayedBackground.shadowSize > 0) {
@@ -626,24 +636,29 @@ BackgroundProperties{
         }
 
         roundness: {
+            if (barLine.glassMaterialSelected && !barLine.hasAllBorders) {
+                return 0;
+            }
+
             if (barLine.customRadiusIsEnabled) {
                 return barLine.customRadius;
             }
 
             return barLine.themeExtendedBackground ? barLine.themeExtendedBackground.roundness : 0
         }
+        exactGeometry: barLine.glassMaterialSelected
 
         property real midOpacity: {
             if (forceSolidness) {
                 return 1;
             } else if (!root.userShowPanelBackground || root.forcePanelForBusyBackground || root.forceTransparentPanel) {
                 return 0;
-            } else if (barLine.modernDockStyle) {
+            } else if (barLine.modernDockStyle || barLine.glassMaterialSelected) {
                 if (barLine.liquidGlassActive) {
                     return 0;
                 }
-                var storedOpacity = barLine.isDefaultOpacityEnabled ? (barLine.glassEdgeEnabled ? barLine.modernDefaultGlassOpacity : 0.62) : root.myView.backgroundStoredOpacity;
-                // The user opacity owns transparency; Modern only supplies a default.
+                var storedOpacity = barLine.isDefaultOpacityEnabled ? (barLine.glassEdgeEnabled ? barLine.defaultGlassOpacity : 0.62) : root.myView.backgroundStoredOpacity;
+                // The user opacity owns transparency; glass only supplies a default.
                 return storedOpacity;
             } else {
                 return root.myView.backgroundStoredOpacity;

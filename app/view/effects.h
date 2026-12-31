@@ -237,6 +237,7 @@ private:
     QPoint m_lastLiquidGlassScreenOrigin;
     QSize m_lastLiquidGlassViewSize;
     int m_lastLiquidGlassRadius{-1};
+    int m_lastLiquidGlassCornerMask{-1};
     float m_lastLiquidGlassTintOpacity{-2.0f};
     QTimer m_liquidGlassRetryTimer;
     QDBusServiceWatcher *m_liquidGlassWatcher{nullptr};

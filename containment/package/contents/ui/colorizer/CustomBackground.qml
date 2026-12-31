@@ -28,6 +28,7 @@ Item{
     property bool leftBorder: false
     property bool bottomBorder: false
     property bool rightBorder: false
+    property bool exactGeometry: false
 
     property bool onlyHorizontalBorders: !leftBorder && !rightBorder
     property bool onlyVerticalBorders: !topBorder && !bottomBorder
@@ -121,6 +122,10 @@ Item{
         anchors.horizontalCenter: parent.horizontalCenter
 
         width: {
+            if (main.exactGeometry) {
+                return parent.width;
+            }
+
             if (main.isHorizontal) {
                 if (drawWithoutRoundness) {
                     return parent.width + 2*borderWidth;
@@ -142,6 +147,10 @@ Item{
 
 
         height: {
+            if (main.exactGeometry) {
+                return parent.height;
+            }
+
             if (main.isHorizontal) {
                 if (drawWithoutRoundness) {
                     return parent.height + 2 * borderWidth;
@@ -161,7 +170,7 @@ Item{
             return parent.height;
         }
 
-        radius: drawWithoutRoundness ? 0 : roundness
+        radius: main.exactGeometry ? main.roundness : (drawWithoutRoundness ? 0 : roundness)
         color: Qt.rgba(main.backgroundColor.r, main.backgroundColor.g, main.backgroundColor.b, main.backgroundOpacity * main.backgroundColor.a)
         border.width: main.borderWidth
         border.color: main.borderColor
@@ -182,6 +191,10 @@ Item{
                 PropertyChanges{
                     target: painter
                     anchors.horizontalCenterOffset: {
+                        if (main.exactGeometry) {
+                            return 0;
+                        }
+
                         if (drawWithoutRoundness || (noOfBorders === 3 && bothVerticals)) {
                             return 0;
                         } else if (noOfBorders === 2 || (noOfBorders === 3 && bothHorizontals)) {
@@ -195,6 +208,10 @@ Item{
                         return 0;
                     }
                     anchors.verticalCenterOffset: {
+                        if (main.exactGeometry) {
+                            return 0;
+                        }
+
                         if (allBorders || (noOfBorders>=2 && bothHorizontals)) {
                             return 0;
                         }
@@ -211,6 +228,10 @@ Item{
                 PropertyChanges{
                     target: painter
                     anchors.verticalCenterOffset: {
+                        if (main.exactGeometry) {
+                            return 0;
+                        }
+
                         if (drawWithoutRoundness || (noOfBorders === 3 && bothHorizontals)) {
                             return 0;
                         } else if (noOfBorders === 2 || (noOfBorders === 3 && bothVerticals)) {
@@ -224,6 +245,10 @@ Item{
                         return 0;
                     }
                     anchors.horizontalCenterOffset: {
+                        if (main.exactGeometry) {
+                            return 0;
+                        }
+
                         if (allBorders || (noOfBorders>=2 && bothVerticals)) {
                             return 0;
                         }
