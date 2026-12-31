@@ -55,9 +55,10 @@ constexpr int kScreenSyncIntervalMs = 100;
 constexpr int kMaxPlasmoidInputSyncAttempts = 200;
 constexpr int kPlasmoidInputSyncRetryMs = 50;
 
-SubConfigView::SubConfigView(Latte::View *view, const QString &title, const bool &isNormalWindow)
+SubConfigView::SubConfigView(Latte::View *view, const QString &title, const bool &isNormalWindow, bool panelSurface)
     : QQuickView(nullptr),
-      m_isNormalWindow(isNormalWindow)
+      m_isNormalWindow(isNormalWindow),
+      m_panelSurfaceRole(panelSurface)
 {
     m_corona = qobject_cast<Latte::Corona *>(view->containment()->corona());
 
@@ -74,7 +75,7 @@ SubConfigView::SubConfigView(Latte::View *view, const QString &title, const bool
 
     if (!m_isNormalWindow) {
         setFlags(wFlags());
-        m_corona->wm()->setViewExtraFlags(this, true);
+        applyShellSurfaceFlags();
     }
 
     m_screenSyncTimer.setSingleShot(true);
@@ -356,6 +357,28 @@ KWayland::Client::PlasmaShellSurface *SubConfigView::surface()
     return m_shellSurface;
 }
 
+void SubConfigView::applyShellSurfaceFlags()
+{
+    if (!m_corona || !m_shellSurface) {
+        return;
+    }
+
+    if (!m_panelSurfaceRole) {
+        //! KWin stacks Role::Panel plasma surfaces like real panels instead of
+        //! honoring the requested position; ToolTip role keeps exact placement.
+        m_corona->wm()->setViewExtraFlags(this, false, Latte::Types::WindowsGoBelow);
+        m_shellSurface->setRole(KWayland::Client::PlasmaShellSurface::Role::ToolTip);
+        m_shellSurface->setPanelTakesFocus(false);
+        const auto wid = trackedWindowId();
+        m_corona->wm()->setKeepBelow(wid, false);
+        m_corona->wm()->setKeepAbove(wid, true);
+    } else if (m_isNormalWindow) {
+        m_corona->wm()->setViewExtraFlags(m_shellSurface, false);
+    } else {
+        m_corona->wm()->setViewExtraFlags(m_shellSurface, true);
+    }
+}
+
 void SubConfigView::setupWaylandIntegration()
 {
     if (m_shellSurface || !m_latteView || !m_latteView->containment()) {
@@ -381,11 +404,7 @@ void SubConfigView::setupWaylandIntegration()
 
         m_shellSurface = interface->createSurface(s, this);
 
-        if (m_isNormalWindow) {
-            m_corona->wm()->setViewExtraFlags(m_shellSurface, false);
-        } else {
-            m_corona->wm()->setViewExtraFlags(m_shellSurface, true);
-        }
+        applyShellSurfaceFlags();
 
         updateWaylandId();
         syncGeometry();

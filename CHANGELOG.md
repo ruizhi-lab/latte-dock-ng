@@ -2,6 +2,14 @@
 
 ### Fixed
 
+- Fix **Edit Dock** blue canvas appearing offset from the dock on Wayland edges
+  (for example stacked below a top dock): `CanvasConfigView` used a `Role::Panel`
+  shell surface so KWin placed it at a position different from
+  `positioner.canvasGeometry()`, misplacing both the blue tile and its cutout.
+  The canvas now uses a non-panel `Role::ToolTip` surface (`panelSurface=false`
+  in `SubConfigView`) with keep-above and `setPanelTakesFocus(false)` plus a
+  bounded `PlasmaWindow`-geometry position verifier that reasserts the target
+  position in two distinct surface commits when KWin moves it internally.
 - Fix Classic backgrounds collapsing to a thin strip at the screen edge (losing
   rounded corners) after switching from Modern or switching Dock from Panel,
   where low `panelSize` values (5–6%) leaked into Classic's percentage-based

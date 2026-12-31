@@ -75,6 +75,17 @@
   The containment layout manager previews drag changes and saves only on drop.
   Widget Explorer insertion and task sorting use independent paths. Ruler arrows
   and wheel input share the same bounded length operation.
+- The Edit Dock blue canvas window (`CanvasConfigView`) must not use a `Role::Panel`
+  plasma-shell surface: KWin stacks panel-role surfaces like real panels instead
+  of honoring `setPosition`, which moves the canvas away from
+  `positioner.canvasGeometry()` while QML cutouts/underlay still reference that
+  rect. `CanvasConfigView` passes `panelSurface=false` to `SubConfigView` so its
+  non-virtual `applyShellSurfaceFlags()` applies `Role::ToolTip` from initial
+  surface creation through show with keep-above and `setPanelTakesFocus(false)`.
+  Because KWin can still move the window internally on initial placement, the
+  canvas also verifies `PlasmaWindow::geometry()` against `canvasGeometry()`
+  top-left and reasserts position with two distinct `setPosition()` commits
+  separated by a short timer (bounded attempts, visibility-guarded).
 - Position Wayland Plasma popups through `PlasmaQuick::Dialog::adjustGeometry()`.
   The compositor can ignore raw `QWindow::setPosition()`.
   [Dialog adapter](../declarativeimports/core/dialog.cpp)

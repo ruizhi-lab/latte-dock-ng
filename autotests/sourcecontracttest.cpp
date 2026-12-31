@@ -223,6 +223,7 @@ private Q_SLOTS:
     void liquidGlassFallbackContractIsStable();
     void switchingDockTypePreservesWheelAction();
     void styleAndViewTypePresetsUseFullBackgroundThickness();
+    void editCanvasUsesNonStackedPanelSurfaceRole();
     void layoutDetailsExposeCustomColorSchemeSelector();
     void showWindowAnimationContractMovedToQmlSmokeTest();
     void parabolicItemContractMovedToQmlSmokeTest();
@@ -2492,6 +2493,30 @@ void SourceContractTest::styleAndViewTypePresetsUseFullBackgroundThickness()
         QVERIFY(templateFile.open(QFile::ReadOnly));
         QVERIFY(QString::fromUtf8(templateFile.readAll()).contains(QStringLiteral("panelSize=100")));
     }
+}
+
+void SourceContractTest::editCanvasUsesNonStackedPanelSurfaceRole()
+{
+    QFile subFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/settings/subconfigview.cpp"));
+    QVERIFY(subFile.open(QFile::ReadOnly));
+    const QString subSource = withoutComments(QString::fromUtf8(subFile.readAll()));
+    QVERIFY(subSource.contains(QStringLiteral("void SubConfigView::applyShellSurfaceFlags()")));
+    const int setupPos = subSource.indexOf(QStringLiteral("void SubConfigView::setupWaylandIntegration()"));
+    QVERIFY(setupPos >= 0);
+    const QString setupBody = subSource.mid(setupPos, subSource.indexOf(QStringLiteral("\n}"), setupPos) - setupPos);
+    QVERIFY(setupBody.contains(QStringLiteral("applyShellSurfaceFlags();")));
+
+    QFile canvasFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/settings/canvasconfigview.cpp"));
+    QVERIFY(canvasFile.open(QFile::ReadOnly));
+    const QString canvasSource = withoutComments(QString::fromUtf8(canvasFile.readAll()));
+    QVERIFY(canvasSource.contains(QStringLiteral("SubConfigView(view, QStringLiteral(\"#canvasconfigview#\"), false, false)")));
+    QVERIFY(subSource.contains(QStringLiteral("Role::ToolTip")));
+    QVERIFY(subSource.contains(QStringLiteral("!m_panelSurfaceRole")));
+    QVERIFY(!canvasSource.contains(QStringLiteral("Role::Panel")));
+    QVERIFY(!canvasSource.contains(QStringLiteral("setViewExtraFlags(this, true)")));
+    QVERIFY(canvasSource.contains(QStringLiteral("plasmaWindowForTitle")));
+    QVERIFY(canvasSource.contains(QStringLiteral("m_shellSurface->setPosition(target + QPoint(1, 0));")));
+    QVERIFY(canvasSource.contains(QStringLiteral("m_shellSurface->setPosition(target);")));
 }
 
 void SourceContractTest::switchingDockTypePreservesWheelAction()

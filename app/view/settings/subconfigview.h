@@ -77,7 +77,7 @@ class SubConfigView : public QQuickView
     Q_PROPERTY(KSvg::FrameSvg::EnabledBorders enabledBorders READ enabledBorders NOTIFY enabledBordersChanged)
 
 public:
-    SubConfigView(Latte::View *view, const QString &title, const bool &isNormalWindow = true);
+    SubConfigView(Latte::View *view, const QString &title, const bool &isNormalWindow = true, bool panelSurface = true);
     ~SubConfigView() override;
 
     virtual void requestActivate();
@@ -117,6 +117,7 @@ protected:
 
 protected:
     bool m_isNormalWindow{true};
+    bool m_panelSurfaceRole{true};
     QTimer m_screenSyncTimer;
 
     QPointer<Latte::View> m_latteView;
@@ -128,6 +129,8 @@ protected:
 
     Latte::Corona *m_corona{nullptr};
     KWayland::Client::PlasmaShellSurface *m_shellSurface{nullptr};
+
+    void applyShellSurfaceFlags();
 
 private Q_SLOTS:
     void updateWaylandId();

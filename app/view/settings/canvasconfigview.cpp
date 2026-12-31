@@ -11,12 +11,14 @@
 #include "../view.h"
 #include "../../lattecorona.h"
 #include "../../wm/abstractwindowinterface.h"
+#include "../../wm/waylandinterface.h"
 
 // Qt
 #include <QQuickItem>
 #include <QScreen>
 
 #include <KWayland/Client/plasmashell.h>
+#include <KWayland/Client/plasmawindowmanagement.h>
 
 // Plasma
 
@@ -24,13 +26,17 @@ namespace Latte {
 namespace ViewPart {
 
 CanvasConfigView::CanvasConfigView(Latte::View *view, PrimaryConfigView *parent)
-    : SubConfigView(view, QStringLiteral("#canvasconfigview#"), false),
+    : SubConfigView(view, QStringLiteral("#canvasconfigview#"), false, false),
       m_parent(parent)
 {
     setResizeMode(QQuickView::SizeRootObjectToView);
 
     setFlags(flags() | Qt::WindowDoesNotAcceptFocus);
     setRulerInputRect({});
+
+    m_positionVerifyTimer.setSingleShot(true);
+    m_positionVerifyTimer.setInterval(120);
+    connect(&m_positionVerifyTimer, &QTimer::timeout, this, &CanvasConfigView::verifyPositionWithCompositor);
 
     setParentView(view);
     init();
@@ -84,10 +90,17 @@ void CanvasConfigView::syncGeometry()
         return;
     }
 
+    if (m_geometryWhenVisible != geometry) {
+        m_positionNudgeAttempts = 0;
+        m_positionNudgeStepTwo = false;
+        m_compositorWindow.clear();
+    }
+
     // Wayland can constrain the initial size before the surface enters its
     // target output. Retry once the output is known even when the requested
     // geometry has stayed the same.
     if (m_geometryWhenVisible == geometry && size() == geometry.size()) {
+        m_positionVerifyTimer.start();
         return;
     }
 
@@ -103,11 +116,57 @@ void CanvasConfigView::syncGeometry()
     setMinimumSize(geometry.size());
     resize(geometry.size());
 
+    m_positionVerifyTimer.start();
+
     //! after placement request to activate the main config window in order to avoid
     //! rare cases of closing settings window from secondaryConfigView->focusOutEvent
     if (m_parent) {
         m_parent->requestActivate();
     }
+}
+
+void CanvasConfigView::verifyPositionWithCompositor()
+{
+    if (!isVisible() || !m_shellSurface || !m_corona || m_geometryWhenVisible.isEmpty()) {
+        return;
+    }
+
+    if (!m_compositorWindow) {
+        auto *wm = qobject_cast<WindowSystem::WaylandInterface *>(m_corona->wm());
+        if (wm) {
+            m_compositorWindow = wm->plasmaWindowForTitle(validTitle());
+        }
+    }
+
+    const QPoint target = m_geometryWhenVisible.topLeft();
+
+    if (m_positionNudgeStepTwo) {
+        m_positionNudgeStepTwo = false;
+        m_shellSurface->setPosition(target);
+        update();
+        m_positionVerifyTimer.start(100);
+        return;
+    }
+
+    if (m_compositorWindow && m_compositorWindow->isValid()) {
+        const QRect actual = m_compositorWindow->geometry();
+        if (actual.isValid() && actual.width() > 0 && actual.height() > 0
+            && qAbs(actual.x() - target.x()) <= 1 && qAbs(actual.y() - target.y()) <= 1) {
+            m_positionNudgeAttempts = 0;
+            return;
+        }
+    }
+
+    if (m_positionNudgeAttempts >= 8) {
+        m_positionNudgeAttempts = 0;
+        return;
+    }
+
+    ++m_positionNudgeAttempts;
+    m_positionNudgeStepTwo = true;
+    m_shellSurface->setPosition(target + QPoint(1, 0));
+    update();
+    m_positionVerifyTimer.start(60);
 }
 
 void CanvasConfigView::setRulerInputRect(const QRectF &rect)
@@ -157,7 +216,7 @@ void CanvasConfigView::showEvent(QShowEvent *ev)
 
     //! show Canvas on top of all other panels/docks and show
     //! its parent view on top afterwards
-    m_corona->wm()->setViewExtraFlags(this, true);
+    applyShellSurfaceFlags();
 
     QTimer::singleShot(100, this, [this]() {
         //! delay execution in order to take influence after last Canvas on top call

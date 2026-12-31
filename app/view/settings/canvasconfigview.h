@@ -30,6 +30,7 @@ class Types;
 namespace KWayland {
 namespace Client {
 class PlasmaShellSurface;
+class PlasmaWindow;
 }
 }
 
@@ -75,7 +76,13 @@ protected:
     void updateEnabledBorders() override;
 
 private:
+    void verifyPositionWithCompositor();
+
     QRect m_geometryWhenVisible;
+    QTimer m_positionVerifyTimer;
+    int m_positionNudgeAttempts{0};
+    bool m_positionNudgeStepTwo{false};
+    QPointer<KWayland::Client::PlasmaWindow> m_compositorWindow;
 
     QPointer<PrimaryConfigView> m_parent;
 };
