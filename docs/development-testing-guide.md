@@ -64,10 +64,15 @@ optional `latteliquidglass` KWin effect. KWin only loads C++ effects from its
 system plugin directory, so user-prefix installs keep the plugin inside the
 prefix and print the exact `sudo install -Dm755` command for copying it there
 plus a reminder to restart the Plasma session afterwards (liquid/frosted shaders
-fall back to native blur until KWin can load it).
-System uninstalls unload a running `latteliquidglass` effect best-effort after
-package-ownership checks pass, and remove `latteliquidglass.so` on both manifest
-and manifestless cleanup paths; dry runs never touch a running KWin. KWin caches
+fall back to native blur until KWin can load it). Passing `--install-kwin-glass`
+to a user install instead installs that plugin into the system KWin plugin
+directory atomically after unloading the effect and refusing package-owned
+targets, and warns when an existing system copy differs from the new build on
+default installs. User and system uninstalls unload a running `latteliquidglass`
+effect best-effort (dry runs never touch a running KWin); system uninstalls check
+package ownership and remove `latteliquidglass.so` on both manifest and
+manifestless cleanup paths. `uninstall.sh --remove-kwin-glass` explicitly removes
+an unmanaged system-wide plugin copy. KWin caches
 loaded effect binaries in memory, so restart the Plasma session after updating a
 system-installed KWin effect binary. Run ShellCheck over their entry points and
 verification helpers:

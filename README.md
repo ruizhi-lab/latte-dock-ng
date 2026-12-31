@@ -86,9 +86,10 @@ testing or upgrade through the package manager.
 
 For the optional Liquid/Frosted glass shaders, see the [KWin glass effect
 plugin](INSTALLATION.md#kwin-glass-effect-plugin) notes: user-prefix source
-installs keep the plugin outside KWin's search paths until copied system-wide,
-and updating an already-loaded KWin effect binary requires restarting the Plasma
-session. To try a source build alongside a system installation, see the
+installs keep the plugin outside KWin's search paths by default, or you can pass
+`install.sh --user --install-kwin-glass` to copy it into the system KWin plugin
+directory atomically. Updating an already-loaded KWin effect binary requires
+restarting the Plasma session. To try a source build alongside a system installation, see the
 [user Debug installation](INSTALLATION.md#user-debug-installation).
 
 Maintainer release procedures are in

@@ -16,6 +16,7 @@ manifest_file=""
 purge_user_data="false"
 legacy_user="false"
 keep_install="false"
+remove_kwin_glass="false"
 install_mode="auto"   # auto | user | system
 
 usage() {
@@ -24,8 +25,8 @@ Usage:
   bash uninstall.sh [OPTIONS]
 
 Install mode (auto-detected from EUID when not specified):
-  --user      Remove the isolated Debug install, or the legacy user install
-  --legacy-user  Target the legacy ~/.local install when both are present
+  --user         Remove user-local install (removes isolated Debug install first when present)
+  --legacy-user  Remove the regular ~/.local user install when a Debug install is also present
   --system    Remove the source installation from /usr (requires root/sudo)
 
 Options:
@@ -34,6 +35,7 @@ Options:
   --dry-run             Print what would be removed without deleting
   --purge-user-data     Also remove user config/layout data
   --no-purge-user-data  Keep user config/layout data; app caches are always removed
+  --remove-kwin-glass   Also remove the system-wide glass KWin plugin copy (if unmanaged)
   --preserve-autostart  Keep user XDG autostart entries (default)
 EOF
 }
@@ -51,6 +53,7 @@ while (($# > 0)); do
             manifest_file="${1#--manifest=}"
             [[ -n "$manifest_file" ]] || { echo "Error: --manifest requires a path." >&2; exit 2; } ;;
         --keep-install)       keep_install="true" ;;
+        --remove-kwin-glass)   remove_kwin_glass="true" ;;
         --dry-run)            dry_run="true" ;;
         --purge-user-data)    purge_user_data="true" ;;
         --no-purge-user-data) purge_user_data="false" ;;
@@ -215,6 +218,38 @@ if [[ "$install_mode" == "system" ]]; then
     source "${script_dir}/scripts/check-system-package.sh"
     require_unmanaged_latte_install
     plan_system_removals="true"
+else
+    # Unload a KWin effect loaded from a user plugin path before removing its .so.
+    unload_kwin_liquid_glass
+fi
+
+if [[ "$remove_kwin_glass" == "true" ]]; then
+    system_glass_plugin="$(kwin_system_plugins_dir)/latteliquidglass.so"
+    if [[ -e "$system_glass_plugin" || -L "$system_glass_plugin" ]]; then
+        if [[ "$plan_system_removals" != "true" ]]; then
+            source "${script_dir}/scripts/check-system-package.sh"
+        fi
+        glass_candidate_file="$(mktemp "${TMPDIR:-/tmp}/latte-glass-candidate.XXXXXX")"
+        printf '%s\n' "$system_glass_plugin" > "$glass_candidate_file"
+        owned_glass="$(find_package_owned_paths "$glass_candidate_file" || true)"
+        rm -f -- "$glass_candidate_file"
+        if [[ -n "$owned_glass" ]]; then
+            echo "Error: system glass effect is managed by a system package, refusing removal: $system_glass_plugin" >&2
+            exit 1
+        fi
+        unload_kwin_liquid_glass
+        if [[ "$dry_run" == "true" ]]; then
+            echo "rm -f -- $system_glass_plugin"
+        else
+            if (( EUID == 0 )) || [[ "$install_mode" == "system" ]]; then
+                run_as_root rm -f -- "$system_glass_plugin"
+            else
+                sudo rm -f -- "$system_glass_plugin"
+            fi
+        fi
+    else
+        [[ "$dry_run" == "true" ]] && echo "# system glass plugin not present: $system_glass_plugin"
+    fi
 fi
 
 debug_prefix="${HOME}/.local/opt/latte-dock-ng-dev"

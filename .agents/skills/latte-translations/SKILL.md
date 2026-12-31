@@ -5,83 +5,65 @@ description: Use when adding or updating Latte Dock NG UI translations (po/*.po)
 
 # Latte UI and helper translations
 
-## Terminology and fallback rules
+## Terminology and fallback
 
-- Key feature names, preset identifiers and coined technical terms do **not**
-  have to be force-translated. Keep them in US English when the locale has no
-  established standard computing term (for example the `Modern` preset name and
-  coined feature labels such as `Soft glass edge`).
-- Never commit awkward literal coinages or LLM-invented compounds (e.g. turning
-  "glass edge" into an unrelated object noun). Surrounding UI sentences should
-  use each locale's standard UI words (background, opacity, shadow, gradient).
-- String-level fallback to US English `msgstr` / English description text is
-  allowed and preferred over uncertain machine phrasing. Do **not** commit a
-  whole untranslated English guide copy under a non-English locale; the runtime
-  handbook already falls back for missing pages (`docs/help/README.md`).
-- Keep one established term per control within a locale. Chinese handbook pages
-  (`zh_CN`, `zh_TW`) retain `<small>English UI label</small>` for cross-reference;
-  omit a duplicate `<small>` when the visible label itself is US English.
+- Keep preset names and coined terms (e.g. `Modern`) in US English when a locale
+  lacks an established term; avoid literal coinages. Use natural standard UI
+  words (background, opacity, shadow, gradient) around them.
+- Prefer per-string English `msgstr`/description fallback over uncertain text,
+  but never commit a whole untranslated English guide under a non-English code.
+- One term per control per locale. `zh_CN`/`zh_TW` guides keep
+  `<small>English UI label</small>`; omit `<small>` when label is already English.
 
 ## UI catalogs (`po/`)
 
-- Only `.po` files are tracked (no `.pot`). Find the owning domain before editing
-  by grepping an existing `msgid` from the same file: root `Messages.sh` maps
-  `app/`, `shell/` (settings pages such as `AppearanceConfig.qml`) and
-  `declarativeimports/` into `latte-dock`; `containment/` has its own
-  `plasma_applet_org.kde.latte.containment.po`.
-- QML strings use `i18n()` / `i18nc()`. `qmllint` reports context `i18n` as
-  `unqualified`; put trailing `// qmllint disable unqualified` on those specific
-  lines (`page.i18n()` is invalid and raises `missing-property`). Qualify config
-  access through local root ids (`page.dockConfiguration` in `AppearanceConfig.qml`)
-  so other `unqualified` counts do not grow. Never refresh
-  `docs/qmllint-baseline.json` from local runs.
-- Avoid blind `xgettext` without KDE i18n keywords or `msgmerge` against a partial
-  POT; both can mark or overwrite existing translations as fuzzy. To add new
-  strings without disturbing existing entries, append non-fuzzy blocks with
-  escaped strings (`json.dumps(s, ensure_ascii=False)`), `#, kde-format` matching
-  neighbors, and never add `msgctxt` unless the source `i18n` call has one.
-- Validate every touched catalog with `msgfmt --check --check-format -o /dev/null
-  po/<code>/latte-dock.po`. User Debug `install.sh --user Debug` compiles tracked
-  `.po` files into the dev prefix's `share/locale/.../LC_MESSAGES/`.
+- Only `.po` is tracked (no `.pot`). Confirm domain via an existing `msgid`:
+  root `Messages.sh` maps `app/`, `shell/` settings, `declarativeimports/` to
+  `latte-dock`; `containment/` to `plasma_applet_org.kde.latte.containment.po`.
+- `i18n()`/`i18nc()` only (`page.i18n()` invalid). `i18n` raises `unqualified`:
+  append `// qmllint disable unqualified` on that line; access config via local
+  root like `page.dockConfiguration`. Never refresh
+  `docs/qmllint-baseline.json` locally (CI evidence only).
+- Never blind-run `xgettext` or `msgmerge` on a partial POT (marks/overwrites
+  fuzzy). Append non-fuzzy blocks via `json.dumps(s, ensure_ascii=False)` with
+  `#, kde-format` matching neighbors; `msgctxt` only when source `i18nc` has one.
+- Validate each touched catalog: `msgfmt --check --check-format -o /dev/null
+  po/<code>/latte-dock.po`. `install.sh --user Debug` compiles `.po` to dev prefix.
 
-## Local LLM translation discipline
+## Local LLM translation
 
-- Follow the user `local-model-runtimes` skill first: run its preflight script,
-  never stack heavy GPU jobs, and keep >=1.5 GiB free VRAM. Prefer the running
-  `llama-server.service` Router on `127.0.0.1:11437` (`/v1/chat/completions`); leave
-  it enabled to sleep on its own and do not start a second Strata service on top.
-- Use structured `response_format` `json_schema` output, `temperature` 0.1–0.2 and
-  `chat_template_kwargs: {"enable_thinking": false}`. Keep batches small (about
-  10–15 short strings per request): one 40-locale long-text JSON request timed out
-  a 240s client timeout and can keep decoding on the server.
-- Treat LLM output as a draft: short isolated labels and small languages are prone
-  to hallucinated nouns and wrong gender/compound forms. Feed per-locale glossaries
-  extracted from existing `.po` `msgstr` entries, review with a second pass or a
-  curated dictionary, and fall back to US English per string for anything still
-  questionable. Always re-run `msgfmt --check` after edits.
+- Follow user `local-model-runtimes` preflight: no stacked GPU jobs, keep
+  >=1.5 GiB free VRAM. Use router `127.0.0.1:11437/v1/chat/completions`; leave it
+  to sleep on its own, never start a second Strata service.
+- Params: `json_schema` response_format, `temperature` 0.1–0.2,
+  `chat_template_kwargs: {"enable_thinking": false}`. Batches ~10–15 short
+  strings (40-locale single request timed out 240s and kept decoding server-side).
+- Drafts are unverified: check against per-locale `.po` glossaries and fall back
+  per string to English when unsure; re-run `msgfmt --check` after edits.
 
-## Offline helper guide (`docs/help/`)
+## Offline guide (`docs/help/`)
 
-- Every language with `po/<code>/latte-dock.po` plus `en` must have a guide (41
-  locales currently). Read `docs/help/README.md` and
-  `docs/release-workflow.md#help-documentation-gate` first; releases must review
-  the guide against **all** user-visible changes since the previous release.
-- `handbookdocumenttest` runs `autotests/test_handbook.py`, which enforces parity
-  with `en` for section/heading ids and order, TOC targets, `<tr>` row count,
-  `class="group"` count, `<span class="advanced">` count and the language
-  `<select>` entries (`data-lang` set and exact `../<code>/index.html` links).
-- When adding an option `<tr>`, insert it at the **same relative position** (after
-  the same anchor row) in all 41 files with identical badge markup. Match
-  `Advanced` badge presence to actual UI visibility (`page.dialog.advancedLevel`);
-  an option visible in basic mode must not carry `.advanced`. Alternatively update
-  the existing row text without changing row or badge counts.
-- Update English first, then localize or apply US-English key-term/fallback rules
-  for all affected pages. Keep the `<select>` entries intact.
+- Every `po/<code>/latte-dock.po` locale plus `en` has a guide (41 locales). Read
+  `docs/help/README.md` and `docs/release-workflow.md#help-documentation-gate`
+  before releases; review every user-visible change since previous release.
+- `handbookdocumenttest` (`autotests/test_handbook.py`) checks parity with `en`:
+  section/heading ids & order, TOC targets, `<tr>` count, `class="group"` count,
+  `<span class="advanced">` count and `<select>` `data-lang` + exact
+  `../<code>/index.html` links. Keep `<select>` entries intact.
+- Prefer editing existing `<tr>` text without changing row/badge counts. New
+  rows go at the same relative position in all 41 files with identical badge
+  markup (`Advanced` badge matches `page.dialog.advancedLevel`; basic-mode rows
+  must not have `.advanced`). English first, then localize or English fallback.
+- Locate rows by global `<tr>` index computed from `en` (row order is
+  parity-checked) or exact label. Only `zh_*` pages have `<small>` English tags;
+  other locales' first `<td>` is localized. Never take the first 7 two-cell rows
+  after the first `<tr class="group">` (that is Behavior Visibility, not Items).
+  Check diffs touch only intended rows before running tests.
 
 ## Required checks
 
-- Run `ctest -R 'handbookdocumenttest|handbooktest|helpmenuqmltest|releaseversiontest'`
-  after building those targets (or full preset suites for release).
-- Run `scripts/qmllint-local-check.sh` and confirm `added: []`.
-- After Python checks, run `git restore scripts/__pycache__/` if tracked `.pyc`
-  files changed, and verify `git status --short` contains only intended files.
+- Build and run `ctest -R 'handbookdocumenttest|handbooktest|helpmenuqmltest|releaseversiontest'`
+  (or full preset suites).
+- `scripts/qmllint-local-check.sh` must report `added: []` and `removed: []`.
+- Restore tracked `scripts/__pycache__/` (`git restore`), delete untracked test
+  `.pyc` files, and verify `git status --short` has only intended files.

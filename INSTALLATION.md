@@ -377,18 +377,30 @@ plugin directory (`$(qtpaths6 --query QT_INSTALL_PLUGINS)/kwin/effects/plugins`)
 
 - `install.sh --system` places the plugin in KWin's system plugin directory
   (verify the install prefix/libdir match that directory).
-- `install.sh --user` (both `~/.local` Release and Debug prefix) keeps the plugin
-  inside the user prefix, outside KWin's search paths. Liquid Glass and Frosted
-  Glass then use native blur fallback until you copy the plugin with the exact
-  `sudo install -Dm755 ...` command printed at the end of the install. That
-  output also reminds you to restart the Plasma session afterwards.
+- `install.sh --user` (both `~/.local` Release and Debug prefix) by default keeps
+  the plugin inside the user prefix, outside KWin's search paths. Liquid Glass
+  and Frosted Glass then use native blur fallback until you copy the plugin.
+  By default the script prints the manual `sudo install -Dm755 ...` command and
+  reminds you to restart the Plasma session afterwards; if an existing system
+  plugin binary differs from the new build, it also warns about that mismatch.
+- For a user source install, `install.sh --user --install-kwin-glass` copies the
+  freshly built `latteliquidglass.so` directly into the system KWin plugin
+  directory for you (asking `sudo` when run as non-root). It checks package
+  ownership and refuses to overwrite a package-managed file, unloads a running
+  `latteliquidglass` effect first, and writes via a temporary file plus atomic
+  rename so a loaded KWin binary is never corrupted in place.
 - KWin caches loaded effect libraries by path in the running process: after
   installing or replacing `latteliquidglass.so` system-wide (including with
-  `sudo install` or a package upgrade), **log out and back into the Plasma
-  session** so KWin loads the new binary. For QML-only updates, restarting Latte
-  is enough. System source uninstalls (`uninstall.sh --system`) best-effort
-  unload a running `latteliquidglass` effect after package-ownership checks pass
-  before removing the file; `--dry-run` never touches a running KWin.
+  `--install-kwin-glass`, `sudo install` or a package upgrade), **restart the
+  Plasma session** (log out and back in, or restart KWin appropriately) so KWin
+  loads the new binary. For QML-only updates, restarting Latte is enough.
+- Source uninstalls best-effort unload a running `latteliquidglass` effect
+  (`--dry-run` never touches a running KWin). System source uninstalls
+  (`uninstall.sh --system`) check package ownership before removal and clean
+  `latteliquidglass.so` on both manifest and manifestless paths. A user uninstall
+  (`uninstall.sh --user`) does **not** remove a manually installed system-wide
+  plugin copy by default; pass `uninstall.sh --remove-kwin-glass` to remove that
+  system copy explicitly (unmanaged files only, after unloading the effect).
 
 ### Install script options
 
@@ -397,6 +409,7 @@ bash install.sh --help
 bash install.sh Debug                  # debug build
 bash install.sh --no-clean             # skip cleanup on shared-prefix upgrades
 bash install.sh --clean-build          # rebuild from scratch instead of incrementally
+bash install.sh --user --install-kwin-glass # also install glass shader plugin system-wide
 bash install.sh --clean --purge-user-data
 bash install.sh --user Debug           # install to ~/.local/opt/latte-dock-ng-dev
 bash install.sh --jobs 2               # cap at 2 parallel compile jobs
@@ -446,6 +459,7 @@ bash uninstall.sh --help
 bash uninstall.sh --dry-run
 bash uninstall.sh --purge-user-data
 bash uninstall.sh --manifest build/install_manifest.txt --dry-run
+bash uninstall.sh --user --remove-kwin-glass --dry-run # preview removing system glass plugin
 ```
 
 An explicit `--manifest` must point to a readable file. Leave out the option

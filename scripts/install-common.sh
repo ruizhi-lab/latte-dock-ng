@@ -131,6 +131,14 @@ qt6_system_plugins_dir() {
     printf '%s\n' "$dir"
 }
 
+kwin_system_plugins_dir() {
+    if [[ -n "${LATTE_KWIN_SYSTEM_PLUGINS_DIR:-}" ]]; then
+        printf '%s\n' "${LATTE_KWIN_SYSTEM_PLUGINS_DIR}"
+        return
+    fi
+    printf '%s/kwin/effects/plugins\n' "$(qt6_system_plugins_dir)"
+}
+
 # Best-effort unload before removing a system KWin effect binary so running KWin
 # instances do not keep a deleted module's D-Bus service and background state.
 unload_kwin_liquid_glass() {

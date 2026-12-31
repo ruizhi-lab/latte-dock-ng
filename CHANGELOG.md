@@ -1,57 +1,95 @@
+## [v1.6.0]
+
+### Added
+
+- Add **Custom** to the **Dock Style** selector alongside **Classic** and
+  **Modern** (default remains `Classic`). Classic and Modern apply preset
+  configurations to the same shared options; choosing Custom keeps current
+  values. When preset-controlled values no longer match either Classic or Modern,
+  Dock Style switches to `Custom` automatically (debounced and one-way, so an
+  explicit Custom choice is never snapped back). `dockStyle` stores KConfig Enum
+  integer indexes so Modern and Custom selections persist across config syncs.
+- Add `install.sh --install-kwin-glass` to install or update the bundled
+  `latteliquidglass.so` into the KWin system plugin directory atomically from a
+  user source install (unloads the running effect first, never overwrites a
+  package-owned file). Default user installs now also warn when an existing
+  system copy differs from the freshly built plugin.
+- Add `uninstall.sh --remove-kwin-glass` to explicitly remove an unmanaged
+  system-wide glass plugin copy after unloading the effect and checking package
+  ownership; dry runs only print the planned removal.
+
+### Changed
+
+- Make **Glass material** (Liquid Glass and Frosted Glass) a general background
+  effect for Modern and Classic styles and for both Dock and Panel modes instead
+  of a Modern floating-capsule feature. Material requests, QML acrylic/rim layers
+  and native blur fallback follow the view's background, radius and enabled
+  borders; Modern remains the macOS-like parameter preset.
+- Restore Classic's original v1.1.15 profile: slim non-floating background that
+  does not cover icons and sits flush at the screen edge (`panelSize=6` and
+  `screenEdgeMargin=-1` for Dock, `panelSize=100` for Panel type so PanelView
+  thickness predicates hold, `proportionIconSize=-1`, `zoomLevel=10` and default
+  indicator `activeStyle=0`). Modern keeps `panelSize=100` and ignores
+  `panelSize`/`screenEdgeMargin` in its thickness preset and Custom matching.
+- Centralize style preset values in `Default Dock.view.latte` `[DockPresets]`
+  groups shared by `stylePresetTable()` (preset switch, Restore Preset and Custom
+  comparison) and unify `-1` option fallback resolution in one C++ helper shared
+  by QML and `Indicator::isModernDockStyle`. `Indicator::isModernDockStyle` now
+  emits `isModernDockStyleChanged` from the live configuration map instead of
+  being a stale `CONSTANT` property.
+- User-local source uninstalls (`uninstall.sh --user`) now also best-effort
+  unload a running `latteliquidglass` KWin effect before removing plugin files.
+
+### Fixed
+
+- Keep **Edit Dock** blue canvas position exact on Wayland edges by using a
+  non-stacked `Role::ToolTip` surface (`panelSurface=false`) plus a bounded
+  `PlasmaWindow` compositor-geometry position verifier that reasserts position
+  in two distinct surface commits when KWin places the window internally.
+- Fix **Edit Dock** blue canvas `Stick On Top` / `Stick On Bottom` buttons on
+  vertical docks/panels appearing stacked at `(0,0)`, clipped with the wrong
+  label on top, or overlapping the length ruler: `SettingsOverlay` inputs are
+  explicitly qualified by `canvasRootReference` (eliminating self-shadowed
+  alias cycles), buttons use direct positions without stale dual anchors, and
+  Stick buttons and the length ruler share the side band in disjoint vertical
+  ranges with screen-edge margins.
+- Fix glass materials losing rounded corners and real shader rendering on
+  Classic slim non-floating bars: glass no longer zeroes all corners on
+  partial-border backgrounds and `computeLiquidGlassActive` now accepts thin
+  regions down to the KWin `8px` minimum instead of `16px`. Corners use
+  per-corner radii derived from `enabledBorders` (attached corners square, inner
+  corners theme/custom radius) across shader `uCornerRadii`, QML acrylic and
+  native blur fallback.
+- Fix Classic glass shadows appearing as a broad black horizontal band over or
+  next to thin transparent bars: default Classic glass now uses the
+  `enabledBorders`-aware theme SVG shadow with a transparent center; Modern
+  glass and explicit user shadow sizes keep their existing shadow handling.
+- Match KWin liquid/frosted glass regions to their exact Latte view via the
+  `#view#` containment id instead of the first matching window size, so multiple
+  same-sized docks or panels never render another view's material or rect.
+
+### Verification
+
+- Clean GCC and Clang Release builds with candidate version `1.6.0` and full CTest
+  suites (including `handbookdocumenttest`, `installscriptbehaviortest`,
+  `releaseversiontest` and `logoutsimulationtest`), local `qmllint` checks
+  (`added: []` / `removed: []` against the recorded local reference) and
+  `clang-tidy` checks.
+- Plasma Wayland runtime checks on an Arch Linux VM: Classic/Custom/Modern presets
+  and Custom persistence, glass corners and shadows on Dock and Panel modes,
+  wave zoom scaling with glass materials, Edit Dock blue canvas on all four edges,
+  and lock screen + DPMS screen off/on + unlock position retention (issue #68).
+- Local ShellCheck skipped (`shellcheck` not installed on build host; CI Build
+  runs ShellCheck on shell scripts). Local clazy skipped (`clazy-standalone` not
+  installed). Gentoo overlay runtime install is verified after publication.
+
 ## [v1.5.16]
 
 ### Fixed
 
-- Improve Classic glass shadows that appeared as a broad black horizontal band:
-  default Classic glass now uses the theme SVG shadow (`enabledBorders`-aware,
-  transparent center) instead of a 24px uniform `ShadowedRectangle` blur around
-  a transparent thin bar. Modern glass and user-specified shadow sizes keep
-  their existing shadow handling.
-
-- Fix glass materials losing rounded corners and real glass rendering on Classic
-  non-floating slim bars (`panelSize=6`, `screenEdgeMargin=-1`): enabling glass
-  zeroed `roundness` on partial-border backgrounds (squaring all four corners
-  through one scalar radius while forcing all four corner flags true) and
-  `computeLiquidGlassActive` rejected regions thinner than `16px`, falling back
-  to a flat square QML tint. Glass now uses per-corner radii derived from
-  `enabledBorders` (attached corners square, inner corners theme/custom radius)
-  across the shader, QML acrylic and blur mask, and activates down to the KWin
-  `8px` minimum region size.
-
-- Fix **Edit Dock** blue canvas appearing offset from the dock on Wayland edges
-  (for example stacked below a top dock): `CanvasConfigView` used a `Role::Panel`
-  shell surface so KWin placed it at a position different from
-  `positioner.canvasGeometry()`, misplacing both the blue tile and its cutout.
-  The canvas now uses a non-panel `Role::ToolTip` surface (`panelSurface=false`
-  in `SubConfigView`) with keep-above and `setPanelTakesFocus(false)` plus a
-  bounded `PlasmaWindow`-geometry position verifier that reasserts the target
-  position in two distinct surface commits when KWin moves it internally.
-- Fix the **Edit Dock** blue canvas `Stick On Top` / `Stick On Bottom` buttons
-  overlapping at `(0,0)` and being clipped at the narrow side canvas edges with
-  the wrong label on top: `SettingsOverlay` inputs were self-shadowed by its own
-  `latteViewReference` / `plasmoidReference` aliases. Inputs are now qualified by
-  `canvasRootReference`, and on vertical docks the Stick buttons and length ruler
-  are centered in the same side band with disjoint vertical spans and screen-edge
-  margins so they never overlap.
-- Restore Classic's original v1.1.15 slim non-floating profile that does not
-  cover icons and sits flush at the screen edge (`panelSize=6` and
-  `screenEdgeMargin=-1` for Dock, `screenEdgeMargin=-1` + `panelSize=100` for
-  Panel type so PanelView keeps its required thickness predicate;
-  `proportionIconSize=-1`, `zoomLevel=10` and default indicator `activeStyle=0`
-  on Classic switch), and add a `Custom` option to **Dock Style**
-  (default remains `Classic`). Choosing Classic or Modern applies that preset;
-  choosing Custom keeps current values; editing preset switches so values match
-  neither Classic nor Modern switches the selector to `Custom` automatically
-  (debounced, one-way only so a manual `Custom` choice is never snapped back;
-  Modern matching ignores `panelSize` and `screenEdgeMargin` since Modern
-  computes its own capsule thickness and floating gap).
 - Keep icons vertically centered inside the Modern capsule for default and glass
   materials by matching `tailThickness` to the Modern thickness padding so
   `headThickness` stays symmetric.
-- Match KWin liquid/frosted glass regions to their exact Latte view via the
-  `#view#` containment id instead of the first matching window size, so multiple
-  same-sized docks or panels in one process never render another view's material
-  or rect.
 - Eliminate the dark band at the bottom of Liquid Glass and Frosted Glass
   capsules near screen edges: the KWin glass effect now caches background in an
   offscreen texture across frames and blits only the damage rects repainted in
@@ -62,15 +100,6 @@
 
 ### Changed
 
-- Make **Glass material** (Liquid Glass and Frosted Glass) a general background
-  effect for Modern and Classic styles and for both Dock and Panel modes instead
-  of a Modern floating-capsule feature. Material requests, QML acrylic/rim layers
-  and native blur fallback now follow the view's background, radius and enabled
-  borders; QML glass overlay, KWin shader corners (protocol version 5) and native
-  blur fallback share one uniform glass corner radius and exact rectangle, and
-  the mismatched theme SVG shadow is replaced by a rounded glass shadow while a
-  material is selected. Modern remains the macOS-like parameter preset. Update
-  `architecture-contracts.md` and all 41 offline user guides.
 - Tune Modern default capsule geometry to macOS 27 proportions: shared
   `max(8, round(0.26 * iconSize))` thickness and length-end padding and an
   uncapped `max(10, round(0.34 * thickness))` corner radius across Modern

@@ -19,6 +19,7 @@ clean_install="true"
 purge_user_data="false"
 install_mode="auto"   # auto | user | system
 clean_build="false"
+install_kwin_glass="false"
 build_jobs=""         # empty = auto-detect from available memory
 build_dir_override="${LATTE_BUILD_DIR:-}"
 
@@ -118,6 +119,8 @@ Build options:
   --translations | --translations-stable
   --clean | --no-clean      Control upgrade cleanup (default: --clean)
   --clean-build             Recompile from scratch (default: incremental)
+  --install-kwin-glass      Also copy bundled liquid/frosted glass KWin effect to the
+                            system KWin plugin directory (atomic, asks sudo if needed)
   --purge-user-data         Wipe user config after a successful clean install
   --build-dir <path>        Build outside the source tree (or set LATTE_BUILD_DIR)
   --jobs N | -jN | --jobs=N Cap parallel compile jobs (default: auto-detect from memory).
@@ -151,6 +154,7 @@ while (($# > 0)); do
         --clean)              clean_install="true" ;;
         --no-clean)           clean_install="false" ;;
         --clean-build)        clean_build="true" ;;
+        --install-kwin-glass) install_kwin_glass="true" ;;
         --purge-user-data)    purge_user_data="true" ;;
         --translations)       l10n_auto_translations="ON"; l10n_branch="trunk" ;;
         --translations-stable) l10n_auto_translations="ON"; l10n_branch="stable" ;;
@@ -670,14 +674,52 @@ for candidate_dir in lib/qt6/plugins lib64/qt6/plugins lib/x86_64-linux-gnu/qt6/
     fi
 done
 if [[ -n "$kwin_effect_plugin" ]]; then
-    kwin_system_plugins="$(qt6_system_plugins_dir)/kwin/effects/plugins"
-    if [[ "$install_mode" == "user" ]]; then
+    kwin_system_plugins="$(kwin_system_plugins_dir)"
+    if [[ "$install_kwin_glass" == "true" ]]; then
+        system_glass_plugin="${kwin_system_plugins}/latteliquidglass.so"
+        if [[ -e "$system_glass_plugin" || -L "$system_glass_plugin" ]]; then
+            source "${script_dir}/scripts/check-system-package.sh"
+            printf '%s\n' "$system_glass_plugin" > "$stage_dir/glass-candidate.txt"
+            if ! glass_owned="$(find_package_owned_paths "$stage_dir/glass-candidate.txt")"; then
+                echo "Error: could not check package ownership for $system_glass_plugin." >&2
+                exit 1
+            fi
+            if [[ -n "$glass_owned" ]]; then
+                echo "Error: system glass effect is managed by a system package: $system_glass_plugin" >&2
+                echo "      Update or remove the distribution package instead of overwriting it." >&2
+                exit 1
+            fi
+        fi
+        dry_run="false"
+        unload_kwin_liquid_glass
+        glass_tmp="${kwin_system_plugins}/.latteliquidglass.so.tmp.$$"
+        if (( EUID == 0 )); then
+            mkdir -p -- "$kwin_system_plugins"
+            cp -- "$kwin_effect_plugin" "$glass_tmp"
+            chmod 755 "$glass_tmp"
+            mv -f -- "$glass_tmp" "$system_glass_plugin"
+        else
+            sudo mkdir -p -- "$kwin_system_plugins"
+            sudo cp -- "$kwin_effect_plugin" "$glass_tmp"
+            sudo chmod 755 "$glass_tmp"
+            sudo mv -f -- "$glass_tmp" "$system_glass_plugin"
+        fi
+        printf 'Info: Bundled glass effect installed/updated atomically to %s\n' "$system_glass_plugin"
+        echo "      Restart the Plasma session after installing or updating that binary so KWin loads the new binary."
+    elif [[ "$install_mode" == "user" ]]; then
         printf 'Info: Optional glass effect is outside KWin system plugin search paths: %s\n' "$kwin_effect_plugin"
         printf 'Info: Liquid Glass / Frosted Glass use native blur fallback unless you copy it system-wide:\n'
         printf '      sudo install -Dm755 "%s" "%s/latteliquidglass.so"\n' "$kwin_effect_plugin" "$kwin_system_plugins"
         echo "      Restart the Plasma session after installing or updating that binary so KWin loads the new binary."
+        if [[ -f "${kwin_system_plugins}/latteliquidglass.so" ]] && ! cmp -s -- "$kwin_effect_plugin" "${kwin_system_plugins}/latteliquidglass.so"; then
+            echo "      Warning: the existing system glass effect binary differs from this build:"
+            echo "               ${kwin_system_plugins}/latteliquidglass.so"
+            echo "               Re-run with --install-kwin-glass to update it atomically."
+        fi
     else
         printf 'Info: Bundled glass effect is in KWin plugin directory (%s). Restart the Plasma session if an older\n' "$kwin_system_plugins"
         echo "      effect binary was already loaded in this session so KWin loads the new binary."
     fi
+elif [[ "$install_kwin_glass" == "true" ]]; then
+    echo "Info: --install-kwin-glass requested, but this build did not produce latteliquidglass.so (KWin headers missing?)."
 fi

@@ -616,6 +616,53 @@ esac
     assert "kwin/effects/plugins" in kwin_info and "outside KWin system plugin search paths" in kwin_info, kwin_info
     assert "Restart the Plasma session after installing or updating that binary" in kwin_info, kwin_info
 
+    kwin_sys_dir = test_root / "kwin-system-plugins"
+    kwin_env = dict(install_environment, LATTE_KWIN_SYSTEM_PLUGINS_DIR=str(kwin_sys_dir), LATTE_TEST_WITH_KWIN_PLUGIN="1")
+    opt_install = [*debug_command, "--install-kwin-glass"]
+    subprocess.run(opt_install, env=kwin_env, check=True, stdout=subprocess.DEVNULL)
+    sys_glass = kwin_sys_dir / "latteliquidglass.so"
+    assert sys_glass.is_file() and sys_glass.read_text() == "kwin effect\n"
+    assert sys_glass.stat().st_mode & 0o111
+    assert not list(kwin_sys_dir.glob(".latteliquidglass.so.tmp.*"))
+
+    sys_glass.write_text("old kwin effect\n")
+    default_info = subprocess.run(debug_command, env=kwin_env, check=True, capture_output=True, text=True).stdout
+    assert sys_glass.read_text() == "old kwin effect\n"
+    assert "outside KWin system plugin search paths" in default_info and "--install-kwin-glass" in default_info
+
+    blocked_glass = subprocess.run(
+        opt_install, env=dict(kwin_env, LATTE_TEST_OWNED_PATH=str(sys_glass), LATTE_TEST_PATH_MANAGER="dpkg-query"),
+        capture_output=True, text=True,
+    )
+    assert blocked_glass.returncode != 0 and sys_glass.read_text() == "old kwin effect\n", blocked_glass
+
+    help_i = subprocess.run(["bash", str(install_source / "install.sh"), "--help"], check=True, capture_output=True, text=True).stdout
+    assert "--install-kwin-glass" in help_i
+    help_u = subprocess.run(["bash", str(install_source / "uninstall.sh"), "--help"], check=True, capture_output=True, text=True).stdout
+    assert "--remove-kwin-glass" in help_u
+
+    user_uninstall_cmd = ["bash", str(install_source / "uninstall.sh"), "--user"]
+    before_log = qdbus_log.read_text() if qdbus_log.exists() else ""
+    subprocess.run(user_uninstall_cmd, env=kwin_env, check=True, stdout=subprocess.DEVNULL)
+    assert "unloadEffect latteliquidglass" in qdbus_log.read_text()[len(before_log):]
+    assert sys_glass.is_file()
+
+    blocked_rm_glass = subprocess.run(
+        [*user_uninstall_cmd, "--remove-kwin-glass"],
+        env=dict(kwin_env, LATTE_TEST_OWNED_PATH=str(sys_glass), LATTE_TEST_PATH_MANAGER="dpkg-query"),
+        capture_output=True, text=True,
+    )
+    assert blocked_rm_glass.returncode != 0 and sys_glass.is_file(), blocked_rm_glass
+
+    dry_rm = subprocess.run([*user_uninstall_cmd, "--remove-kwin-glass", "--dry-run"], env=kwin_env, check=True, capture_output=True, text=True)
+    assert sys_glass.is_file() and str(sys_glass) in dry_rm.stdout
+
+    subprocess.run([*user_uninstall_cmd, "--remove-kwin-glass"], env=kwin_env, check=True, stdout=subprocess.DEVNULL)
+    assert not sys_glass.exists()
+
+    # Restore the Debug user tree for the checks below.
+    subprocess.run(debug_command, env=kwin_env, check=True, stdout=subprocess.DEVNULL)
+
     assert debug_wrapper.is_file()
     assert "NoDisplay=true" in debug_desktop.read_text()
     assert f"Exec={debug_prefix}/bin/latte-dock-ng" in debug_desktop.read_text()
