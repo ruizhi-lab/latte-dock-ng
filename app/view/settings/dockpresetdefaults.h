@@ -163,15 +163,13 @@ stylePresetTable(KConfigLoader *schema, const KConfigGroup &styles, bool panelBe
             values.insert(key, group.readEntry(key, def));
         }
 
-        QStringList compare;
-        if (name == QLatin1String("Classic")) {
+        const bool classic = (name == QLatin1String("Classic"));
+        const QStringList compare = classic ? classicCompareKeys() : modernCompareKeys();
+        if (classic) {
             values.insert(QStringLiteral("panelSize"), panelBehavior ? kPanelBehaviorPanelSize : values.value(QStringLiteral("panelSize"), kClassicDefaultPanelSize).toInt());
             if (currentIconSize > kLegacyOversizedIconLimit) {
                 values.insert(QStringLiteral("iconSize"), kLegacyResetIconSize);
             }
-            compare = classicCompareKeys();
-        } else {
-            compare = modernCompareKeys();
         }
 
         QVariantMap entry;
