@@ -222,6 +222,7 @@ private Q_SLOTS:
     void panelShadowSelectionMatrixIsStable();
     void liquidGlassFallbackContractIsStable();
     void switchingDockTypePreservesWheelAction();
+    void styleAndViewTypePresetsUseFullBackgroundThickness();
     void layoutDetailsExposeCustomColorSchemeSelector();
     void showWindowAnimationContractMovedToQmlSmokeTest();
     void parabolicItemContractMovedToQmlSmokeTest();
@@ -2463,6 +2464,34 @@ void SourceContractTest::liquidGlassFallbackContractIsStable()
     const QString cmakeSource = withoutComments(QString::fromUtf8(cmakeFile.readAll()));
     QVERIFY(cmakeSource.contains(QStringLiteral("find_package(KWin ${PLASMA_MIN_VERSION} QUIET CONFIG)")));
     QVERIFY(cmakeSource.contains(QStringLiteral("if(TARGET KWin::kwin)")));
+}
+
+void SourceContractTest::styleAndViewTypePresetsUseFullBackgroundThickness()
+{
+    QFile appearanceFile(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/pages/AppearanceConfig.qml"));
+    QVERIFY(appearanceFile.open(QFile::ReadOnly));
+    const QString appearanceSource = withoutComments(QString::fromUtf8(appearanceFile.readAll()));
+    const int presetPos = appearanceSource.indexOf(QStringLiteral("function applyDockStylePreset(styleValue)"));
+    QVERIFY(presetPos >= 0);
+    const QString presetBody = appearanceSource.mid(presetPos, appearanceSource.indexOf(QStringLiteral("\n        }"), presetPos) - presetPos);
+    QVERIFY(presetBody.contains(QStringLiteral("page.dockConfiguration.panelSize = 100;")));
+
+    QFile behaviorFile(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/pages/BehaviorConfig.qml"));
+    QVERIFY(behaviorFile.open(QFile::ReadOnly));
+    const QString behaviorSource = withoutComments(QString::fromUtf8(behaviorFile.readAll()));
+    QVERIFY(behaviorSource.contains(QStringLiteral("config.panelSize = 100;")));
+    QVERIFY(!behaviorSource.contains(QStringLiteral("panelSize = panel ? 100 : 5")));
+
+    QFile schemaFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/config/main.xml"));
+    QVERIFY(schemaFile.open(QFile::ReadOnly));
+    const QString schemaSource = QString::fromUtf8(schemaFile.readAll());
+    QVERIFY(schemaSource.contains(QStringLiteral("<entry name=\"panelSize\" type=\"Int\">\n      <default>100</default>")));
+
+    for (const QString &name : {QStringLiteral("Default Dock.view.latte"), QStringLiteral("Default.layout.latte")}) {
+        QFile templateFile(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/templates/") + name);
+        QVERIFY(templateFile.open(QFile::ReadOnly));
+        QVERIFY(QString::fromUtf8(templateFile.readAll()).contains(QStringLiteral("panelSize=100")));
+    }
 }
 
 void SourceContractTest::switchingDockTypePreservesWheelAction()

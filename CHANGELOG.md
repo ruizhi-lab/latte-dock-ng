@@ -2,6 +2,13 @@
 
 ### Fixed
 
+- Fix Classic backgrounds collapsing to a thin strip at the screen edge (losing
+  rounded corners) after switching from Modern or switching Dock from Panel,
+  where low `panelSize` values (5–6%) leaked into Classic's percentage-based
+  thickness formula. Schema and Default Dock templates now default `panelSize`
+  to full thickness (100%), and Modern/Classic and Dock/Panel preset switches
+  explicitly write `panelSize=100` (Modern ignores `panelSize` in its own
+  thickness preset).
 - Keep icons vertically centered inside the Modern capsule for default and glass
   materials by matching `tailThickness` to the Modern thickness padding so
   `headThickness` stays symmetric.

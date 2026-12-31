@@ -125,7 +125,7 @@
       <default>true</default>
     </entry>
     <entry name="panelSize" type="Int">
-      <default>6</default>
+      <default>100</default>
     </entry>
     <entry name="panelShadows" type="Bool">
       <default>true</default>

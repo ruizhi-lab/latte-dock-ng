@@ -10,7 +10,11 @@
   Dock/Panel keeps screen, edge, widgets, and order. Reload applies no preset.
   Panel behavior follows the effective type. Modern/Classic share controls.
   Use the saved style for older layouts with unset options and verify parity
-  for equivalent settings. Default Modern capsule geometry uses thickness and
+  for equivalent settings. Modern/Classic and Dock/Panel preset switches write
+  `panelSize=100` (full background thickness; Modern ignores `panelSize` in its
+  own thickness formula) and the schema/Default Dock default is `100`, so low
+  Modern-era values never collapse Classic's percentage-based background
+  thickness and rounded corners. Default Modern capsule geometry uses thickness and
   length-end padding `max(8, round(0.26 * iconSize))` (`max(8, round(0.26 * maxIconSize))`
   for max) and corner radius `max(10, round(0.34 * thickness))` when
   `backgroundRadius` is unset, shared by default and glass-material Modern modes.

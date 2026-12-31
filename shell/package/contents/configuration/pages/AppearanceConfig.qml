@@ -124,6 +124,7 @@ PlasmaComponents.Page {
             for (var option of presetOptions) {
                 page.dockConfiguration[option.key] = value;
             }
+            page.dockConfiguration.panelSize = 100;
 
             if (value === 1 && page.latteView && page.latteView.indicator) {
                 page.latteView.indicator.type = "org.kde.latte.default";
