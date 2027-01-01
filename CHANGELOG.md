@@ -1,3 +1,14 @@
+## [v1.6.3]
+
+### Fixed
+
+- Restrict dock input masks to non-empty regions so an empty or invalid input
+  geometry can never clear the window mask and make the whole dock thickness
+  capture mouse events from other windows.
+- Fix input mask updates being skipped by an invalid `metrics.margins` guard
+  and correct the screen-edge margin reference used for animated floating-gap
+  input thickness.
+
 ## [v1.6.2]
 
 ### Fixed

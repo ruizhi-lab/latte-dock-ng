@@ -1432,8 +1432,21 @@ void SourceContractTest::viewTeardownBindingsGuardNullVisibilityAndMetrics()
     QVERIFY(inputFn > maskFn);
     const QString maskBody = vis.mid(maskFn, 400);
     QVERIFY(maskBody.contains(QStringLiteral("!metrics.mask")));
-    const QString inputBody = vis.mid(inputFn, 500);
-    QVERIFY(inputBody.contains(QStringLiteral("!metrics.margins")));
+    const int nextInputFn = vis.indexOf(QStringLiteral("\n    function "), inputFn + 1);
+    const QString inputBody = vis.mid(inputFn, nextInputFn > inputFn ? nextInputFn - inputFn : -1);
+    QVERIFY(inputBody.contains(QStringLiteral("!metrics.mask")));
+    QVERIFY(!inputBody.contains(QStringLiteral("metrics.margins")));
+    QVERIFY(inputBody.contains(QStringLiteral("if (inputGeometry.width <= 0 || inputGeometry.height <= 0)")));
+
+    QFile effectsSource(QStringLiteral(LATTE_SOURCE_DIR "/app/view/effects.cpp"));
+    QVERIFY(effectsSource.open(QFile::ReadOnly));
+    const QString effectsCode = QString::fromUtf8(effectsSource.readAll());
+    const int setInputMaskFn = effectsCode.indexOf(QStringLiteral("void Effects::setInputMask(QRect area)"));
+    QVERIFY(setInputMaskFn >= 0);
+    const int setInputMaskEnd = effectsCode.indexOf(QStringLiteral("\n}"), setInputMaskFn);
+    const QString setInputMaskBody = effectsCode.mid(setInputMaskFn, setInputMaskEnd - setInputMaskFn);
+    QVERIFY(setInputMaskBody.contains(QStringLiteral("area.width() > 0 && area.height() > 0")));
+    QVERIFY(setInputMaskBody.contains(QStringLiteral("QRect(-1, -1, 1, 1)")));
 }
 
 void SourceContractTest::themeChangeRefreshesFrameSvgWithoutConfigToggle()

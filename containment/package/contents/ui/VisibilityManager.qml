@@ -335,7 +335,7 @@ Item{
     }
 
     function updateInputGeometry() {
-        if (!latteView || !latteView.effects || !latteView.visibility || !metrics || !metrics.mask || !metrics.mask.thickness || !metrics.margins || !metrics.totals) { // qmllint disable unqualified
+        if (!latteView || !latteView.effects || !latteView.visibility || !metrics || !metrics.mask || !metrics.mask.thickness || !metrics.totals) { // qmllint disable unqualified
             return;
         }
 
@@ -352,7 +352,7 @@ Item{
             if (latteView.visibility.isHidden) {
                 inputThickness = metrics.mask.thickness.hidden;
             } else if (root.hasFloatingGapInputEventsDisabled) {
-                inputThickness = animated ? metrics.mask.thickness.zoomedForItems - metrics.margins.screenEdge : metrics.totals.thickness;
+                inputThickness = animated ? metrics.mask.thickness.zoomedForItems - metrics.mask.screenEdge : metrics.totals.thickness;
             } else {
                 inputThickness = animated ? metrics.mask.thickness.zoomedForItems : metrics.mask.screenEdge + metrics.totals.thickness;
             }
@@ -406,6 +406,10 @@ Item{
 
             if (latteView.visibility.isSidebar && latteView.visibility.isHidden) {
                 //! this way we make sure than no input is accepted anywhere
+                inputGeometry = Qt.rect(-1, -1, 1, 1);
+            }
+
+            if (inputGeometry.width <= 0 || inputGeometry.height <= 0) {
                 inputGeometry = Qt.rect(-1, -1, 1, 1);
             }
 

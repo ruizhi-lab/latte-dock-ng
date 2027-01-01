@@ -587,7 +587,8 @@ void Effects::setInputMask(QRect area)
     m_inputMask = area;
 
     // Under Wayland mask() is providing the input area.
-    m_view->setMask(area);
+    // An empty QRegion clears the mask and exposes the whole window to input.
+    m_view->setMask(area.width() > 0 && area.height() > 0 ? area : QRect(-1, -1, 1, 1));
 
     Q_EMIT inputMaskChanged();
 }
