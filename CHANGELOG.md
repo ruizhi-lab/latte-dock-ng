@@ -1,3 +1,13 @@
+## [Unreleased]
+
+### Fixed
+
+- Fix excessive RAM and VRAM growth when switching Dock Style presets or
+  changing dock thickness, margins or floating gaps. Strut reservation windows
+  were full `QQuickView` instances recreated on every strut rectangle change,
+  rebuilding their scene graph and GL contexts each time. Strut surfaces are
+  now plain `QWindow`s with no QML scene graph and are updated in place.
+
 ## [v1.6.1]
 
 ### Changed

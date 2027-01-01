@@ -1360,6 +1360,15 @@ void SourceContractTest::waylandStrutGhostWindowBindsLayerShellScreen()
     QVERIFY(visibility.contains(QStringLiteral("acceptableStruts(screen->geometry())")));
     QVERIFY(visibility.contains(QStringLiteral("setViewStruts(*m_latteView, *screen,")));
     QVERIFY(source.contains(QStringLiteral("w->configure(location, rect, &screen)")));
+    QVERIFY(source.contains(QStringLiteral("class Private::GhostWindow : public QWindow")));
+    QVERIFY(!source.contains(QStringLiteral("class Private::GhostWindow : public QQuickView")));
+
+    const int strutsStart = source.indexOf(QStringLiteral("void WaylandInterface::setViewStruts("));
+    const int strutsEnd = source.indexOf(QStringLiteral("void WaylandInterface::switchToNextVirtualDesktop()"), strutsStart);
+    QVERIFY(strutsStart >= 0);
+    QVERIFY(strutsEnd > strutsStart);
+    const QString strutsBody = source.mid(strutsStart, strutsEnd - strutsStart);
+    QVERIFY(!strutsBody.contains(QStringLiteral("delete m_ghostWindows.take(&view)")));
 }
 
 void SourceContractTest::launchersRestoreContractMovedToQmlSmokeTest()

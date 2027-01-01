@@ -25,7 +25,12 @@
 #include <QTimer>
 #include <algorithm>
 #include <QApplication>
-#include <QQuickView>
+#include <QBackingStore>
+#include <QExposeEvent>
+#include <QPainter>
+#include <QPaintEvent>
+#include <QWindow>
+#include <memory>
 // KDE
 #include <KWindowSystem>
 #include <KWayland/Client/plasmawindowmanagement.h>
@@ -52,7 +57,7 @@ inline bool appIdMatches(const QString &windowAppId, const QString &requestedApp
 
 }
 
-class Private::GhostWindow : public QQuickView
+class Private::GhostWindow : public QWindow
 {
     Q_OBJECT
 
@@ -69,7 +74,7 @@ public:
         QSurfaceFormat fmt = format();
         fmt.setAlphaBufferSize(8);
         setFormat(fmt);
-        setColor(QColor(Qt::transparent));
+        m_backingStore = std::make_unique<QBackingStore>(this);
 
         connect(m_waylandInterface, &WindowSystem::AbstractWindowInterface::latteWindowAdded, this, &GhostWindow::identifyWinId);
     }
@@ -177,13 +182,47 @@ public:
 
         m_validGeometry = rect;
 
+        const bool horizontalEdge = (location == Plasma::Types::TopEdge || location == Plasma::Types::BottomEdge);
         if (!isVisible()) {
             qCDebug(latteWm) << "wayland ghost window surface was created...";
             show();
+        } else {
+            resize(horizontalEdge ? qMax(1, width()) : visualThickness,
+                   horizontalEdge ? visualThickness : qMax(1, height()));
+            render();
+        }
+    }
+
+    void paintEvent(QPaintEvent *) override { render(); }
+
+    void exposeEvent(QExposeEvent *) override
+    {
+        if (isExposed()) {
+            render();
         }
     }
 
     WindowSystem::WaylandInterface *m_waylandInterface{nullptr};
+    std::unique_ptr<QBackingStore> m_backingStore;
+
+    //! Render and flush a transparent 1px strip so wl_surface is committed and
+    //! KWin applies the layer-shell exclusive_zone without a GL context.
+    void render()
+    {
+        if (size().isEmpty()) {
+            return;
+        }
+
+        m_backingStore->resize(size());
+        const QRegion region(QRect(QPoint(0, 0), size()));
+        m_backingStore->beginPaint(region);
+        QPainter painter(m_backingStore->paintDevice());
+        painter.setCompositionMode(QPainter::CompositionMode_Source);
+        painter.fillRect(region.boundingRect(), QColor(0, 0, 0, 0));
+        painter.end();
+        m_backingStore->endPaint();
+        m_backingStore->flush(region);
+    }
 
     //! geometry() function under wayland does not return nice results
     QRect m_validGeometry;
@@ -450,8 +489,6 @@ void WaylandInterface::setViewExtraFlags(QObject *view, bool isPanelWindow, Latt
 
 void WaylandInterface::setViewStruts(QWindow &view, QScreen &screen, const QRect &rect, Plasma::Types::Location location)
 {
-    //! Cache check: skip expensive GhostWindow (QQuickView + LayerShell
-    //! surface) recreate when strut parameters are unchanged.
     const QString screenName = screen.name();
     auto it = m_strutCache.find(&view);
 
@@ -464,15 +501,13 @@ void WaylandInterface::setViewStruts(QWindow &view, QScreen &screen, const QRect
 
     m_strutCache[&view] = {rect, location, screenName};
 
-    //! Recreate the ghost window only when parameters actually changed.
-    //! LayerShellQt exclusive_zone updates on an existing surface may not be
-    //! picked up by KWin reliably (e.g. when switching dock styles).
-    if (m_ghostWindows.contains(&view)) {
-        delete m_ghostWindows.take(&view);
+    //! Reuse the LayerShell strut window instead of recreating a QQuickView
+    //! (and its scene graph GL context) on every thickness or margin change.
+    Private::GhostWindow *w = m_ghostWindows.value(&view, nullptr);
+    if (!w) {
+        w = new Private::GhostWindow(this);
+        m_ghostWindows[&view] = w;
     }
-
-    auto w = new Private::GhostWindow(this);
-    m_ghostWindows[&view] = w;
 
     //! In Plasma 6, PanelBehavior is deprecated and ignored by KWin.
     //! Struts are now set via the zwlr_layer_shell_v1 protocol using

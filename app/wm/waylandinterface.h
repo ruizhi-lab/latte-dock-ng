@@ -136,8 +136,8 @@ private:
     friend class Private::GhostWindow;
     mutable QMap<QWindow *, Private::GhostWindow *> m_ghostWindows;
 
-    //! Cache last strut parameters per view to avoid recreating GhostWindow
-    //! (a heavy QQuickView with Wayland layer-shell surface) when nothing changed.
+    //! Cache last strut parameters per view to skip redundant configure calls
+    //! on the strut LayerShell surface when nothing changed.
     struct StrutCacheEntry
     {
         QRect rect;
