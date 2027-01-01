@@ -18,6 +18,11 @@
   multiple full layout reloads, skip redundant preset key writes, and refresh
   theme SVG margins via a local border-refresh pulse without toggling
   `panelShadows` in saved configuration.
+- Replace the scene-graph `QQuickView` base of edge and floating-gap helper
+  windows (`SubWindow`, used by `ScreenEdgeGhostWindow` and `FloatingGapWindow`)
+  with a plain `QWindow` plus `QBackingStore` mask-frame commits so screen-edge
+  AutoHide input strips no longer allocate per-window render threads and GL
+  contexts.
 
 ## [v1.6.1]
 

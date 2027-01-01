@@ -212,6 +212,7 @@ private Q_SLOTS:
     void viewTeardownBindingsGuardNullVisibilityAndMetrics();
     void themeChangeRefreshesFrameSvgWithoutConfigToggle();
     void singleModeLayoutSwitchDebouncesPendingReloads();
+    void helperSubWindowsUsePlainQWindowBackingStore();
     void launchersRestoreContractMovedToQmlSmokeTest();
     void activitiesDelegatePaintSkipsUnknownActivityIds();
     void sessionShutdownHandlingMatchesStableWaylandPath();
@@ -1474,6 +1475,30 @@ void SourceContractTest::singleModeLayoutSwitchDebouncesPendingReloads()
     QVERIFY(headerFile.open(QFile::ReadOnly));
     const QString header = QString::fromUtf8(headerFile.readAll());
     QVERIFY(header.contains(QStringLiteral("QTimer m_singleModeInitTimer;")));
+}
+
+void SourceContractTest::helperSubWindowsUsePlainQWindowBackingStore()
+{
+    QFile headerFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/helpers/subwindow.h"));
+    QVERIFY(headerFile.open(QFile::ReadOnly));
+    const QString header = QString::fromUtf8(headerFile.readAll());
+    QVERIFY(header.contains(QStringLiteral("class SubWindow : public QWindow")));
+    QVERIFY(!header.contains(QStringLiteral("QQuickView")));
+
+    QFile cppFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/helpers/subwindow.cpp"));
+    QVERIFY(cppFile.open(QFile::ReadOnly));
+    const QString cpp = withoutComments(QString::fromUtf8(cppFile.readAll()));
+    QVERIFY(cpp.contains(QStringLiteral("std::make_unique<QBackingStore>(this)")));
+    QVERIFY(!cpp.contains(QStringLiteral("setColor(")));
+    QVERIFY(!cpp.contains(QStringLiteral("QQuickView")));
+
+    for (const QString &name : {QStringLiteral("screenedgeghostwindow.cpp"), QStringLiteral("floatinggapwindow.cpp")}) {
+        QFile f(QStringLiteral(LATTE_SOURCE_DIR "/app/view/helpers/") + name);
+        QVERIFY(f.open(QFile::ReadOnly));
+        const QString src = QString::fromUtf8(f.readAll());
+        QVERIFY(!src.contains(QStringLiteral("setColor(")));
+        QVERIFY(!src.contains(QStringLiteral("setSource(")));
+    }
 }
 
 void SourceContractTest::launchersRestoreContractMovedToQmlSmokeTest()

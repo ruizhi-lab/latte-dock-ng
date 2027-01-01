@@ -14,7 +14,7 @@
 // Qt
 #include <QObject>
 #include <QPointer>
-#include <QQuickView>
+#include <QWindow>
 #include <QScreen>
 #include <QTimer>
 

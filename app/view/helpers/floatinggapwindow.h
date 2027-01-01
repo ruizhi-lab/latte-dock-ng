@@ -13,7 +13,7 @@
 
 // Qt
 #include <QObject>
-#include <QQuickView>
+#include <QWindow>
 #include <QTimer>
 
 namespace KWayland {

@@ -11,7 +11,6 @@
 // Qt
 #include <QDebug>
 #include <QSurfaceFormat>
-#include <QQuickView>
 #include <QTimer>
 
 // KDE
@@ -35,8 +34,6 @@ FloatingGapWindow::FloatingGapWindow(Latte::View *view) :
         m_showColor.setAlpha(0);
         m_hideColor.setAlpha(1);
     }
-
-    setColor(m_showColor);
 
     //! this timer is used in order to identify if mouse is still present in sensitive floating
     //! areas and in such case to prevent a real-floating view to hide itself

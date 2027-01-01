@@ -12,7 +12,6 @@
 // Qt
 #include <QDebug>
 #include <QSurfaceFormat>
-#include <QQuickView>
 #include <QTimer>
 
 // KDE
@@ -38,13 +37,11 @@ ScreenEdgeGhostWindow::ScreenEdgeGhostWindow(Latte::View *view, QScreen *targetS
         m_hideColor.setAlpha(1);
     }
 
-    setColor(m_showColor);
-
     connect(m_latteView->positioner(), &Latte::ViewPart::Positioner::slideOffsetChanged, this, &ScreenEdgeGhostWindow::updateGeometry);
 
     if (m_targetScreen) {
         setScreen(m_targetScreen);
-        connect(m_latteView, &QQuickView::screenChanged, this, [this]() {
+        connect(m_latteView, &QWindow::screenChanged, this, [this]() {
             if (m_targetScreen) {
                 setScreen(m_targetScreen);
             }

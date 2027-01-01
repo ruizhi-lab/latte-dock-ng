@@ -12,8 +12,14 @@
 
 // Qt
 #include <QObject>
-#include <QQuickView>
+#include <QPointer>
+#include <QWindow>
 #include <QTimer>
+#include <memory>
+
+class QBackingStore;
+class QPaintEvent;
+class QExposeEvent;
 
 namespace KWayland {
 namespace Client {
@@ -33,7 +39,7 @@ namespace ViewPart {
 //!
 //! This window is responsible to provide a common window base for ViewPart::Helpers
 
-class SubWindow : public QQuickView
+class SubWindow : public QWindow
 {
     Q_OBJECT
 
@@ -60,6 +66,9 @@ Q_SIGNALS:
 
 protected:
     bool event(QEvent *ev) override;
+    void paintEvent(QPaintEvent *ev) override;
+    void exposeEvent(QExposeEvent *ev) override;
+    void renderMaskFrame();
 
     virtual QString validTitlePrefix() const;
 
@@ -105,6 +114,7 @@ protected:
     QPointer<Latte::Corona> m_corona;
 
     Latte::WindowSystem::WindowId m_trackedWindowId;
+    std::unique_ptr<QBackingStore> m_backingStore;
     KWayland::Client::PlasmaShellSurface *m_shellSurface{nullptr};
 };
 

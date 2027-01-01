@@ -12,9 +12,14 @@
 #include "../visibilitymanager.h"
 
 // Qt
+#include <QBackingStore>
+#include <QColor>
 #include <QDebug>
+#include <QExposeEvent>
+#include <QPainter>
+#include <QPaintEvent>
 #include <QSurfaceFormat>
-#include <QQuickView>
+#include <QWindow>
 #include <QTimer>
 
 // KDE
@@ -36,8 +41,10 @@ SubWindow::SubWindow(Latte::View *view, QString debugType) :
     m_hideColor = QColor(Qt::transparent);
 
     setTitle(validTitle());
-    setColor(m_showColor);
-    setDefaultAlphaBuffer(true);
+    QSurfaceFormat fmt = format();
+    fmt.setAlphaBufferSize(8);
+    setFormat(fmt);
+    m_backingStore = std::make_unique<QBackingStore>(this);
 
     setFlags(Qt::FramelessWindowHint
              | Qt::WindowStaysOnTopHint
@@ -48,17 +55,17 @@ SubWindow::SubWindow(Latte::View *view, QString debugType) :
     m_fixGeometryTimer.setInterval(500);
     connect(&m_fixGeometryTimer, &QTimer::timeout, this, &SubWindow::fixGeometry);
 
-    connect(this, &QQuickView::xChanged, this, &SubWindow::startGeometryTimer);
-    connect(this, &QQuickView::yChanged, this, &SubWindow::startGeometryTimer);
-    connect(this, &QQuickView::widthChanged, this, &SubWindow::startGeometryTimer);
-    connect(this, &QQuickView::heightChanged, this, &SubWindow::startGeometryTimer);
+    connect(this, &QWindow::xChanged, this, &SubWindow::startGeometryTimer);
+    connect(this, &QWindow::yChanged, this, &SubWindow::startGeometryTimer);
+    connect(this, &QWindow::widthChanged, this, &SubWindow::startGeometryTimer);
+    connect(this, &QWindow::heightChanged, this, &SubWindow::startGeometryTimer);
 
     connect(this, &SubWindow::calculatedGeometryChanged, this, &SubWindow::fixGeometry);
 
     connect(m_latteView, &Latte::View::absoluteGeometryChanged, this, &SubWindow::updateGeometry);
     connect(m_latteView, &Latte::View::screenGeometryChanged, this, &SubWindow::updateGeometry);
     connect(m_latteView, &Latte::View::locationChanged, this, &SubWindow::updateGeometry);
-    connect(m_latteView, &QQuickView::screenChanged, this, [this]() {
+    connect(m_latteView, &QWindow::screenChanged, this, [this]() {
         setScreen(m_latteView->screen());
         updateGeometry();
     });
@@ -90,6 +97,8 @@ SubWindow::~SubWindow()
     for (auto &c : connectionsHack) {
         disconnect(c);
     }
+
+    m_backingStore.reset();
 
     if (m_shellSurface) {
         delete m_shellSurface;
@@ -148,6 +157,8 @@ void SubWindow::fixGeometry()
         if (m_shellSurface) {
             m_shellSurface->setPosition(m_calculatedGeometry.topLeft());
         }
+
+        renderMaskFrame();
     }
 }
 
@@ -206,9 +217,39 @@ bool SubWindow::event(QEvent *e)
         m_corona->wm()->setViewExtraFlags(this);
     }
 
-    return QQuickView::event(e);
+    return QWindow::event(e);
 }
 
+void SubWindow::paintEvent(QPaintEvent *)
+{
+    renderMaskFrame();
+}
+
+void SubWindow::exposeEvent(QExposeEvent *)
+{
+    if (isExposed()) {
+        renderMaskFrame();
+    }
+}
+
+void SubWindow::renderMaskFrame()
+{
+    //! Commit a transparent frame with QBackingStore so mask and geometry updates
+    //! reach wl_surface without a QQuickView scene graph or GL context.
+    if (!m_backingStore || size().isEmpty()) {
+        return;
+    }
+
+    m_backingStore->resize(size());
+    const QRegion region(QRect(QPoint(0, 0), size()));
+    m_backingStore->beginPaint(region);
+    QPainter painter(m_backingStore->paintDevice());
+    painter.setCompositionMode(QPainter::CompositionMode_Source);
+    painter.fillRect(region.boundingRect(), m_debugMode ? m_showColor : QColor(Qt::transparent));
+    painter.end();
+    m_backingStore->endPaint();
+    m_backingStore->flush(region);
+}
 
 void SubWindow::hideWithMask()
 {
@@ -217,9 +258,7 @@ void SubWindow::hideWithMask()
     }
 
     setMask(VisibilityManager::ISHIDDENMASK);
-
-    //! repaint in order to update mask immediately
-    setColor(m_hideColor);
+    renderMaskFrame();
 }
 
 void SubWindow::showWithMask()
@@ -229,9 +268,7 @@ void SubWindow::showWithMask()
     }
 
     setMask(QRegion());
-
-    //! repaint in order to update mask immediately
-    setColor(m_showColor);
+    renderMaskFrame();
 }
 
 }
