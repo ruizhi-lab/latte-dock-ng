@@ -1390,14 +1390,11 @@ PlasmaComponents.Page {
                         text: i18n("Shadows")
                         tooltip: i18n("Background shows its shadows")
                         checkable: true
+                        checked: plasmoid.configuration.panelShadows
                         enabled: showBackground.checked && page.themeExtended.hasShadow
 
-                        readonly property int panelShadows: plasmoid.configuration.panelShadows
-
-                        onPanelShadowsChanged: checked = panelShadows
-
                         onClicked: {
-                            plasmoid.configuration.panelShadows  = checked
+                            plasmoid.configuration.panelShadows = checked
                         }
                     }
 

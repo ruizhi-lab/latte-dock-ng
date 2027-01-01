@@ -58,7 +58,10 @@
   shadow (`shadowsSvgItem`, transparent center so blur never covers transparent
   glass), whereas Modern glass and explicit user shadow sizes use a
   `Kirigami.ShadowedRectangle` whose `corners` radii match the glass
-  rectangle (respecting `panelShadows`, user shadow size and visibility). The plugin renders below the window surface, clipped
+  rectangle (respecting `panelShadows`, user shadow size and visibility).
+  `panelShadows` defaults to `true` in Classic and `false` in the Modern preset
+  (`[DockPresets][Modern]`), and its Edit Dock button binds `checked` directly to
+  `plasmoid.configuration.panelShadows` so the button `id` never shadows `checked`. The plugin renders below the window surface, clipped
   to the KWin `deviceRegion` damage region so icons outside a partial repaint are
   not overwritten without being redrawn, and only when its `protocolVersion()`
   D-Bus slot matches the client's expected version (an older cached KWin plugin

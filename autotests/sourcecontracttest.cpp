@@ -2375,6 +2375,12 @@ void SourceContractTest::panelShadowSelectionMatrixIsStable()
     QVERIFY(backgroundSource.contains(QStringLiteral("return barLine.customUserShadowIsEnabled ? barLine.customShadow : barLine.modernDefaultShadowSize;")));
     QVERIFY(backgroundSource.contains(QStringLiteral("|| (barLine.glassMaterialSelected && barLine.modernDockStyle)")));
     QVERIFY(backgroundSource.contains(QStringLiteral("if (!barLine.modernDockStyle && !barLine.customUserShadowIsEnabled) {")));
+
+    QFile appearanceFile(QStringLiteral(LATTE_SOURCE_DIR "/shell/package/contents/configuration/pages/AppearanceConfig.qml"));
+    QVERIFY(appearanceFile.open(QFile::ReadOnly));
+    const QString appearanceSource = withoutComments(QString::fromUtf8(appearanceFile.readAll()));
+    QVERIFY(appearanceSource.contains(QStringLiteral("checked: plasmoid.configuration.panelShadows")));
+    QVERIFY(!appearanceSource.contains(QStringLiteral("property int panelShadows:")));
     QFile exactBgFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/colorizer/CustomBackground.qml"));
     QVERIFY(exactBgFile.open(QFile::ReadOnly));
     const QString exactBgSource = withoutComments(QString::fromUtf8(exactBgFile.readAll()));

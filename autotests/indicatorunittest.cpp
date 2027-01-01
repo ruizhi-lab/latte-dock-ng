@@ -155,6 +155,7 @@ IndicatorUnitTest::dockPresetDefaultsRestoreEditorOptionsButPreserveContents()
         dockMap.insert(QStringLiteral("iconSize"), 120);
         dockMap.insert(QStringLiteral("customBackgroundColorEnabled"), true);
         dockMap.insert(QStringLiteral("titleTooltips"), false);
+        dockMap.insert(QStringLiteral("panelShadows"), style == 1);
         dockMap.insert(QStringLiteral("appletOrder"), QStringLiteral("42;2;8"));
         dockMap.insert(QStringLiteral("splitterPosition"), 2);
         QSignalSpy changes(&dockMap, &QQmlPropertyMap::valueChanged);
@@ -172,6 +173,7 @@ IndicatorUnitTest::dockPresetDefaultsRestoreEditorOptionsButPreserveContents()
         QCOMPARE(dockMap.value(QStringLiteral("zoomLevel")).toInt(), style == 0 ? 10 : 17); // Style presets override shipped base zoomLevel=17.
         QCOMPARE(dockMap.value(QStringLiteral("customBackgroundColorEnabled")).toBool(), false);
         QCOMPARE(dockMap.value(QStringLiteral("titleTooltips")).toBool(), true);
+        QCOMPARE(dockMap.value(QStringLiteral("panelShadows")).toBool(), style == 0);
         const auto notifications = changes.count();
         QVERIFY(Latte::ViewPart::Config::DockPreset::restoreDockAppearanceAndBehavior(&dockLoader, &dockMap, base, styles));
         QCOMPARE(changes.count(), notifications);
@@ -199,6 +201,8 @@ IndicatorUnitTest::dockPresetDefaultsRestoreEditorOptionsButPreserveContents()
     QCOMPARE(classicVals.value(QStringLiteral("zoomLevel")).toInt(), 10);
     QCOMPARE(modernVals.value(QStringLiteral("panelSize")).toInt(), 100);
     QCOMPARE(modernVals.value(QStringLiteral("zoomLevel")).toInt(), 17);
+    QCOMPARE(classicVals.value(QStringLiteral("panelShadows")).toBool(), true);
+    QCOMPARE(modernVals.value(QStringLiteral("panelShadows")).toBool(), false);
     const QStringList classicCmp = classicPreset.value(QStringLiteral("compareKeys")).toStringList();
     const QStringList modernCmp = modernPreset.value(QStringLiteral("compareKeys")).toStringList();
     QVERIFY(classicCmp.contains(QStringLiteral("screenEdgeMargin")));
