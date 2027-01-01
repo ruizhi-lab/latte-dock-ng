@@ -144,6 +144,7 @@ private:
     void addLayout(CentralLayout *layout);
     void unloadCentralLayout(CentralLayout *layout);
     void unloadLayouts(const QStringList &layoutNames, const QStringList &preloadedLayouts);
+    void completeSingleModeInit();
 
     bool initSingleMode(QString layoutName);
     bool initMultipleMode(QString layoutName);
@@ -168,6 +169,11 @@ private:
 
     Layouts::Manager *m_manager;
     KActivities::Controller *m_activitiesController;
+
+    //! Debounce single-mode layout reloads so rapid consecutive switches only
+    //! unload and import once for the latest requested layout.
+    QTimer m_singleModeInitTimer;
+    QString m_pendingSingleLayoutName;
 };
 
 }

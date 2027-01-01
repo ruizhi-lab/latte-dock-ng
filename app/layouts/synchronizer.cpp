@@ -63,6 +63,10 @@ Synchronizer::Synchronizer(QObject *parent)
             syncMultipleLayoutsToActivities();
         }
     });
+
+    m_singleModeInitTimer.setSingleShot(true);
+    m_singleModeInitTimer.setInterval(LAYOUTSINITINTERVAL);
+    connect(&m_singleModeInitTimer, &QTimer::timeout, this, &Synchronizer::completeSingleModeInit);
 }
 
 Synchronizer::~Synchronizer()
@@ -663,47 +667,58 @@ bool Synchronizer::initSingleMode(QString layoutName)
         Q_EMIT currentLayoutIsSwitching(m_centralLayouts[0]->name());
     }
 
-    //! this code must be called asynchronously because it can create crashes otherwise.
-    //! Tasks plasmoid case that triggers layouts switching through its context menu
-    QTimer::singleShot(LAYOUTSINITINTERVAL, this, [this, layoutName, layoutpath]() {
-        qCDebug(latteLayout) << " ... initializing layout in single mode : " << layoutName << " - " << layoutpath;
-        unloadPreloadedLayouts();
-        unloadLayouts();
-
-        //! load the main single layout/corona file
-        CentralLayout *newLayout = new CentralLayout(this, layoutpath, layoutName);
-
-        //! Order of initialization steps is very important and guarantees correct startup initialization
-        //! Step1: corona is set for the layout
-        //! Step2: containments from file are loaded into main corona
-        //! Step3: layout connects to corona signals and slots
-        //! Step4: layout is added in manager and is accessible for others to find
-        //! Step5: layout is attaching its initial containmens and is now considered ACTIVE
-        newLayout->setCorona(m_manager->corona()); //step1
-        m_manager->loadLatteLayout(layoutpath);    //step2
-        newLayout->initCorona();                   //step3
-        addLayout(newLayout);                      //step4
-        newLayout->initContainments();             //step5
-
-        Q_EMIT centralLayoutsChanged();
-
-        if (m_isSingleLayoutInDeprecatedRenaming) {
-            QString deprecatedlayoutpath = layoutPath(m_manager->corona()->universalSettings()->singleModeLayoutName());
-
-            if (!deprecatedlayoutpath.isEmpty()) {
-                qCDebug(latteLayout) << "Removing Deprecated single layout after renaming:: " << m_manager->corona()->universalSettings()->singleModeLayoutName();
-                QFile(deprecatedlayoutpath).remove();
-            }
-
-            m_isSingleLayoutInDeprecatedRenaming = false;
-        }
-
-        m_manager->corona()->universalSettings()->setSingleModeLayoutName(layoutName);
-        m_manager->importer()->setMultipleLayoutsStatus(Latte::MultipleLayouts::Uninitialized);
-        Q_EMIT initializationFinished();
-    });
+    m_pendingSingleLayoutName = layoutName;
+    m_singleModeInitTimer.start();
 
     return true;
+}
+
+void Synchronizer::completeSingleModeInit()
+{
+    //! Runs asynchronously from the debounced timer because synchronous
+    //! unload/reload can crash callers such as the Tasks context menu.
+    const QString layoutName = m_pendingSingleLayoutName;
+    const QString layoutpath = layoutName.isEmpty() ? layoutPath(m_manager->corona()->universalSettings()->singleModeLayoutName()) : layoutPath(layoutName);
+
+    if (layoutpath.isEmpty() || m_manager->memoryUsage() != MemoryUsage::SingleLayout) {
+        return;
+    }
+
+    qCDebug(latteLayout) << " ... initializing layout in single mode : " << layoutName << " - " << layoutpath;
+    unloadPreloadedLayouts();
+    unloadLayouts();
+
+    //! load the main single layout/corona file
+    CentralLayout *newLayout = new CentralLayout(this, layoutpath, layoutName);
+
+    //! Order of initialization steps is very important and guarantees correct startup initialization
+    //! Step1: corona is set for the layout
+    //! Step2: containments from file are loaded into main corona
+    //! Step3: layout connects to corona signals and slots
+    //! Step4: layout is added in manager and is accessible for others to find
+    //! Step5: layout is attaching its initial containmens and is now considered ACTIVE
+    newLayout->setCorona(m_manager->corona()); //step1
+    m_manager->loadLatteLayout(layoutpath);    //step2
+    newLayout->initCorona();                   //step3
+    addLayout(newLayout);                      //step4
+    newLayout->initContainments();             //step5
+
+    Q_EMIT centralLayoutsChanged();
+
+    if (m_isSingleLayoutInDeprecatedRenaming) {
+        QString deprecatedlayoutpath = layoutPath(m_manager->corona()->universalSettings()->singleModeLayoutName());
+
+        if (!deprecatedlayoutpath.isEmpty()) {
+            qCDebug(latteLayout) << "Removing Deprecated single layout after renaming:: " << m_manager->corona()->universalSettings()->singleModeLayoutName();
+            QFile(deprecatedlayoutpath).remove();
+        }
+
+        m_isSingleLayoutInDeprecatedRenaming = false;
+    }
+
+    m_manager->corona()->universalSettings()->setSingleModeLayoutName(layoutName);
+    m_manager->importer()->setMultipleLayoutsStatus(Latte::MultipleLayouts::Uninitialized);
+    Q_EMIT initializationFinished();
 }
 
 bool Synchronizer::initMultipleMode(QString layoutName)

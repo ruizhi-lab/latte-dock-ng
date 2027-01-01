@@ -210,6 +210,8 @@ private Q_SLOTS:
     void defaultLoggingKeepsWarningsAndErrors();
     void customIndicatorRefreshReloadsInPlaceWithoutViewRecreation();
     void viewTeardownBindingsGuardNullVisibilityAndMetrics();
+    void themeChangeRefreshesFrameSvgWithoutConfigToggle();
+    void singleModeLayoutSwitchDebouncesPendingReloads();
     void launchersRestoreContractMovedToQmlSmokeTest();
     void activitiesDelegatePaintSkipsUnknownActivityIds();
     void sessionShutdownHandlingMatchesStableWaylandPath();
@@ -1430,6 +1432,48 @@ void SourceContractTest::viewTeardownBindingsGuardNullVisibilityAndMetrics()
     QVERIFY(maskBody.contains(QStringLiteral("!metrics.mask")));
     const QString inputBody = vis.mid(inputFn, 500);
     QVERIFY(inputBody.contains(QStringLiteral("!metrics.margins")));
+}
+
+void SourceContractTest::themeChangeRefreshesFrameSvgWithoutConfigToggle()
+{
+    QFile file(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/background/MultiLayered.qml"));
+    QVERIFY(file.open(QFile::ReadOnly));
+    const QString source = withoutComments(QString::fromUtf8(file.readAll()));
+    const int handler = source.indexOf(QStringLiteral("function onThemeChanged()"));
+    QVERIFY(handler >= 0);
+    const QString body = source.mid(handler, 350);
+    QVERIFY(body.contains(QStringLiteral("barLine.themeMarginsRefreshStep = 1;")));
+    QVERIFY(body.contains(QStringLiteral("Qt.callLater")));
+    QVERIFY(!body.contains(QStringLiteral("panelShadows = !")));
+    QVERIFY(!body.contains(QStringLiteral("doUpdate(")));
+    QVERIFY(source.contains(QStringLiteral("barLine.themeMarginsRefreshStep === 1")));
+}
+
+void SourceContractTest::singleModeLayoutSwitchDebouncesPendingReloads()
+{
+    QFile cppFile(QStringLiteral(LATTE_SOURCE_DIR "/app/layouts/synchronizer.cpp"));
+    QVERIFY(cppFile.open(QFile::ReadOnly));
+    const QString source = QString::fromUtf8(cppFile.readAll());
+    const int start = source.indexOf(QStringLiteral("bool Synchronizer::initSingleMode(QString layoutName)\n{"));
+    const int next = source.indexOf(QStringLiteral("void Synchronizer::completeSingleModeInit()"), start);
+    QVERIFY(start >= 0);
+    QVERIFY(next > start);
+    const QString initBody = source.mid(start, next - start);
+    QVERIFY(initBody.contains(QStringLiteral("m_pendingSingleLayoutName = layoutName;")));
+    QVERIFY(initBody.contains(QStringLiteral("m_singleModeInitTimer.start();")));
+    QVERIFY(!initBody.contains(QStringLiteral("QTimer::singleShot")));
+
+    const int completeStart = next;
+    const int completeEnd = source.indexOf(QStringLiteral("bool Synchronizer::initMultipleMode"), completeStart);
+    QVERIFY(completeEnd > completeStart);
+    const QString completeBody = source.mid(completeStart, completeEnd - completeStart);
+    QVERIFY(completeBody.contains(QStringLiteral("MemoryUsage::SingleLayout")));
+    QVERIFY(completeBody.contains(QStringLiteral("m_manager->loadLatteLayout(layoutpath)")));
+
+    QFile headerFile(QStringLiteral(LATTE_SOURCE_DIR "/app/layouts/synchronizer.h"));
+    QVERIFY(headerFile.open(QFile::ReadOnly));
+    const QString header = QString::fromUtf8(headerFile.readAll());
+    QVERIFY(header.contains(QStringLiteral("QTimer m_singleModeInitTimer;")));
 }
 
 void SourceContractTest::launchersRestoreContractMovedToQmlSmokeTest()

@@ -22,6 +22,7 @@ BackgroundProperties{
     readonly property alias panelBackgroundSvg: solidBackground
     readonly property bool modernDockStyle: root.roundedBackgroundEnabled
     property bool glassEdgeEnabled: true
+    property int themeMarginsRefreshStep: 0
     readonly property bool modernFloatingBackground: barLine.modernDockStyle && barLine.hasAllBorders && barLine.glassEdgeEnabled
     property int glassMaterial: -1
     readonly property bool glassMaterialSelected: barLine.glassMaterial >= 0
@@ -462,15 +463,16 @@ BackgroundProperties{
             root.updateEffectsArea.disconnect(updateEffectsArea);
         }
 
-        //! Fix for FrameSvgItem QML version not updating its margins after a theme change
-        //! with this hack we enforce such update. I could use the repaintNeeded signal but
-        //! it is called more often than the themeChanged one.
+        //! Refresh FrameSvgItem prefix and margins on theme change via a local
+        //! enabledBorders pulse instead of toggling saved panelShadows twice.
         Connections {
             target: themeExtended
             function onThemeChanged() {
+                barLine.themeMarginsRefreshStep = 1;
+                Qt.callLater(function() {
+                    barLine.themeMarginsRefreshStep = 0;
+                });
                 solidBackground.adjustPrefix();
-                plasmoid.configuration.panelShadows = !plasmoid.configuration.panelShadows;
-                plasmoid.configuration.panelShadows = !plasmoid.configuration.panelShadows;
                 updateEffectsArea();
             }
         }
@@ -523,7 +525,10 @@ BackgroundProperties{
             latteView.effects.rect = efGeometry;
         }
 
-        enabledBorders: latteView && latteView.effects ? latteView.effects.enabledBorders : KSvg.FrameSvg.NoBorder
+        enabledBorders: {
+            const borders = latteView && latteView.effects ? latteView.effects.enabledBorders : KSvg.FrameSvg.NoBorder;
+            return barLine.themeMarginsRefreshStep === 1 ? (borders ^ KSvg.FrameSvg.TopBorder) : borders;
+        }
 
         Behavior on opacity{
             NumberAnimation {

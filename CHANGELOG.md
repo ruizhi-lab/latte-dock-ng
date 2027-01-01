@@ -13,6 +13,11 @@
   instead of discarding every Qt log message, and guard transient null view,
   visibility and metrics references during view teardown to stop QML TypeError
   warnings on layout switches.
+- Debounce single-mode layout switches with a shared timer so rapid consecutive
+  switches execute one unload/reload for the latest layout instead of queuing
+  multiple full layout reloads, skip redundant preset key writes, and refresh
+  theme SVG margins via a local border-refresh pulse without toggling
+  `panelShadows` in saved configuration.
 
 ## [v1.6.1]
 

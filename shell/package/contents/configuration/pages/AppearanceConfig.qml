@@ -161,7 +161,9 @@ PlasmaComponents.Page {
                     // Write each preset value before changing the preset label so
                     // layout options never inherit a transient style arrangement.
                     for (var key in entry.values) {
-                        page.dockConfiguration[key] = entry.values[key];
+                        if (page.dockConfiguration[key] !== entry.values[key]) { // qmllint disable unqualified
+                            page.dockConfiguration[key] = entry.values[key];
+                        }
                     }
                     if (entry.indicator && page.latteView && page.latteView.indicator) {
                         page.latteView.indicator.type = entry.indicator.type;
