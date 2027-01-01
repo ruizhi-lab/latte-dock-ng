@@ -1,32 +1,20 @@
-## [Unreleased]
+## [v1.6.2]
 
 ### Fixed
 
-- Fix excessive RAM and VRAM growth when switching Dock Style presets or
-  changing dock thickness, margins or floating gaps. Strut reservation windows
-  were full `QQuickView` instances recreated on every strut rectangle change,
-  rebuilding their scene graph and GL contexts each time. Strut surfaces are
-  now plain `QWindow`s with no QML scene graph and are updated in place.
-- Reload a changed custom indicator in place instead of recreating the whole
-  `View` window and clearing the shared QML engine component cache.
-- Keep warnings and errors on Qt's default message handler in normal runs
-  instead of discarding every Qt log message, and guard transient null view,
-  visibility and metrics references during view teardown to stop QML TypeError
-  warnings on layout switches.
-- Debounce single-mode layout switches with a shared timer so rapid consecutive
-  switches execute one unload/reload for the latest layout instead of queuing
-  multiple full layout reloads, skip redundant preset key writes, and refresh
-  theme SVG margins via a local border-refresh pulse without toggling
-  `panelShadows` in saved configuration.
-- Replace the scene-graph `QQuickView` base of edge and floating-gap helper
-  windows (`SubWindow`, used by `ScreenEdgeGhostWindow` and `FloatingGapWindow`)
-  with a plain `QWindow` plus `QBackingStore` mask-frame commits so screen-edge
-  AutoHide input strips no longer allocate per-window render threads and GL
-  contexts.
-- Prevent hover preview cards from staying on "Loading preview…" forever when
-  a PipeWire screencast handshake stalls: retry the capture once after a bounded
-  timeout and fall back to the application icon if frames still do not arrive,
-  populating `iconName` for all preview cards.
+- Fix excessive RAM and VRAM usage from recreating per-dock strut and
+  edge/floating-gap helper `QQuickView` windows; strut and helper windows now
+  use plain `QWindow` surfaces and strut updates apply in place.
+- Debounce single-mode layout switches so rapid consecutive switches perform
+  one layout reload for the latest layout instead of queuing multiple reloads.
+- Reload changed custom indicators in place instead of recreating the whole
+  dock window and clearing the shared QML component cache.
+- Skip unchanged preset keys and refresh theme SVG margins without toggling
+  saved `panelShadows` to reduce preset-switch overhead.
+- Retry stalled hover preview captures once and then fall back to the
+  application icon instead of staying on "Loading preview…" forever.
+- Keep warnings and errors visible in default logs and stop transient QML
+  TypeError warnings during view teardown and layout switches.
 
 ## [v1.6.1]
 
