@@ -6,22 +6,20 @@ description: Use when preparing, validating, or publishing an explicitly request
 # Latte release
 
 Follow the [release workflow](../../../docs/release-workflow.md#prepare-and-publish-a-release).
-Check authorization for each Git and publication mutation.
+Verify authorization for each Git and publication mutation.
 
-1. Verify the matching version in `CMakeLists.txt` and `default.nix`, current
-   `main`, existing tags, and the English changelog. Complete the English
-   handbook and affected translations against all user-visible changes since
-   the previous release. Follow the
-   [help gate](../../../docs/release-workflow.md#help-documentation-gate)
-   and run `handbookdocumenttest`.
-2. Build and test GCC and Clang Release with the candidate version override.
-   Record skipped verification in the notes.
-3. Push the candidate to `main`; when an explicit version override is needed,
-   dispatch Build on `main` with `release_version=X.Y.Z`. Follow Build,
-   Automatic Release, and Release through completion. Follow the documented
-   retry path if publication fails. During long-running jobs, avoid repeated
-   status polling and full-log downloads that return unchanged state. Check at
-   meaningful milestones or wait for user feedback instead of maintaining a
-   watch loop, and stop the watch when the user asks not to wait.
-4. Verify tag SHA, packages, repository publication, changelog, and comparison
-   link. Edit published notes without changing the tag or assets.
+1. Check matching `X.Y.Z` in `CMakeLists.txt` and `default.nix`, clean `main`,
+   unused tag, and concise English `## [vX.Y.Z]` in `CHANGELOG.md` (features/fixes only; no test reports).
+   Review user-visible changes since previous tag; complete English handbook and
+   affected locales per the [help gate](../../../docs/release-workflow.md#help-documentation-gate),
+   run `handbookdocumenttest`.
+2. Run GCC and Clang Release builds/tests with `-DVERSION=X.Y.Z`, plus QML checks.
+3. Commit candidate and push `main` (or pass `release_version=X.Y.Z` on a manual
+   Build dispatch only if an override is explicitly needed). Follow **Build** →
+   **Automatic Release** → **Release** to completion; retry failed publication via
+   Release's documented manual inputs matching candidate record. Check status at
+   milestones without tight watch loops or repeated full-log downloads; stop
+   watching if user says not to wait.
+4. Verify tag commit == validated `main` commit, 7 release assets, changelog body
+   and comparison link, APT suites and Gentoo overlay on the live repos. Fix notes
+   via release edit only — never move tags or replace validated assets.

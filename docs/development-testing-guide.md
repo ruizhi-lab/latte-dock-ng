@@ -7,20 +7,14 @@ For profiling and A/B comparisons, use the
 
 ## Test Targets
 
-Autotests live under `autotests/` and require `BUILD_TESTING=ON`. They cover
-production data and settings models, QML plugins and source contracts, window
-and compositor helpers, packaging, install paths, and logout-simulation guards.
-Test executables are `EXCLUDE_FROM_ALL`; build the `latte-autotests` aggregate
-target explicitly.
+Autotests live in `autotests/` (`BUILD_TESTING=ON`) and cover production models,
+QML plugins, contracts, helpers, packaging and guards.
+Executables are `EXCLUDE_FROM_ALL`; build `latte-autotests` explicitly.
 
 ## Required Verification
 
-Code and build changes need clean GCC and Clang builds, their test suites, and
-QML checks. Report any skipped gate. Use separate build directories so compiler
-configuration and generated files cannot contaminate each other.
-
-The schema-v2 presets build the application and `latte-autotests` with eight
-jobs:
+Code/build changes need clean GCC and Clang builds, tests and QML checks. Report
+skipped gates and use separate build dirs per compiler. Presets build with 8 jobs:
 
 ```bash
 cmake --list-presets
@@ -33,10 +27,8 @@ cmake --build --preset clang-debug
 ctest --preset clang-debug
 ```
 
-Use `gcc-release` or `clang-release` for Release verification. The presets
-require CMake 3.20 or newer. Dependency floors are defined in the root
-`CMakeLists.txt`; distro images verify their own dependency versions. Adjust
-parallelism to the host without starving the desktop.
+Use `gcc-release` or `clang-release` for Release builds (CMake 3.20+; floors in
+`CMakeLists.txt`). Adjust jobs to avoid starving the desktop.
 
 The equivalent explicit test-only builds are:
 
@@ -58,24 +50,7 @@ After tests pass, verify the regular user install path:
 
 ### Shell script checks
 
-Install and uninstall behavior is covered by `installscriptbehaviortest` in the
-CTest suite. When KWin development headers are found, builds also produce the
-optional `latteliquidglass` KWin effect. KWin only loads C++ effects from its
-system plugin directory, so user-prefix installs keep the plugin inside the
-prefix and print the exact `sudo install -Dm755` command for copying it there
-plus a reminder to restart the Plasma session afterwards (liquid/frosted shaders
-fall back to native blur until KWin can load it). Passing `--install-kwin-glass`
-to a user install instead installs that plugin into the system KWin plugin
-directory atomically after unloading the effect and refusing package-owned
-targets, and warns when an existing system copy differs from the new build on
-default installs. User and system uninstalls unload a running `latteliquidglass`
-effect best-effort (dry runs never touch a running KWin); system uninstalls check
-package ownership and remove `latteliquidglass.so` on both manifest and
-manifestless cleanup paths. `uninstall.sh --remove-kwin-glass` explicitly removes
-an unmanaged system-wide plugin copy. KWin caches
-loaded effect binaries in memory, so restart the Plasma session after updating a
-system-installed KWin effect binary. Run ShellCheck over their entry points and
-verification helpers:
+`installscriptbehaviortest` covers install/uninstall behavior. Glass plugin install/uninstall semantics are in [KWin glass effect plugin](../INSTALLATION.md#kwin-glass-effect-plugin). KWin caches loaded effect binaries, so restart the Plasma session after a system plugin update. Run ShellCheck:
 
 ```bash
 shellcheck --shell=bash --severity=warning \
@@ -114,10 +89,7 @@ its name to `GATED_CHECKS` alphabetically. Use the Clang Debug job in
 
 ### Deep QML lint and baseline review
 
-The syntax check and build-aware deep check use the Git-tracked inventory from
-`scripts/qmllint-files.sh`. Deep lint records raw JSON, stderr, file coverage,
-and process exit codes. It also checks generated Latte `qmldir` files against
-their plugin libraries and typeinfo files.
+Lint uses Git-tracked files from `scripts/qmllint-files.sh`. Deep lint records JSON/stderr, verifies file coverage and exit codes, and checks generated `qmldir` files against plugin libraries and typeinfo:
 
 ```bash
 bash scripts/qmllint.sh
@@ -138,26 +110,7 @@ bash scripts/qmllint-local-check.sh build/modernization/gcc-debug --record
 bash scripts/qmllint-local-check.sh build/modernization/gcc-debug
 ```
 
-Baseline comparison requires the reviewed Ubuntu 26.04/KDE Neon `release
-resolute` toolchain fingerprint. GitHub Build jobs prefer KDE Neon and fall back
-to Ubuntu 26.04 native packages when both Neon mirrors are unreachable; in that
-fallback mode CI runs `qmllint-deep.sh` with `--no-baseline` (lint, coverage,
-module and import checks still run, without cross-toolchain count comparison).
-A local run with another fingerprint can check syntax, imports, and coverage,
-but cannot validate the CI baseline. Never copy
-a current report over the baseline to clear a failure. For a toolchain revision
-change, collect a complete CI-toolchain report and review all diagnostic
-additions and removals before updating the baseline. When QML files are added,
-removed, or renamed, run `check-coverage` (or `ctest`, which includes
-`qmllintbaselinecoveragetest`) before pushing and refresh the baseline inventory
-from a CI toolchain report.
-
-Resolve diagnostics against the runtime owner of Plasma context properties,
-delegate roles, and `QObject`/`QQuickItem` references. Avoid fake declarations
-and whole-file suppressions. Syntax errors, failed processes, incomplete
-coverage, and broken build-owned imports fail independently of the baseline.
-Standalone lint cannot validate `org.kde.latte.private.app`, which resolves
-symbols from the application host; use its build and application smoke tests.
+Baseline comparison needs the reviewed Ubuntu 26.04/KDE Neon `release resolute` toolchain. CI prefers KDE Neon and falls back to Ubuntu 26.04 native packages (`--no-baseline` still checks lint, coverage, modules and imports). Never copy a local run over `docs/qmllint-baseline.json`: update baseline and file coverage (`check-coverage` / `qmllintbaselinecoveragetest`) only from reviewed CI reports. Resolve warnings via real runtime owners, not fake types or broad suppressions. Syntax errors, failed processes, incomplete coverage and broken imports fail regardless of baseline; `org.kde.latte.private.app` resolves host symbols only in app builds and smoke tests.
 
 ## Adding Tests
 
@@ -182,10 +135,8 @@ symbols from the application host; use its build and application smoke tests.
 
 ## Runtime Retest Workflow
 
-Use a user-mode Debug build for shell integration, Wayland focus, popup, window
-lifecycle, and shutdown behavior. Coordinate with the user before interrupting
-a live desktop, use isolated layouts or a temporary configuration root, and
-restore the original dock and settings afterward.
+Use a user Debug build for Wayland/shell integration. Coordinate interruptions,
+isolate layout/config and restore the original dock afterwards.
 
 1. Install the modified code. Repeat a user-local install after a Plasma update
    that changes the `libplasma` soname.
@@ -214,9 +165,8 @@ restore the original dock and settings afterward.
    pgrep -x latte-dock-ng
    ```
 
-   The transient unit inherits the Plasma session environment and has an
-   independent cgroup. `PartOf=` ties it to logout; `--collect` removes it after
-   it stops. Verify `/proc/<pid>/exe` and the launch log before testing.
+   Inherits Plasma's session environment; `PartOf=` ties it to logout and
+   `--collect` cleans up after stop. Verify `/proc/<pid>/exe` and log first.
 
 3. Exercise the actual UI and the exact changed scenario. Verify visible output,
    helper lifecycle, or another direct effect; an input-command exit code or a
@@ -239,8 +189,7 @@ then repeat with the fixed binary and confirm that no new core appears.
 
 ## Remote VM GUI Testing
 
-An SSH shell does not inherit the active Plasma session. Inspect the user
-manager environment and start the dock through `systemd-run --user` as above:
+An SSH shell does not inherit Plasma's environment; import it and launch via `systemd-run --user`:
 
 ```bash
 systemctl --user show-environment
@@ -253,12 +202,7 @@ data roots manually, and do not use a separate `/tmp` prefix for compositor
 integration tests: KWin can match privileged interfaces against the registered
 desktop executable.
 
-GUI tools launched over SSH also need the session environment. Import at least
-`DISPLAY`, `WAYLAND_DISPLAY`, `XDG_SESSION_TYPE`, `XDG_RUNTIME_DIR`,
-`DBUS_SESSION_BUS_ADDRESS`, `XAUTHORITY`, `XDG_CONFIG_DIRS`, `XDG_DATA_DIRS`,
-and the KDE/language variables before starting them. Do not print or copy
-Xauthority contents. If `dev-env.sh` is sourced, import the Plasma variables
-first so the debug environment extends the correct session values.
+SSH-launched GUI tools need session env (`DISPLAY`, `WAYLAND_DISPLAY`, `XDG_SESSION_TYPE`, `XDG_RUNTIME_DIR`, `DBUS_SESSION_BUS_ADDRESS`, `XAUTHORITY`, `XDG_CONFIG_DIRS`, `XDG_DATA_DIRS`, KDE/locale vars; never print Xauthority; load Plasma vars before `dev-env.sh`). Keep `XDG_CONFIG_DIRS` aligned with Plasma to avoid KSycoca rewrite loops. Preview failures from a dock launched without Wayland vars persist for that process — restart it with Wayland env.
 
 For visual verification, capture the pointer as well as the dock:
 
@@ -266,17 +210,7 @@ For visual verification, capture the pointer as well as the dock:
 spectacle --background --nonotify --pointer --output /tmp/latte-vm-hover.png
 ```
 
-Use a persistent, authorized pointer device for hover tests. Relative input is
-accelerated, so establish a known origin, identify the target in a screenshot,
-and recapture after each move. Do not infer success from `ydotool`, XTest, or an
-XWayland pointer query. Explicitly release every injected key, for example
-`ydotool key 28:1 28:0`, and assert one state change before continuing. Stop
-only the temporary input daemon or device created for the test.
-
-Keep `XDG_CONFIG_DIRS` aligned with the Plasma session; mismatches can rewrite
-KSycoca repeatedly and invalidate idle measurements. Restart a dock launched
-without Wayland variables before diagnosing preview failures, because its
-fail-closed preview state persists for that process.
+Use a persistent pointer device: relative input is accelerated, so establish origin (0,0) via large negative move, verify position in a pointer-included screenshot and release every injected key (e.g. `ydotool`/`XTest` success alone is not proof; avoid `pkill -f` explicitly release keys like `28:1 28:0`). Remove only test-created daemons/devices.
 
 Installed QML probes can be masked by `~/.cache/lattedock/qmlcache`. Preserve
 the cache, force a fresh compile in an isolated test, verify that the probe
@@ -331,14 +265,11 @@ safety guards.
 
 ## Coverage Estimate
 
-The coarse coverage estimate counts production `.cpp` files referenced by test
-or runtime smoke targets; it is not line or branch coverage.
+Estimates the fraction of production `.cpp` files referenced by tests (not line/branch coverage).
 
 ```bash
 python3 autotests/coverageestimate.py
 ```
-
-Report the estimate after each test commit.
 
 ## Sanitizer Checks
 

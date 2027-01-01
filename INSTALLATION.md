@@ -1,22 +1,36 @@
-Installation
-============
+# Installation
 
-> This fork targets **KDE Plasma 6.3+ on Wayland** on amd64/x86\_64. X11 and other architectures are unsupported. Source-build commands use Qt 6 and KF6 package names.
+> **Target platform:** KDE Plasma **6.3+ on Wayland**, **amd64 / x86\_64**.
+> X11 and other architectures are unsupported. Source-build package names below
+> use Qt 6 and KF6.
 
-Repository and binary-package installs resolve runtime dependencies through the
-package manager. The development packages below are needed only when building
-from source. KCMUtils, Kirigami and NewStuff QML modules are runtime
-requirements. Plasma Wayland Protocols supplies build-time XML definitions;
-it is not a separate runtime requirement. Match packages to your distribution
-and Plasma ABI: Debian 13 ships `libPlasma.so.6`, Debian testing and Ubuntu
-26.04 ship `.so.7`, and Plasma 6.8 (Fedora 45, openSUSE Tumbleweed, Arch)
-ships `.so.8`. Distributions that split the runtime package name it after that
-soname (`libplasma6`, `libplasma7`, openSUSE's `libPlasma8`). Upstream
-`libplasma` bumps the soname when a Plasma cycle breaks ABI (6 to 7 in Plasma
-6.6, 7 to 8 in Plasma 6.8), so every consumer, including Latte, must be rebuilt
-for the soname of the installed Plasma. A build for one soname does not load
-against another; see [Upgrading Plasma across a libplasma soname
-bump](#upgrading-plasma-across-a-libplasma-soname-bump).
+## Contents
+
+- [Upgrading Plasma across a libplasma soname bump](#upgrading-plasma-across-a-libplasma-soname-bump)
+- [Debian and Ubuntu](#debian-and-ubuntu)
+- [Arch Linux](#arch-linux)
+- [Gentoo](#gentoo)
+- [Fedora (45+)](#fedora-45)
+- [openSUSE Tumbleweed](#opensuse-tumbleweed)
+- [Mageia Cauldron (Mageia 11 development)](#mageia-cauldron-mageia-11-development)
+- [Building and Installing](#building-and-installing)
+- [Uninstall](#uninstall)
+- [NixOS](#nixos)
+- [Docker Build Verification](#docker-build-verification)
+
+
+- **Runtime vs. build dependencies:** package-manager and release-package installs
+  resolve runtime dependencies automatically. Development packages below are only
+  needed for source builds. KCMUtils, Kirigami and NewStuff QML modules are runtime
+  requirements; Plasma Wayland Protocols supplies build-time XML only.
+- **`libplasma` sonames:** Debian 13 (Plasma 6.3–6.5) ships `libPlasma.so.6`, Debian
+  testing and Ubuntu 26.04 (Plasma 6.6) ship `.so.7`, and Plasma 6.8 (Fedora 45,
+  openSUSE Tumbleweed, Arch) ships `.so.8`. Split runtime packages are named after
+  that soname (`libplasma6`, `libplasma7`, openSUSE's `libPlasma8`).
+- **Rebuild rule:** upstream bumps the soname on ABI-breaking Plasma cycles (6→7 in
+  Plasma 6.6, 7→8 in Plasma 6.8), so Latte must be rebuilt for the installed Plasma;
+  a binary built against one soname cannot load on another. Recovery steps are in
+  [Upgrading Plasma across a libplasma soname bump](#upgrading-plasma-across-a-libplasma-soname-bump).
 
 Frame-synchronized background blur during dock animations requires **Plasma
 6.7.0 or newer** and **KDE Frameworks 6.24.0 or newer**. Plasma supplies the

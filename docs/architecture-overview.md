@@ -1,53 +1,42 @@
 # Architecture Overview
 
-This map describes the boundaries of the current implementation.
-See the [architecture contracts](architecture-contracts.md) for invariants and
-[AGENTS.md](../AGENTS.md) for repository rules. Document workarounds beside the
-code that needs them.
+Boundaries of the current implementation. See [architecture contracts](architecture-contracts.md)
+for invariants and [AGENTS.md](../AGENTS.md) for repository rules. Document
+workarounds beside the code that needs them.
 
 ## Components and entry points
 
 | Area | Responsibility | Start here |
 | --- | --- | --- |
-| Application composition | Startup, Plasma host, application services and shutdown coordination | [main.cpp](../app/main.cpp), [lattecorona.cpp](../app/lattecorona.cpp), [session/](../app/session) |
-| Dock views | Per-view state, positioning, visibility, effects and containment bridge | [view.h](../app/view/view.h), [containmentinterface.cpp](../app/view/containmentinterface.cpp) |
-| Layout instances | Individual layout objects and their views | [genericlayout.cpp](../app/layout/genericlayout.cpp), [centrallayout.cpp](../app/layout/centrallayout.cpp) |
-| Layout coordination | Active layouts, synchronization, storage, import/export and shared launchers | [manager.cpp](../app/layouts/manager.cpp), [synchronizer.cpp](../app/layouts/synchronizer.cpp), [storage.cpp](../app/layouts/storage.cpp) |
-| Containment | Dock applet presentation and arrangement inside a containment | [CMakeLists.txt](../containment/CMakeLists.txt), [layoutmanager.cpp](../containment/plugin/layoutmanager.cpp) |
-| Tasks | Task presentation, actions, KWin integration and isolated preview control | [CMakeLists.txt](../plasmoid/CMakeLists.txt), [previewprocess.cpp](../plasmoid/plugin/previewprocess.cpp) |
-| QML integration | Core reusable types, pure-QML components and application-facing adapters | [core/CMakeLists.txt](../declarativeimports/core/CMakeLists.txt), [app plugin configuration](../app/declarativeimports/CMakeLists.txt) |
-| Platform integration | Window system, compositor protocols and platform-specific behavior | [app/wm](../app/wm), [compat](../compat), [cmake](../cmake) |
-| Settings and verification | Settings models/views, production tests and runtime retest procedures | [app/settings](../app/settings), [autotests](../autotests), [testing guide](development-testing-guide.md) |
+| Application composition | Startup, Plasma host, services and shutdown | [main.cpp](../app/main.cpp), [lattecorona.cpp](../app/lattecorona.cpp), [session/](../app/session) |
+| Dock views | Per-view state, position, visibility, effects, containment bridge | [view.h](../app/view/view.h), [containmentinterface.cpp](../app/view/containmentinterface.cpp) |
+| Layout instances | Individual layouts and their views | [genericlayout.cpp](../app/layout/genericlayout.cpp), [centrallayout.cpp](../app/layout/centrallayout.cpp) |
+| Layout coordination | Active layouts, sync, storage, import/export, launchers | [manager.cpp](../app/layouts/manager.cpp), [synchronizer.cpp](../app/layouts/synchronizer.cpp), [storage.cpp](../app/layouts/storage.cpp) |
+| Containment | Applet presentation and arrangement inside a dock | [layoutmanager.cpp](../containment/plugin/layoutmanager.cpp) |
+| Tasks | Task items, actions, KWin integration, preview control | [CMakeLists.txt](../plasmoid/CMakeLists.txt), [previewprocess.cpp](../plasmoid/plugin/previewprocess.cpp) |
+| QML integration | Core types, pure-QML components, host adapters | [core/CMakeLists.txt](../declarativeimports/core/CMakeLists.txt), [app plugin CMake](../app/declarativeimports/CMakeLists.txt) |
+| Platform integration | Window system, compositor protocols | [app/wm](../app/wm), [compat](../compat), [cmake](../cmake) |
+| Settings and verification | Settings models/views, tests, retest procedures | [app/settings](../app/settings), [autotests](../autotests), [testing guide](development-testing-guide.md) |
 
-`Layouts::Manager`/`Synchronizer` coordinate layouts; the containment
-`LayoutManager` arranges items within a dock. Their similar names do not imply
-interchangeable state or ownership. `Layouts::Storage` handles persistence;
-persisted settings and transient view state must not be treated as the same data.
+`Layouts::Manager`/`Synchronizer` coordinate layouts; containment `LayoutManager`
+arranges items inside a dock. They are not interchangeable. `Layouts::Storage`
+persists layouts; persisted settings and transient view state are distinct.
 
 ## Build and runtime boundaries
 
-Most application sources are collected into `latte-dock-ng` by
-[app/CMakeLists.txt](../app/CMakeLists.txt). Functional directories are not all
-separate libraries. The application uses both Qt Quick and Qt Widgets.
+Most sources compile into `latte-dock-ng` via [app/CMakeLists.txt](../app/CMakeLists.txt);
+the app mixes Qt Quick and Qt Widgets. QML plugins link Qt/KDE/Plasma directly and
+communicate with the app through properties, signals and adapters.
+`org.kde.latte.private.app` deliberately resolves application symbols from the
+exporting `latte-dock-ng` host, so preserve host exports and linker visibility. A
+standalone QML runner cannot verify that host-dependent module.
 
-QML presentation consumes plugins and application objects through properties,
-signals and adapters. Plugins also link directly to Qt/KDE/Plasma libraries;
-they do not all sit above an independent application-runtime library. In
-particular, `org.kde.latte.private.app` deliberately resolves application-facing
-symbols from the exporting `latte-dock-ng` host. Preserve host exports and
-plugin visibility/linker requirements when reorganizing targets. An import in
-a standalone QML runner is not an equivalent test of that host-dependent module.
-
-The separate `latte-dock-ng-preview` process contains window preview rendering.
-`PreviewProcess` mediates its protocol and failure fallback; preserve serial
-validation, bounded traffic and watchdog behavior described in its source.
-The dock owns task identity and activation. The helper owns capture and its
-layer-shell overlay. The helper positions that surface through LayerShellQt
-margins so KWin can apply moves across process boundaries. The saved task
-hover action enables previews. The dock falls back to the title tooltip
-when the helper fails. Repeated failures disable previews for the affected task
-applet until its preview controller is recreated. `latte-dock-ng-add-launcher` is a
-separate D-Bus client helper rather than another dock runtime.
+Window previews run in separate process `latte-dock-ng-preview`, managed by
+`PreviewProcess` (protocol validation, bounded traffic, watchdog). The dock owns
+task identity/activation and falls back to title tooltips on helper failure;
+repeated failures disable previews per applet until its controller is recreated.
+The helper owns capture and its LayerShellQt overlay (positioned via margins for
+KWin cross-process moves). `latte-dock-ng-add-launcher` is a separate D-Bus helper.
 
 ## QML module map
 
@@ -56,73 +45,46 @@ separate D-Bus client helper rather than another dock runtime.
 | `org.kde.latte.core` | `declarativeimports/core/CMakeLists.txt` | Generated plugin and type metadata |
 | `org.kde.latte.private.containment` | `containment/CMakeLists.txt` | Generated containment helper plugin |
 | `org.kde.latte.private.tasks` | `plasmoid/CMakeLists.txt` | Generated task backend plugin |
-| `org.kde.latte.private.app` | `app/declarativeimports/CMakeLists.txt` | Generated plugin with host symbol dependencies; application types also have runtime registration paths |
+| `org.kde.latte.private.app` | `app/declarativeimports/CMakeLists.txt` | Host symbol dependencies; also has runtime registration |
 | `org.kde.latte.abilities`, `org.kde.latte.components` | `declarativeimports/CMakeLists.txt` | Installed loose-file QML modules |
 
-Registration also occurs in application code; inspect `Corona::qmlRegisterTypes`
-and the relevant component's registration before moving a type. Generated plugin
-metadata and runtime registration can coexist. The generated plugins use
-target-specific `.qmltypes` filenames. Preserve both configured QML installation
-roots when `LATTE_QT6_COMPAT_QMLDIR` is enabled, and check that a system/user
-installation is not masking a missing build artifact during validation.
+Types are also registered at runtime — inspect `Corona::qmlRegisterTypes` and the
+component's registration before moving one. Generated plugins use per-target
+`.qmltypes` names. Preserve both configured QML roots when `LATTE_QT6_COMPAT_QMLDIR`
+is set, and ensure an installed copy is not masking a missing build artifact.
 
 ## Lifecycle and authoritative state
 
-`Corona` constructs application services including layouts, screens, settings,
-shortcuts and the window-system adapter. It creates the Wayland implementation
-and coordinates startup with Activities and package loading. `View` exposes
-per-dock state and composes focused helpers; `ContainmentInterface` bridges it
-to Plasma applets. QObject parents describe ownership, but signal delivery,
-QML references and explicit teardown paths also determine safe lifetimes.
+`Corona` creates services (layouts, screens, settings, shortcuts, window-system
+adapter), the Wayland interface, and startup coordination. `View` composes helpers
+for one dock; `ContainmentInterface` bridges it to Plasma applets. QObject parents
+alone do not guarantee safe lifetimes — signal delivery, QML references and teardown
+paths matter. Before changing lifecycle code, identify creator, owner, observers,
+thread and in-flight callbacks, and follow the [testing guide](development-testing-guide.md#runtime-retest-workflow)
+clean-quit and coredump procedure.
 
-Before changing a lifecycle boundary, identify the creator, owner, observers,
-thread, teardown entry point and callbacks that can still arrive. Read the
-actual shutdown implementation and nearby rationale before choosing an order;
-this overview is not a universal destruction sequence. Follow the clean-quit
-and coredump A/B procedure in the testing guide for crash fixes.
+Session logout handling (`Session::ShutdownMonitor`) is created in `main()` after
+`Corona` (destroyed first). It samples ksmserver only while plasma-shutdown owns
+`org.kde.Shutdown`: confirmed logout hides views and suspends helpers (KWin never
+closes `panel`-role windows on its own), cancel restores them, and the dock quits
+only when plasma-shutdown leaves while ksmserver still reports logout. `~Corona()`
+frees services via `Session::deleteNow()`, which tolerates services already freed
+during normal `exec()` exit.
 
-Session logout handling lives in `Session::ShutdownMonitor`, created in
-`main()` after the `Corona` so that it is destroyed first. It samples ksmserver
-only while plasma-shutdown owns `org.kde.Shutdown`. A confirmed logout hides
-the views and suspends their helper windows, because KWin waits for every
-`xdg_toplevel` and never closes a panel-role window; a cancel restores both,
-and the dock quits only when plasma-shutdown leaves while ksmserver still
-reports the logout. `~Corona()` deletes its services in dependency order
-through `Session::deleteNow()`, which tolerates a service already freed by
-`QCoreApplication::exec()` during a normal quit.
-
-The settings windows in [app/view/settings](../app/view/settings) hand the dock
-(`latteView`), its `plasmoid`, the window (`viewConfig`) and three application
-services to their QML roots as nullable root properties, not as context
-properties. [subconfigview.h](../app/view/settings/subconfigview.h) documents
-how they are published, how a dock switch updates them and which context
-properties remain on purpose; a new input needs a declaration in all three
-roots.
-
-For any new shared state, document who changes it and how others observe it.
-Derived geometry, hover state and cached window metadata need explicit
-invalidation. Inspect the relevant TaskItem/AppletItem comments and tests before
-changing tooltip, drag, popup or animation interactions; do not create a second
-authority in C++ or QML to work around an unexplained synchronization failure.
+Settings windows under [app/view/settings](../app/view/settings) pass `latteView`,
+`plasmoid`, `viewConfig` and application services to QML roots as nullable root
+properties (not context properties). See [subconfigview.h](../app/view/settings/subconfigview.h)
+for publication and dock-switch rules; a new input needs declaration in all three
+roots. Derived geometry, hover state and cached metadata need explicit invalidation;
+never create a second authority to work around an unexplained sync failure.
 
 ## Compatibility and evolution
 
-The runtime is Wayland-only. Supported dependency floors live in the root
-`CMakeLists.txt`; use its feature probes for API differences and runtime checks
-for compositor services. A compiled API does not establish compositor support.
-Behavioral regressions may still need narrowly justified version checks.
-
-Keep existing host/plugin boundaries, persistence formats, D-Bus interfaces and
-QML names stable while extracting policy. Treat Qt/Plasma private integration as
-a maintenance constraint with focused tests, not a general-purpose public API.
-For popup geometry, see the [architecture contracts](architecture-contracts.md)
-and the [dialog adapter](../declarativeimports/core/dialog.cpp).
-
-Preserve preview-helper process isolation and its fallback. Use the
-`latte-dock-ng` application icon name because older themes may substitute
-legacy artwork for `latte-dock`. Debian Plasma 6.3 lacks a filesystem
-`org.kde.plasma.plasmoid` module. Register it lazily to preserve Qt 6.8
+The runtime is Wayland-only. Dependency floors and feature probes live in root
+`CMakeLists.txt`; compositor API support is checked at runtime (a compiled API does
+not prove compositor support). Keep host/plugin boundaries, persistence formats,
+D-Bus interfaces and QML names stable when extracting policy, and cover Qt/Plasma
+private integration with focused tests. Preserve preview helper isolation and the
+`latte-dock-ng` icon name (older themes replace `latte-dock` artwork). Debian Plasma
+6.3 lacks filesystem `org.plasma.plasmoid`; register it lazily to preserve Qt 6.8
 attached-type lookup.
-
-Extract shared policy when it resolves an ownership defect, removes duplication
-or provides a measured maintenance or build benefit.

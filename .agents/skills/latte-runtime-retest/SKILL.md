@@ -6,19 +6,17 @@ description: Use when verifying Latte Dock NG runtime changes in a Plasma deskto
 # Latte runtime retest
 
 Follow the [runtime workflow](../../../docs/development-testing-guide.md#runtime-retest-workflow)
-and [remote VM guide](../../../docs/development-testing-guide.md#remote-vm-gui-testing)
-when applicable.
+and [remote VM guide](../../../docs/development-testing-guide.md#remote-vm-gui-testing).
 
-- Coordinate live-session interruption. Launch the user Debug install through
-  `systemd-run --user` with a fresh log and isolated layouts or configuration.
-  Stop only the exact test unit/PID, then restore the original dock and settings.
-- Exercise the actual UI and clean quit. Verify visible output or helper state;
-  an input-command exit code or D-Bus reply alone is not proof. Use a persistent
-  pointer device and pointer-included screenshots where the capture tool supports them reliably. Capture only
-  the evidence needed for the changed behavior, prefer focused logs over full
-  dumps, and avoid repeating equivalent screenshots or runtime queries. Inspect
-  full logs when a failure requires them. Release every injected key and remove
-  temporary input devices.
-- For crashes, compare coredump evidence before and after the fix. For blueprint
-  changes, cover Dock and Justify Panel on mixed-scale outputs, pencil
-  cancellation, ruler/Spacer wheel input, insertion, task sorting, and teardown.
+- Coordinate session interruptions. Launch the user Debug install via
+  `systemd-run --user` with a fresh log and isolated layout/config; stop only the
+  exact test unit/PID (never `pkill -f latte-dock-ng`) and restore original dock,
+  settings, input devices and injected keys.
+- Exercise the real UI and verify visible output or helper state (exit codes or
+  D-Bus replies alone are not proof). Use a persistent pointer device and
+  pointer-included screenshots where reliable. Capture focused evidence; avoid
+  redundant screenshots/queries unless a failure needs full logs.
+- Verify clean teardown (no new cores, expected quit/destructor markers). For
+  crash fixes, compare cores before and after the fix. Blueprint changes require
+  Dock and Justify Panel on mixed-scale outputs, pencil cancel, ruler/Spacer wheel,
+  insertion, task sorting and teardown checks.

@@ -1,16 +1,13 @@
-## [Unreleased]
+## [v1.6.1]
 
 ### Changed
 
-- Modern style preset now defaults background shadows to off (`panelShadows=false`,
-  matching the macOS reference dock look); Classic keeps shadows enabled by default.
+- Modern style preset defaults background shadow to off, matching the macOS dock
+  look; Classic keeps background shadow enabled by default.
 
 ### Fixed
 
-- Fix the Edit Dock Appearance **Shadows** toggle needing extra clicks to turn off.
-  The local property shared the button's `id` (`panelShadows`), so `checked` was
-  assigned the button object instead of the configuration state. Bind `checked`
-  directly to `plasmoid.configuration.panelShadows` instead.
+- Fixed the Edit Dock **Shadows** toggle needing extra clicks to turn off.
 
 ## [v1.6.0]
 

@@ -50,10 +50,7 @@ For the signing key, suite selection and package installation, see
    `https://ruizhi-lab.github.io/latte-dock-ng/latte-dock-ng-archive-keyring.gpg`
    before announcing the repository.
 
-On each push to `main`, the pre-release gate generates the signed Debian and
-Ubuntu indexes in a temporary directory and verifies their signatures and
-package entries without deploying them. A missing signing key or failed
-preflight blocks the main validation run. The tagged release publishes the
-same DEB artifacts that passed package installation and APT preflight; a
-failed deployment blocks GitHub Release creation. The workflow can also be
-run manually with an existing release tag to republish or seed the repository.
+Pushes to `main` verify signed APT indexes in a temp dir without deploying; missing
+signing key or failed preflight blocks Build. Tagged release publishes the same
+validated DEBs and blocks Release on deployment failure. The workflow also accepts
+an existing release tag to republish manually.

@@ -1,130 +1,145 @@
-# <img src="logo.png" width="48"/> Latte Dock NG
+# <img src="logo.png" width="48" align="left"/> Latte Dock NG
 
-> **Fork notice**: This is an unofficial fork of [KDE Latte Dock](https://github.com/KDE/latte-dock) maintained by Ruizhi Zhong, targeting **KDE Plasma 6.3+ on Wayland only**. Debian 13 (trixie) exercises the minimum supported Plasma series. X11 support has been intentionally removed.
+[![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0.html)
+[![Plasma](https://img.shields.io/badge/KDE%20Plasma-6.3%2B%20Wayland-blue.svg)](https://kde.org/plasma-desktop/)
 
-Latte Dock NG is a Wayland-first dock for KDE Plasma 6.3+ that provides an elegant and intuitive experience for your tasks and widgets. It animates its contents using a parabolic zoom effect and stays out of the way when not needed.
+**"Art in Coffee"** — a Wayland-first dock and panel for KDE Plasma, with parabolic
+zoom, a blueprint editor, and Liquid Glass / Frosted Glass backgrounds.
 
-**"Art in Coffee"**
+> **Fork notice:** Unofficial fork of [KDE Latte Dock](https://github.com/KDE/latte-dock),
+> maintained by Ruizhi Zhong for **KDE Plasma 6.3+ on Wayland only**. Debian 13
+> (trixie) exercises the minimum supported Plasma series. X11 support has been
+> intentionally removed.
 
-Dock and Panel share a blueprint editor. Turn on the pencil to show widget
-actions on hover, reorder widgets, or move the group boundaries on a Justify
-Panel. Use the length arrows or scroll over the blueprint ruler to resize
-the view. Add Latte Spacer from the widget explorer to space out widgets.
-See the [handbook](docs/help/en/index.html) for controls and shortcuts.
+---
 
-Screenshots
-===========
+## Contents
 
-Classic dock style:
+- [Highlights](#highlights)
+- [Screenshots](#screenshots)
+- [Installation](#installation)
+- [Build from source](#build-from-source)
+- [Run Latte Dock NG](#run-latte-dock-ng)
+- [Development](#development)
+- [Contributors](#contributors)
+- [License & Copyright](#license--copyright)
 
-![](assets/screenshots/latte-dock-ng-screenshot.png)
+## Highlights
 
-Modern dock style:
+- **Dock and Panel** share one blueprint editor: click the pencil to show widget
+  actions on hover, reorder widgets, or move group boundaries on a Justify Panel.
+- **Three style presets** — `Classic`, `Modern`, and `Custom`: Classic and Modern
+  apply preset values to shared options; Custom keeps your own settings.
+- **Liquid Glass** (macOS 27 style) and **Frosted Glass** (macOS 15 style) materials
+  for Dock and Panel, with native blur fallback when the optional KWin shader
+  plugin is not installed.
+- See the [offline handbook](docs/help/en/index.html) for all controls and shortcuts
+  (open directly in a browser, or use **Help** in the Latte settings windows).
 
-![](assets/screenshots/latte-dock-ng-modern-screenshot.png)
+## Screenshots
 
-Development
-============
+| Classic | Modern |
+| --- | --- |
+| ![Classic dock style](assets/screenshots/latte-dock-ng-screenshot.png) | ![Modern dock style](assets/screenshots/latte-dock-ng-modern-screenshot.png) |
 
-- This fork: https://github.com/ruizhi-lab/latte-dock-ng
-- Release notes: `CHANGELOG.md`
-- Upstream KDE repo: https://invent.kde.org/plasma/latte-dock
-- GitHub mirror of upstream: https://github.com/KDE/latte-dock
-- Bug reports for this fork: https://github.com/ruizhi-lab/latte-dock-ng/issues
-- Bug reports for upstream: https://bugs.kde.org/enter_bug.cgi?product=lattedock
+## Installation
 
+Run Latte Dock NG in a **KDE Plasma 6.3+ Wayland** session with **Qt 6.7+** and the
+KCMUtils, Kirigami, and NewStuff QML modules.
 
-Installation
-============
+Full per-distribution commands, upgrade notes, and troubleshooting are in
+[**INSTALLATION.md**](INSTALLATION.md).
 
-### Requirements
+### Package repositories (recommended)
 
-Run Latte Dock NG in a KDE Plasma 6.3 or newer Wayland session with Qt 6.7 or
-newer and the KCMUtils, Kirigami and NewStuff QML modules.
+Repositories resolve dependencies automatically and provide package-manager upgrades.
 
-Source builds use CMake 3.20 or newer, a C++20 compiler and KDE Frameworks
-6.10 or newer. The [root CMake configuration](CMakeLists.txt) defines the
-dependency floors and package checks. See the [installation guide](INSTALLATION.md)
-for distribution-specific development packages.
+| Distribution | Method | Link |
+| --- | --- | --- |
+| Debian 13 / testing, Ubuntu 26.04 | Signed APT repository | [APT setup](INSTALLATION.md#debian-and-ubuntu) · [repo](https://ruizhi-lab.github.io/latte-dock-ng/) |
+| Fedora 45+ | Fedora COPR | [Fedora setup](INSTALLATION.md#fedora-45) · [COPR](https://copr.fedorainfracloud.org/coprs/ruizhi-lab/latte-dock-ng/) |
+| openSUSE Tumbleweed, Mageia Cauldron | COPR repositories | [COPR project](https://copr.fedorainfracloud.org/coprs/ruizhi-lab/latte-dock-ng/) |
+| Gentoo | `ruizhi-overlay` | [Gentoo setup](INSTALLATION.md#gentoo) · [overlay](https://github.com/ruizhi-lab/gentoo-overlay) |
+| NixOS | Flake and NixOS module | [NixOS setup](INSTALLATION.md#nixos) |
 
-### Repository installation (recommended)
+### GitHub Releases packages
 
-Repositories provide package-manager upgrades and resolve dependencies automatically:
+Download native packages from [GitHub Releases](https://github.com/ruizhi-lab/latte-dock-ng/releases):
 
-- **Fedora:** [Fedora COPR](https://copr.fedorainfracloud.org/coprs/ruizhi-lab/latte-dock-ng/).
-- **Debian 13 / testing and Ubuntu 26.04:** [signed APT repository](https://ruizhi-lab.github.io/latte-dock-ng/).
-- **Gentoo:** [ruizhi-overlay](https://github.com/ruizhi-lab/gentoo-overlay).
-- **openSUSE Tumbleweed / Mageia Cauldron:** distribution-specific repositories on the COPR project page.
-- **NixOS:** the project's flake and NixOS module.
+| Target | Package name |
+| --- | --- |
+| Debian 13 (stable) | `latte-dock-ng_<ver>-1+deb13u1_amd64.deb` |
+| Debian testing | `latte-dock-ng_<ver>-1_amd64.deb` |
+| Ubuntu 26.04 | `latte-dock-ng_<ver>-1ubuntu1_amd64.deb` |
+| Fedora / openSUSE Tumbleweed / Mageia Cauldron | `.rpm` named for your distribution |
+| Arch Linux | `pkg.tar.zst` |
 
-See [`INSTALLATION.md`](INSTALLATION.md) for setup and upgrade commands.
+- All release packages target **amd64 / x86_64**; NixOS uses the flake. openSUSE
+  Leap with Plasma 5 is unsupported.
+- Match the package to your distribution and Plasma ABI. After a Plasma
+  `libplasma` soname bump, use the [libplasma upgrade
+  procedure](INSTALLATION.md#upgrading-plasma-across-a-libplasma-soname-bump).
 
-### Binary packages (GitHub Releases)
+## Build from source
 
-Download packages for your distribution from
-[GitHub Releases](https://github.com/ruizhi-lab/latte-dock-ng/releases):
+Requirements: CMake 3.20+, a C++20 compiler, Qt 6.7+, and KDE Frameworks 6.10+
+(floors are defined in [`CMakeLists.txt`](CMakeLists.txt)). Repository and release
+package installs do not need development packages.
 
-- **Debian 13:** `latte-dock-ng_<ver>-1+deb13u1_amd64.deb`.
-- **Debian testing:** `latte-dock-ng_<ver>-1_amd64.deb`.
-- **Ubuntu 26.04:** `latte-dock-ng_<ver>-1ubuntu1_amd64.deb`.
-- **Fedora / openSUSE Tumbleweed / Mageia Cauldron:** use the RPM named for your distribution.
-- **Arch Linux:** `pkg.tar.zst`.
+See [`INSTALLATION.md`](INSTALLATION.md) for distro build dependencies, then run:
 
-Match the package to your distribution and installed Plasma ABI. For a missing
-`libPlasma.so.N` after an upgrade, see the [libplasma upgrade
-procedure](INSTALLATION.md#upgrading-plasma-across-a-libplasma-soname-bump).
-All release packages target amd64/x86_64. NixOS uses the flake instead of a
-standalone release package. openSUSE Leap with Plasma 5 is unsupported.
+```bash
+bash install.sh --user            # user install under ~/.local
+sudo bash install.sh --system     # system-wide install under /usr
+```
 
-### Building from source
+Notes:
 
-See [`INSTALLATION.md`](INSTALLATION.md) for distribution-specific build
-packages and installation commands. Repository and release-package installs
-do not require development packages. Source `--system` install/uninstall scripts
-refuse files owned by a package manager; use a user-prefix build for side-by-side
-testing or upgrade through the package manager.
-
-For the optional Liquid/Frosted glass shaders, see the [KWin glass effect
-plugin](INSTALLATION.md#kwin-glass-effect-plugin) notes: user-prefix source
-installs keep the plugin outside KWin's search paths by default, or you can pass
-`install.sh --user --install-kwin-glass` to copy it into the system KWin plugin
-directory atomically. Updating an already-loaded KWin effect binary requires
-restarting the Plasma session. To try a source build alongside a system installation, see the
-[user Debug installation](INSTALLATION.md#user-debug-installation).
-
-Maintainer release procedures are in
-[`docs/release-workflow.md`](docs/release-workflow.md).
+- Source `--system` install/uninstall scripts refuse files owned by a package
+  manager. Use `--user` for side-by-side testing.
+- For full Liquid/Frosted glass shaders on a user install, pass
+  `--install-kwin-glass` (`bash install.sh --user --install-kwin-glass`) and
+  **restart the Plasma session** afterwards. See the [KWin glass plugin
+  notes](INSTALLATION.md#kwin-glass-effect-plugin) and [User Debug
+  installation](INSTALLATION.md#user-debug-installation).
 
 ## Run Latte Dock NG
 
-Latte Dock NG is now ready to be used by executing
-```
+```bash
 latte-dock-ng
 ```
 
-or activating **Latte Dock NG** from the applications menu.
+Or launch **Latte Dock NG** from the applications menu. Use `--replace` to replace
+an already-running Latte instance.
 
+## Development
 
-Contributors
-============
-- [Ruizhi Zhong](https://github.com/ruizhi-lab): Maintainer of this fork (Plasma 6.3+ / Wayland).
-- [Varlesh](https://github.com/varlesh): Logos and Icons.
-- Original Latte Dock authors and contributors: thank you for the upstream foundation.
+- Fork repository: https://github.com/ruizhi-lab/latte-dock-ng
+- Bug reports for this fork: https://github.com/ruizhi-lab/latte-dock-ng/issues
+- Release notes: [`CHANGELOG.md`](CHANGELOG.md)
+- Installation & scripts: [`INSTALLATION.md`](INSTALLATION.md)
+- Testing guide: [`docs/development-testing-guide.md`](docs/development-testing-guide.md) · Release workflow: [`docs/release-workflow.md`](docs/release-workflow.md)
+- Upstream: https://invent.kde.org/plasma/latte-dock (mirror: https://github.com/KDE/latte-dock)
+- Upstream bug reports: https://bugs.kde.org/enter_bug.cgi?product=lattedock
 
+## Contributors
 
-License & Copyright
-===================
+- [Ruizhi Zhong](https://github.com/ruizhi-lab) — Maintainer of this fork (Plasma 6.3+ / Wayland).
+- [Varlesh](https://github.com/varlesh) — Logos and icons.
+- Original Latte Dock authors and KDE contributors — for the upstream foundation.
+
+## License & Copyright
 
 **Current fork (Latte Dock NG):**
 Copyright (C) 2024-2026 Ruizhi Zhong
-Author & Contact: Ruizhi Zhong <ruizhi.zhong88@gmail.com>
+Author & contact: Ruizhi Zhong `<ruizhi.zhong88@gmail.com>`
 Licensed under GNU General Public License 3.0 (GPL-3.0).
 
 This project is based on the original Latte Dock by KDE contributors.
-Special thanks to all original Latte Dock authors and contributors.
 
-This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License 3.0.
 
-This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
-
-The full text of the GPL-3.0 license is available at: https://www.gnu.org/licenses/gpl-3.0.html
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the [GNU General Public License](https://www.gnu.org/licenses/gpl-3.0.html)
+for more details.

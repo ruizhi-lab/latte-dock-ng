@@ -24,30 +24,24 @@ and include the completed handbook in the candidate commit.
 
 ## Prepare and publish a release
 
-1. Prepare one candidate commit with the intended source changes and the
-   matching, untagged `X.Y.Z` version in `CMakeLists.txt` and `default.nix`.
-   Add a non-empty English `## [vX.Y.Z]` section to `CHANGELOG.md` summarizing
-   user-visible changes, fixes, and any skipped verification. Refresh
-   `flake.lock` when advancing the pinned Nix dependencies.
+1. Prepare one candidate commit with the intended source changes and matching,
+   untagged `X.Y.Z` in `CMakeLists.txt` and `default.nix`. Add a non-empty English
+   `## [vX.Y.Z]` section to `CHANGELOG.md` with concise key points only (features,
+   behavior changes, fixes) — no verification details or skip reports in release
+   notes. Refresh `flake.lock` only when advancing pinned Nix dependencies.
 2. Push the candidate to `main` and follow the resulting **Build** run.
    The push uses the version in the commit for the application, native
    packages, Nix derivations and the versioned Gentoo recipe. An untagged
    version on the current `main` commit is eligible for automatic publication
    after validation.
-3. The complete `Build` run performs GCC/Clang builds and autotests, QML lint
-   (compiler jobs prefer KDE Neon and fall back to Ubuntu 26.04 native packages
-   with `qmllint-deep.sh --no-baseline` if Neon mirrors are unreachable),
-   native install/uninstall checks, seven native package build/install checks,
-   NixOS flake checks and the versioned Nix package build. Gentoo is validated
-   on the maintainer's Gentoo system; Build does not provision a second Gentoo
-   environment. The signed APT preflight verifies signatures and indexes
-   without publishing.
-   Each distro job pulls its base image and builds one verification image
-   without cache. Source install/uninstall and native package checks use
-   separate containers created from that same image. The Debian stable source
-   check also switches the installed version in the same build directory
-   and verifies that an unaffected object was reused. The native package
-   checks verify ownership of the installed desktop entry.
+3. Build runs GCC/Clang builds/tests, QML lint (`qmllint-deep.sh --no-baseline` on
+   Ubuntu native fallback when Neon mirrors fail), source install/uninstall checks
+   (including Debian stable incremental rebuild reuse), seven native package
+   build/install checks (desktop entry ownership, binary `--version`), NixOS flake
+   and package checks, and signed APT preflight (signature/index verify only, no
+   publish). Gentoo is validated on the maintainer's system, not a second CI Gentoo.
+   Each distro job builds a fresh verification image without cache and runs source
+   and native package checks in separate containers.
 4. Require tag version to match the validated source version. After every gate
    passes, Build retains the seven packages and a candidate
    record containing the version, source SHA, Build run ID and package SHA256
@@ -56,24 +50,17 @@ and include the completed handbook in the candidate commit.
    explicitly dispatches `Release`. Tags are never moved. An existing release
    is skipped; an existing tag at another commit cannot be reused. If main
    advances during validation, follow the Build run for the new head.
-5. `Release` independently verifies the successful Build run, candidate
-   identity, package checksums and tag commit. It publishes APT and GitHub
-   Release from those same packages. The Gentoo job downloads the final tag
-   archive, validates that it is readable, and writes its checksums to the thin
-   Gentoo Manifest as a single `DIST` record. It does not install
-   Gentoo or compile the ebuild: after the other distro gates pass, it publishes
-   the versioned ebuild directly. The overlay update removes older versioned
-   ebuilds and keeps `latte-dock-ng-9999.ebuild` byte-for-byte unchanged.
-   A new upstream release inherits the latest release ebuild's packaging.
-   A rerun of the same release preserves its Gentoo revision.
-   Release operations are serialized; an overlay revision change during
-   preparation blocks publication. Debian 13 uses `+deb13u1`, Debian testing
-   uses `-1`, and Ubuntu uses `-1ubuntu1`.
+5. Release re-verifies Build run, candidate identity, checksums and tag commit;
+   publishes APT and GitHub Release from those validated packages. Gentoo downloads
+   the final tag archive, checks it is readable and writes a single `DIST` Manifest
+   record, updates versioned ebuild (removing older ones, keeping `latte-dock-ng-9999.ebuild`
+   byte-identical and inheriting latest ebuild packaging) and preserves existing
+   revision on rerun. Release ops are serialized; concurrent overlay revision change
+   blocks publication. Debian 13 uses `+deb13u1`, testing `-1`, Ubuntu `-1ubuntu1`.
 6. Open the published GitHub Release and verify that its body contains the
    matching section from the validated commit's `CHANGELOG.md`, followed by
-   GitHub's generated notes and comparison with the preceding tag. Correct
-   missing or inaccurate published notes by editing the release body and
-   retaining the comparison link. The tag and package assets stay in place.
+   GitHub's generated notes and comparison with the preceding tag. Edit notes for accuracy without
+   moving tags or replacing packages, keeping notes concise and the comparison link. The tag and package assets stay in place.
 
 Use the parameterized manual trigger when a new candidate build needs an
 explicit version override. It performs the full validation again:
@@ -120,18 +107,12 @@ release rather than silently skipping the overlay update.
 
 ## GitHub Actions versions
 
-JavaScript actions in `.github/workflows/` use Node.js 24. The Build workflow
-also tests the Pages deployment script with Node.js 24.
-
-| Action | Major | Compatibility |
-| --- | --- | --- |
-| `actions/checkout` | `v7` | Automatic Release filters for successful builds from this repository's `main`. Gentoo publication uses the overlay token persisted by checkout. |
-| `actions/setup-node` | `v7` | Selects Node.js 24 for the release tool tests. |
-| `actions/upload-artifact` | `v7` | Package and metadata artifacts retain the default ZIP format and existing artifact names. |
-| `actions/download-artifact` | `v8` | Enforces the artifact digest and supports ZIP artifacts from previously validated Build runs. |
-| `actions/github-script` | `v9` | Uses its injected GitHub client with the ESM toolkit. APT publication submits the uploaded artifact ID directly to the Pages API and waits for deployment. |
-| `actions/upload-pages-artifact` | `v5` | Creates the Pages tar archive and returns its artifact ID. |
-| `softprops/action-gh-release` | `v3` | Publishes the verified packages and release notes. |
+JavaScript actions use Node.js 24 (Build's Pages deployment test also uses Node.js 24).
+Current majors: `actions/checkout@v7` (overlay token persisted by checkout),
+`actions/setup-node@v7`, `actions/upload-artifact@v7` (ZIP format, existing names),
+`actions/download-artifact@v8` (digest check, works with v7 ZIPs), `actions/github-script@v9`
+(APT passes uploaded artifact ID to Pages API), `actions/upload-pages-artifact@v5`,
+`softprops/action-gh-release@v3`. Automatic Release filters successful `main` builds.
 
 Before upgrading an action, check its inputs, outputs, runner requirements, and
 compatibility with artifacts retained by older Build runs. Verify authentication

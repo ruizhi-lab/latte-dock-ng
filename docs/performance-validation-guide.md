@@ -1,41 +1,28 @@
 # Performance Measurement and Regression Acceptance
 
-Use this guide with the development testing guide's
-[Runtime Retest Workflow](development-testing-guide.md#runtime-retest-workflow).
-
-Profile the affected workload before choosing a fix. Measure resource use on
-comparable builds before attributing a change to the implementation.
+Use with the [Runtime Retest Workflow](development-testing-guide.md#runtime-retest-workflow).
+Profile the workload before choosing a fix and compare comparable builds.
 
 ## Comparable artifacts
 
-1. A is the validated pre-change revision. B adds only the change being measured.
-2. Record full revisions/diff identity, compiler and flags, Qt/Plasma/compositor,
-   kernel/GPU driver, screen geometry/scales/refresh rates, power profile and
-   configuration fingerprint. Do not publish personal configuration contents.
-3. Use matching Release or RelWithDebInfo modes for performance comparisons;
-   matching Debug runs may characterize work but do not predict Release cost.
-   Keep correctness retesting in the canonical user-mode Debug installation.
-4. Keep each executable with its matching QML, project plugins and helpers.
-   An old binary loading new loose QML is not an A comparison. Prefer separate
-   staging prefixes and explicit import/library roots derived from the actual
-   installation manifest. Document shared user-QML overrides and system modules.
-   If isolation cannot be established, do not report A/B numbers as comparable.
-5. Use an existing suitable checkout or the managed worktree workflow when
-   isolated sources are needed. Do not silently switch the current main branch,
-   reset it or copy half of a live installation. Preserve artifacts required
-   for regression/coredump reproduction until verification finishes.
-6. Save profile/instrumentation output separately from uninstrumented samples.
-   Logging every frame or adding counters can change timing and allocations.
-   Test seams/counters must be bounded and inactive in normal use.
-7. Launch the process under test with the full session environment
-   (`systemd-run --user` in a remote VM). A mismatch in `XDG_CONFIG_DIRS` can
-   trigger a KSycoca rewrite loop and inflate idle CPU readings. Record the load
-   average and whether `~/.cache/ksycoca6_*` changes during every idle window,
-   and treat a window in which it does as invalid. `scripts/measure-process-family.py`
-   performs that check itself: a window overlapping a cache rewrite is reported
-   with `"valid": false` and a `KSycoca rewritten at second N` reason, and only
-   valid windows may be compared. The rule is pinned by
-   `autotests/test_measure_process_family.py` (`measurefamilyrulestest`).
+1. **A** is the validated pre-change revision; **B** adds only the change measured.
+2. Record revisions/diff, compiler/flags, Qt/Plasma/compositor, kernel/GPU driver,
+   geometry/scales/refresh rates, power profile and config fingerprint (no personal
+   config contents).
+3. Use matching Release or RelWithDebInfo modes (Debug runs do not predict Release
+   cost); keep correctness retesting in canonical user Debug install.
+4. Pair each executable with its own QML, project plugins and helpers (prefer separate
+   prefixes and explicit roots from install manifest). Without isolation, do not
+   report A/B numbers as comparable.
+5. Do not switch or reset `main` to get isolated sources; keep artifacts needed for
+   coredump reproduction until verification finishes.
+6. Keep instrumentation output separate from uninstrumented samples; test seams must
+   be bounded and inactive in normal use.
+7. Launch with full Plasma session environment (e.g. `systemd-run --user` on VM).
+   `XDG_CONFIG_DIRS` mismatches cause KSycoca rewrites that inflate idle CPU.
+   `scripts/measure-process-family.py` flags windows overlapping a rewrite as
+   `"valid": false` (`KSycoca rewritten at second N`); only valid windows compare.
+   Enforced by `measurefamilyrulestest` (`autotests/test_measure_process_family.py`).
 
 ## Scenario matrix
 
@@ -54,11 +41,8 @@ Keep window, task and applet counts fixed across A/B and record the operations.
 | Resource cycles | Repeat affected open/close, create/remove or attach/detach operation at least 20 times | Live object/resource counts and retained-memory trend |
 | Startup | Separate cold application-QML-cache and warm-cache runs with identical packages | Launch-to-usable latency and allocations; no global OS cache dropping |
 
-Use a synthetic test window in an isolated desktop/VM when automated title,
-focus or compositor operations would disturb the active user session. On the
-live desktop coordinate the actual scenario with the user under the established
-retest workflow. Do not repeatedly restart the user's dock for background
-measurements without an implementation/retest task authorizing it.
+Use synthetic windows in an isolated VM when automation would disturb the live
+session. Never repeatedly restart the user's dock without an authorized task.
 
 ## Metrics and limitations
 
@@ -72,14 +56,12 @@ measurements without an implementation/retest task authorizing it.
 | GPU | Supported per-process/driver allocation counters and graphics profiling | Report method and compositor ownership; RSS/PSS do not measure all GPU allocations. |
 | Startup | A repeatable usable-state marker with monotonic timestamps | Process creation time alone is not dock readiness; cold/warm application caches are distinct. |
 
-Measure the process family: dock, add-launcher when active, and preview helper
-when enabled. Sum comparable PSS/private memory with process identities and
-sample times; helper savings cannot be claimed by omitting it from B. An idle
-helper that already exits after its lease is existing behavior, not new savings.
-
-Example read-only capture after identifying the actual dock PID and verifying
-its executable. Tool availability is optional; a missing tool is not a metric
-value of zero. Prefer an argument-vector collector if adding reusable tooling.
+Measure the process family (dock, add-launcher when active, preview helper when
+enabled) with summed PSS/private memory; omitting a helper is not a saving. Verify
+exactly one PID and check `/proc/<pid>/exe` (and start time per interval to detect
+restart/PID reuse); collectors handle exit without killing processes, ptrace or
+privileged tracing. Missing tools are reported unavailable, never zero. Example
+read-only capture:
 
 ```bash
 latte_measurement_pid="$(pgrep -x latte-dock-ng)"
@@ -88,13 +70,6 @@ ps -p "$latte_measurement_pid" -o pid,comm,etime,rss
 cat "/proc/$latte_measurement_pid/smaps_rollup"
 pidstat -u -r -w -p "$latte_measurement_pid" 1 60
 ```
-
-Collectors must handle process disappearance/restart and PID reuse. Verify
-process start time/executable on each interval rather than silently measuring
-a new process under the old label. No process termination, ptrace attachment,
-privileged system-wide tracing or configuration changes are part of a
-read-only collector. Use supported profiling under the chosen test workflow
-when deeper traces are needed.
 
 ## Paired runs and decision rules
 
@@ -144,28 +119,21 @@ feature support. Include the relevant combinations of:
   hover changes and idle exit when the preview path is touched. Do not enable
   the legacy preview Loader or change user feature choices for convenience.
 
-Use the exact Debug install and detached user-mode launch from the Runtime
-Retest Workflow, complete the UI scenario, then inspect the fresh log for new
-warnings/errors. Teardown changes require a coredump baseline and expected
-teardown markers. Crash fixes
-also require pre-fix/fixed reproduction, separately from performance comparison.
-Do not drive actual logout/shutdown without the appropriate user coordination.
+Run functional checks under the Runtime Retest Workflow's Debug install and
+inspect logs for new warnings. Teardown changes need coredump baselines and quit
+markers; crash fixes need pre/post reproduction separately from performance data.
+Coordinate real logout/shutdown with the user.
 
 ## Evidence and failure handling
 
-Record artifacts/environment, per-run metrics, unavailable counters, operation
-sequence, functional results, logs, clean-quit results and any tradeoff in the
-batch handoff. Summaries/fixtures must be reproducible and scrub personal window
-titles/paths before publishing evidence. Keep raw diagnostics locally when
-they are unsuitable for the repository.
+Record environment, per-run data, unavailable counters, operation sequences,
+functional/log/clean-quit results and tradeoffs; scrub personal titles/paths before
+publishing.
 
-If a regression appears, stop dependent optimization, preserve the failing
-scenario and add a focused production regression test when practical. Fix or
-abandon only that slice while preserving user edits and the known-good artifact.
-Unreproduced performance benefit or unavailable required desktop checks leaves
-the implementation Pending validation; it does not justify deleting fallbacks.
+If a regression appears, stop dependent work, keep the failing scenario and add a
+focused regression test where practical. Unreproduced benefit or missing desktop
+checks means Pending validation — never delete fallbacks to claim savings.
 
-[Qt's performance guidance](https://doc.qt.io/qt-6.8/qtquick-performance.html)
-supports profiling actual bindings/work and controlling optional object
-lifetimes. Apply those principles within the project's documented Plasma
-visibility and ownership constraints, not as a blanket unloading rule.
+[Qt performance guidance](https://doc.qt.io/qt-6.8/qtquick-performance.html) supports
+profiling real bindings/work and bounded lifetimes within project visibility and
+ownership constraints (not blanket unloading).

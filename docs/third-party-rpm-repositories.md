@@ -28,12 +28,8 @@ GitHub **Settings → Webhooks**. It uses `application/json` and the
 the webhook URL includes the package name suffix `latte-dock-ng` so COPR knows
 which package to rebuild.
 
-The first build can be started from the COPR package page. Later release tag
-pushes trigger builds through the webhook. The root spec uses the custom rpkg
-macros in `rpkg.macros` to derive a version from the latest `vX.Y.Z` tag and
-create a matching source archive. Commits after a release tag get a
-`.git.<count>.<hash>` suffix; keep the relevant release tag available to the
-COPR checkout.
+`rpkg.macros` derives version and source archive from the latest `vX.Y.Z` tag
+(post-release commits add `.git.<count>.<hash>`); keep release tags available to COPR.
 
 ## Installation
 
@@ -63,8 +59,7 @@ dnf install a package that cannot load its libraries, and it removes the signal
 that tells maintainers to rebuild. The requirement is correct; the published
 build is stale.
 
-Tag creation is the only event that triggers the COPR webhook, so a Plasma
-soname bump needs an explicit rebuild even when the project has no new release:
+Only tag creation triggers the webhook, so soname bumps need manual rebuilds:
 
 1. Open the package in COPR, rebuild the current source for every enabled
    chroot, and wait for all builds to succeed.
