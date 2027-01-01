@@ -1,24 +1,24 @@
 Architectures: amd64
 Codename: trixie
 Components: main
-Date: Fri, 01 Jan 2027 09:55:45 +0000
+Date: Fri, 01 Jan 2027 17:46:58 +0000
 Description: Latte Dock NG packages
 Label: Latte Dock NG
 Origin: ruizhi-lab
 Suite: trixie
 MD5Sum:
- 60ab247d7bebde5aaf7e63f68c539866              183 Release
+ b4884ee695897335b8f432fe17dadabb              183 Release
  fb2895096364da99e5dc59bbe7c17c55            76262 main/binary-amd64/Packages
  5a0681ac1348407bc431e1fdec9cfd25             5224 main/binary-amd64/Packages.gz
 SHA1:
- 56397ea4facf70cd9a6c14d79222be419a3f8284              183 Release
+ 4451a58a91f59ab0f3c602e15bc51298a44f3c7a              183 Release
  3b00a2adc7a18a307d24ba6664a259cebeecd3be            76262 main/binary-amd64/Packages
  bdfd0f048cf531f3a272fc5262183344cf0cd1af             5224 main/binary-amd64/Packages.gz
 SHA256:
- a07cc6b5fa45d1bc89493d0720194fa32eadeac9a2c4c075d6c44d114ba4eb0c              183 Release
+ c58834586f689264d453b94aed45693c8a1d47e703c528143cbc0b60b893cc33              183 Release
  4ee67e9736c8fe0b8f158bb62b777e195fbb1c18992a4087e36cb982653d7669            76262 main/binary-amd64/Packages
  696920cf454f2c2ba9d7ccb6e2b87ae128ac202f40d5f850dbf9fd1fbb1479d3             5224 main/binary-amd64/Packages.gz
 SHA512:
- 54e9fbc799cc7400c159b26eff530de1e9fd755de7aaa4f226dd1e3653d891ce3c6864947b344521d190fe01224118498b41ea05bf611019aa0a991328f44ad7              183 Release
+ 4c22670b56b9cb46e712502a60d5ba511721a2970e5bd289214fb613d2778f254343d9a9449fb46e55c76e520ebd1da2bf2d7e73f20ad42adc554a7a7a58fa6e              183 Release
  73d637495b37b85d633cbb2566a869b5c9e24ec28a96bbc5b181178597c38e37e007d2ee0eb3ed834a011842e16f231d8d4fc7f9d1d0c95499e0e8e817add1c2            76262 main/binary-amd64/Packages
  a7735a47425dd093e1f8865fcc8532856a9231079b9f30f3d5eea25396570c4834de0b476fdc30568e222342b7c84beb172c79f5b4601e90145e54904b219e23             5224 main/binary-amd64/Packages.gz
