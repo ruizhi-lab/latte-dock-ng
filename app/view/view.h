@@ -378,7 +378,6 @@ private Q_SLOTS:
     void hideWindowsForSlidingOut();
     void preferredViewForShortcutsChangedSlot(Latte::View *view);
     void releaseGrab();
-    void reloadSource();
     void updateTransientWindowsTracking();
     void statusChanged(Plasma::Types::ItemStatus);
 

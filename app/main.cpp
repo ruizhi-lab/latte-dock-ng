@@ -35,6 +35,7 @@
 // Qt
 #include <QApplication>
 #include <QDebug>
+#include <QLoggingCategory>
 #include <QQuickWindow>
 #include <QSGRendererInterface>
 #include <QCommandLineParser>
@@ -904,8 +905,6 @@ inline bool applyPostLockOptions(const QCommandLineParser &parser, StartupLayout
 
             startup.addViewTemplateName = viewTemplateName;
         } else {
-            //! installDebugMessageHandler() runs later in main() and would discard this without --debug, so this check
-            //! reports through the handler Qt installs by default.
             qCWarning(latteApp) << "No dock is added at start-up: the dock template" << viewTemplateName << "is unknown. Known dock templates:" << Latte::Layouts::Importer::availableViewTemplates();
         }
     }
@@ -930,9 +929,10 @@ inline void installDebugMessageHandler(const QCommandLineParser &parser)
     if (parser.isSet(QStringLiteral("debug")) || parser.isSet(QStringLiteral("mask")) || parser.isSet(QStringLiteral("debug-text"))) {
         qInstallMessageHandler(filterDebugMessageOutput);
     } else {
-        const auto noMessageOutput = [](QtMsgType, const QMessageLogContext &, const QString &) {};
-
-        qInstallMessageHandler(noMessageOutput);
+        //! Keep warnings, critical and fatal messages on Qt's native handler
+        //! (stderr/journal) while filtering debug and info log spam.
+        QLoggingCategory::setFilterRules(QStringLiteral("*.debug=false\n*.info=false"));
+        qInstallMessageHandler(nullptr);
     }
 }
 

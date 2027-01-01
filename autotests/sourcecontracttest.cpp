@@ -207,6 +207,9 @@ private Q_SLOTS:
     void cloneViewOrderSyncDropsStaleTargetEntries();
     void cloneViewRemovalSyncUsesSyncingFromOriginalGuard();
     void waylandStrutGhostWindowBindsLayerShellScreen();
+    void defaultLoggingKeepsWarningsAndErrors();
+    void customIndicatorRefreshReloadsInPlaceWithoutViewRecreation();
+    void viewTeardownBindingsGuardNullVisibilityAndMetrics();
     void launchersRestoreContractMovedToQmlSmokeTest();
     void activitiesDelegatePaintSkipsUnknownActivityIds();
     void sessionShutdownHandlingMatchesStableWaylandPath();
@@ -1369,6 +1372,64 @@ void SourceContractTest::waylandStrutGhostWindowBindsLayerShellScreen()
     QVERIFY(strutsEnd > strutsStart);
     const QString strutsBody = source.mid(strutsStart, strutsEnd - strutsStart);
     QVERIFY(!strutsBody.contains(QStringLiteral("delete m_ghostWindows.take(&view)")));
+}
+
+void SourceContractTest::defaultLoggingKeepsWarningsAndErrors()
+{
+    QFile mainSource(QStringLiteral(LATTE_SOURCE_DIR "/app/main.cpp"));
+    QVERIFY(mainSource.open(QFile::ReadOnly));
+    const QString source = QString::fromUtf8(mainSource.readAll());
+    const int start = source.indexOf(QStringLiteral("inline void installDebugMessageHandler(const QCommandLineParser &parser)\n{"));
+    const int end = source.indexOf(QStringLiteral("\n}\n"), start);
+    QVERIFY(start >= 0);
+    QVERIFY(end > start);
+    const QString body = source.mid(start, end - start);
+    QVERIFY(body.contains(QStringLiteral("qInstallMessageHandler(filterDebugMessageOutput)")));
+    QVERIFY(body.contains(QStringLiteral("QLoggingCategory::setFilterRules")));
+    QVERIFY(body.contains(QStringLiteral("*.debug=false")));
+    QVERIFY(body.contains(QStringLiteral("qInstallMessageHandler(nullptr)")));
+    QVERIFY(!body.contains(QStringLiteral("noMessageOutput")));
+}
+
+void SourceContractTest::customIndicatorRefreshReloadsInPlaceWithoutViewRecreation()
+{
+    QFile viewSource(QStringLiteral(LATTE_SOURCE_DIR "/app/view/view.cpp"));
+    QVERIFY(viewSource.open(QFile::ReadOnly));
+    const QString source = QString::fromUtf8(viewSource.readAll());
+    const int signalConnect = source.indexOf(QStringLiteral("connect(this, &View::indicatorPluginChanged"));
+    QVERIFY(signalConnect >= 0);
+    const int blockEnd = source.indexOf(QStringLiteral("});"), signalConnect);
+    QVERIFY(blockEnd > signalConnect);
+    const QString block = source.mid(signalConnect, blockEnd - signalConnect);
+    QVERIFY(block.contains(QStringLiteral("m_indicator->load(indicatorId)")));
+    QVERIFY(!source.contains(QStringLiteral("reloadSource")));
+    QVERIFY(!source.contains(QStringLiteral("clearComponentCache")));
+}
+
+void SourceContractTest::viewTeardownBindingsGuardNullVisibilityAndMetrics()
+{
+    QFile bindingsSource(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/BindingsExternal.qml"));
+    QVERIFY(bindingsSource.open(QFile::ReadOnly));
+    const QString bindings = QString::fromUtf8(bindingsSource.readAll());
+    const int gapBinding = bindings.indexOf(QStringLiteral("property: \"isFloatingGapWindowEnabled\""));
+    QVERIFY(gapBinding >= 0);
+    const QString gapBody = bindings.mid(gapBinding, 700);
+    const int guardPos = gapBody.indexOf(QStringLiteral("if (!bindingsExternal.latteView || !bindingsExternal.latteView.visibility)"));
+    const int modeRead = gapBody.indexOf(QStringLiteral("latteView.visibility.mode"));
+    QVERIFY(guardPos >= 0);
+    QVERIFY(modeRead > guardPos);
+
+    QFile visSource(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/VisibilityManager.qml"));
+    QVERIFY(visSource.open(QFile::ReadOnly));
+    const QString vis = QString::fromUtf8(visSource.readAll());
+    const int maskFn = vis.indexOf(QStringLiteral("function updateMaskArea()"));
+    const int inputFn = vis.indexOf(QStringLiteral("function updateInputGeometry()"));
+    QVERIFY(maskFn >= 0);
+    QVERIFY(inputFn > maskFn);
+    const QString maskBody = vis.mid(maskFn, 400);
+    QVERIFY(maskBody.contains(QStringLiteral("!metrics.mask")));
+    const QString inputBody = vis.mid(inputFn, 500);
+    QVERIFY(inputBody.contains(QStringLiteral("!metrics.margins")));
 }
 
 void SourceContractTest::launchersRestoreContractMovedToQmlSmokeTest()

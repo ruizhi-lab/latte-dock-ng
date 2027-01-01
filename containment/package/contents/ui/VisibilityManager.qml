@@ -39,6 +39,10 @@ Item{
     property int length: root.isVertical ?  Screen.height : Screen.width   //screenGeometry.height : screenGeometry.width
 
     property int slidingOutToPos: {
+        if (!metrics || !metrics.mask || !metrics.mask.thickness) { // qmllint disable unqualified
+            return 0;
+        }
+
         var topOrLeftEdge = ((plasmoid.location===PlasmaCore.Types.LeftEdge)||(plasmoid.location===PlasmaCore.Types.TopEdge));
         return (topOrLeftEdge ? -metrics.mask.thickness.normal : metrics.mask.thickness.normal);
     }
@@ -266,7 +270,7 @@ Item{
 
     ///test maskArea
     function updateMaskArea() {
-        if (!latteView || !root.viewIsAvailable) {
+        if (!latteView || !root.viewIsAvailable || !metrics || !metrics.mask || !metrics.totals) { // qmllint disable unqualified
             return;
         }
 
@@ -331,7 +335,7 @@ Item{
     }
 
     function updateInputGeometry() {
-        if (!latteView || !latteView.effects || !latteView.visibility) {
+        if (!latteView || !latteView.effects || !latteView.visibility || !metrics || !metrics.mask || !metrics.mask.thickness || !metrics.margins || !metrics.totals) { // qmllint disable unqualified
             return;
         }
 

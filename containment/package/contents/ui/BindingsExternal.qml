@@ -414,12 +414,19 @@ Item {
         target: latteView && latteView.visibility ? latteView.visibility : null
         property: "isFloatingGapWindowEnabled"
         when: latteView && latteView.visibility
-        value: root.hasFloatingGapInputEventsDisabled
-               && (latteView.visibility.mode === LatteCore.types.AutoHide
-                   || latteView.visibility.mode === LatteCore.types.DodgeActive
-                   || latteView.visibility.mode === LatteCore.types.DodgeAllWindows
-                   || latteView.visibility.mode === LatteCore.types.DodgeMaximized
-                   || latteView.visibility.mode === LatteCore.types.SidebarAutoHide)
+        value: {
+            // Binding evaluates value even when target is null or when is false.
+            if (!bindingsExternal.latteView || !bindingsExternal.latteView.visibility) {
+                return false;
+            }
+
+            return root.hasFloatingGapInputEventsDisabled
+                   && (latteView.visibility.mode === LatteCore.types.AutoHide
+                       || latteView.visibility.mode === LatteCore.types.DodgeActive
+                       || latteView.visibility.mode === LatteCore.types.DodgeAllWindows
+                       || latteView.visibility.mode === LatteCore.types.DodgeMaximized
+                       || latteView.visibility.mode === LatteCore.types.SidebarAutoHide);
+        }
     }
 
     //! View::WindowsTracker bindings

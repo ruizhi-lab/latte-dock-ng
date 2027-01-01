@@ -7,6 +7,12 @@
   were full `QQuickView` instances recreated on every strut rectangle change,
   rebuilding their scene graph and GL contexts each time. Strut surfaces are
   now plain `QWindow`s with no QML scene graph and are updated in place.
+- Reload a changed custom indicator in place instead of recreating the whole
+  `View` window and clearing the shared QML engine component cache.
+- Keep warnings and errors on Qt's default message handler in normal runs
+  instead of discarding every Qt log message, and guard transient null view,
+  visibility and metrics references during view teardown to stop QML TypeError
+  warnings on layout switches.
 
 ## [v1.6.1]
 

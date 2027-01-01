@@ -508,14 +508,13 @@ void View::init(Plasma::Containment *plasma_containment)
 
     connect(m_interface, &ViewPart::ContainmentInterface::hasExpandedAppletChanged, this, &View::verticalUnityViewHasFocus);
 
-    //! View sends this signal in order to avoid crashes from ViewPart::Indicator when the view is recreated
     connect(m_corona->indicatorFactory(), &Latte::Indicator::Factory::indicatorChanged, this, [this](const QString & indicatorId) {
         Q_EMIT indicatorPluginChanged(indicatorId);
     });
 
     connect(this, &View::indicatorPluginChanged, this, [this](const QString & indicatorId) {
         if (m_indicator && m_indicator->isCustomIndicator() && m_indicator->type() == indicatorId) {
-            reloadSource();
+            m_indicator->load(indicatorId);
         }
     });
 
@@ -556,14 +555,6 @@ void View::init(Plasma::Containment *plasma_containment)
     m_positioner->immediateSyncGeometry();
 
     qCDebug(latteView) << "SOURCE:" << viewSource;
-}
-
-void View::reloadSource()
-{
-    if (m_layout && containment()) {
-        containmentViewEngine(this)->clearComponentCache();
-        m_layout->recreateView(containment(), settingsWindowIsShown());
-    }
 }
 
 bool View::inDelete() const
