@@ -213,6 +213,7 @@ private Q_SLOTS:
     void themeChangeRefreshesFrameSvgWithoutConfigToggle();
     void singleModeLayoutSwitchDebouncesPendingReloads();
     void helperSubWindowsUsePlainQWindowBackingStore();
+    void previewCaptureHasBoundedRetryAndIconFallback();
     void launchersRestoreContractMovedToQmlSmokeTest();
     void activitiesDelegatePaintSkipsUnknownActivityIds();
     void sessionShutdownHandlingMatchesStableWaylandPath();
@@ -1499,6 +1500,26 @@ void SourceContractTest::helperSubWindowsUsePlainQWindowBackingStore()
         QVERIFY(!src.contains(QStringLiteral("setColor(")));
         QVERIFY(!src.contains(QStringLiteral("setSource(")));
     }
+}
+
+void SourceContractTest::previewCaptureHasBoundedRetryAndIconFallback()
+{
+    QFile preview(QStringLiteral(LATTE_SOURCE_DIR "/plasmoid/preview/Preview.qml"));
+    QVERIFY(preview.open(QFile::ReadOnly));
+    const QString source = QString::fromUtf8(preview.readAll());
+    QVERIFY(source.contains(QStringLiteral("id: captureReadyTimer")));
+    QVERIFY(source.contains(QStringLiteral("id: captureRetryTimer")));
+    QVERIFY(source.contains(QStringLiteral("interval: 2500")));
+    QVERIFY(source.contains(QStringLiteral("previewArea.captureLoaderActive = false")));
+    QVERIFY(source.contains(QStringLiteral("previewArea.captureExhausted = true")));
+    QVERIFY(source.contains(QStringLiteral("visible: !card.modelData.minimized && !capture.captureReady && !previewArea.captureExhausted")));
+    QVERIFY(source.contains(QStringLiteral("text: qsTr(\"Loading preview…\")")));
+
+    QFile helperMain(QStringLiteral(LATTE_SOURCE_DIR "/plasmoid/preview/main.cpp"));
+    QVERIFY(helperMain.open(QFile::ReadOnly));
+    const QString mainSource = QString::fromUtf8(helperMain.readAll());
+    QVERIFY(mainSource.contains(QStringLiteral("card.value(QStringLiteral(\"iconName\")).toString().isEmpty()")));
+    QVERIFY(!mainSource.contains(QStringLiteral("if (card.value(QStringLiteral(\"minimized\")).toBool())")));
 }
 
 void SourceContractTest::launchersRestoreContractMovedToQmlSmokeTest()
@@ -5611,8 +5632,8 @@ void SourceContractTest::isolatedWindowPreviewProcessIsFailClosed()
     QVERIFY(preview.open(QFile::ReadOnly));
     const QString previewSource = QString::fromUtf8(preview.readAll());
     QVERIFY(previewSource.contains(QStringLiteral("asynchronous: true")));
-    QVERIFY(previewSource.contains(QStringLiteral("active: uuid.length > 0")));
-    QVERIFY(previewSource.contains(QStringLiteral("visible: !!card.modelData.minimized && !capture.captureReady")));
+    QVERIFY(previewSource.contains(QStringLiteral("active: uuid.length > 0 && previewArea.captureLoaderActive")));
+    QVERIFY(previewSource.contains(QStringLiteral("visible: !capture.captureReady && (previewArea.captureExhausted || !!card.modelData.minimized)")));
     QVERIFY(previewSource.contains(QStringLiteral("card.modelData.iconName")));
     QVERIFY(!previewSource.contains(QStringLiteral("qsTr(\"Minimized\")")));
     QVERIFY(!previewSource.contains(QStringLiteral("active: !card.modelData.minimized")));

@@ -346,7 +346,9 @@ int main(int argc, char **argv)
                 cards.reserve(windows.size());
                 for (const auto &window : windows) {
                     auto card = window.toObject().toVariantMap();
-                    if (card.value(QStringLiteral("minimized")).toBool()) {
+                    //! Populate iconName for every card so a non-minimized window
+                    //! can also fall back to its icon when capture times out.
+                    if (card.value(QStringLiteral("iconName")).toString().isEmpty()) {
                         const QUrl launcherUrl(card.value(QStringLiteral("launcherUrl")).toString());
                         const auto desktopId = launcherUrl.isLocalFile() ? launcherUrl.toLocalFile() : launcherUrl.path();
                         if (launcherUrl.isLocalFile() || launcherUrl.scheme() == QLatin1String("applications")) {

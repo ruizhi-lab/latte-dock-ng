@@ -162,9 +162,18 @@ Item {
             }
 
             Item {
+                id: previewArea
                 Layout.fillWidth: true
                 Layout.preferredHeight: root.previewHeight
                 clip: true
+
+                // Bounded capture readiness: a stalled PipeWire handshake (for
+                // example format-list truncation) retries once by recreating the
+                // capture item, then falls back to the icon instead of staying
+                // on "Loading preview…" forever. Late frames still win.
+                property bool captureExhausted: false
+                property bool captureRetrying: false
+                property bool captureLoaderActive: true
 
                 PlasmaExtras.Highlight {
                     anchors.fill: parent
@@ -178,9 +187,14 @@ Item {
                     anchors.margins: Kirigami.Units.smallSpacing * 2
                     // KWin can provide a thumbnail even while a window is minimized.
                     // Keep capture asynchronous and let readiness drive the fallback.
-                    active: uuid.length > 0
+                    active: uuid.length > 0 && previewArea.captureLoaderActive
                     asynchronous: true
                     property string uuid: String(card.modelData.uuid)
+                    onUuidChanged: {
+                        previewArea.captureExhausted = false;
+                        previewArea.captureRetrying = false;
+                        previewArea.captureLoaderActive = true;
+                    }
                     readonly property bool captureReady: (item as Capture)?.ready ?? false
                     sourceComponent: Capture {
                         uuid: capture.uuid
@@ -198,18 +212,41 @@ Item {
                     }
                 }
 
+                Timer {
+                    id: captureReadyTimer
+                    interval: 2500
+                    repeat: false
+                    running: capture.active && !capture.captureReady && !previewArea.captureExhausted
+                    onTriggered: {
+                        if (!previewArea.captureRetrying) {
+                            previewArea.captureRetrying = true;
+                            previewArea.captureLoaderActive = false;
+                            captureRetryTimer.restart();
+                        } else {
+                            previewArea.captureExhausted = true;
+                        }
+                    }
+                }
+
+                Timer {
+                    id: captureRetryTimer
+                    interval: 100
+                    repeat: false
+                    onTriggered: previewArea.captureLoaderActive = true
+                }
+
                 Kirigami.Icon {
                     anchors.centerIn: parent
                     width: Kirigami.Units.iconSizes.huge
                     height: width
-                    visible: !!card.modelData.minimized && !capture.captureReady
+                    visible: !capture.captureReady && (previewArea.captureExhausted || !!card.modelData.minimized)
                     source: String(card.modelData.iconName || "application-x-executable")
                     fallback: "application-x-executable"
                 }
 
                 PlasmaComponents.Label {
                     anchors.centerIn: parent
-                    visible: !card.modelData.minimized && !capture.captureReady
+                    visible: !card.modelData.minimized && !capture.captureReady && !previewArea.captureExhausted
                     text: qsTr("Loading preview…")
                     color: root.popupTextColor
                 }

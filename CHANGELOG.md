@@ -23,6 +23,10 @@
   with a plain `QWindow` plus `QBackingStore` mask-frame commits so screen-edge
   AutoHide input strips no longer allocate per-window render threads and GL
   contexts.
+- Prevent hover preview cards from staying on "Loading preview…" forever when
+  a PipeWire screencast handshake stalls: retry the capture once after a bounded
+  timeout and fall back to the application icon if frames still do not arrive,
+  populating `iconName` for all preview cards.
 
 ## [v1.6.1]
 
