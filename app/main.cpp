@@ -124,6 +124,9 @@ QString filterDebugLogFile;
 
 int main(int argc, char **argv)
 {
+    // Allow QML audio stream matching to read /proc/<pid>/stat via local XMLHttpRequest.
+    qputenv("QML_XHR_ALLOW_FILE_READ", "1");
+
     // Qt reads these settings when QApplication is constructed, so they come first.
     const bool qpaVariable = configureProcessEnvironment(argc, argv);
     QCoreApplication::setAttribute(Qt::AA_DisableSessionManager);

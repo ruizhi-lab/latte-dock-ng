@@ -19,6 +19,9 @@ QtObject {
     // The audio loader owns this observer and the stream objects; no task item
     // pointers or time-based ownership guesses survive model changes or unload.
     property var taskModel: null
+    // Optional resolver override for tests. Default reads /proc/<pid>/stat because
+    // the compatibility Backend.parentPid() stub returns -1.
+    property var parentPidResolver: null
     property var streamOwners: ({})
     property bool streamOwnersDirty: true
     property Timer streamOwnerRefreshTimer: Timer {
@@ -67,6 +70,31 @@ QtObject {
         return false;
     }
 
+    function parentPidFromProc(processId) {
+        const pid = Number(processId || 0);
+        if (pid <= 1) {
+            return 0;
+        }
+        try {
+            const xhr = new XMLHttpRequest();
+            xhr.open("GET", "file:///proc/" + pid + "/stat", false);
+            xhr.send();
+            if (xhr.status !== 0 && xhr.status !== 200) {
+                return 0;
+            }
+            const text = String(xhr.responseText || "");
+            const closeParen = text.lastIndexOf(")");
+            if (closeParen < 0) {
+                return 0;
+            }
+            const fields = text.substring(closeParen + 2).trim().split(/\s+/);
+            const ppid = Number(fields[1] || 0);
+            return ppid > 1 ? ppid : 0;
+        } catch (error) {
+            return 0;
+        }
+    }
+
     function streamsForTask(appId, launcherName, appName, pid) {
         if (streamOwnersDirty) {
             var tasks = [];
@@ -79,7 +107,12 @@ QtObject {
                 var stream = instantiator.objectAt(j);
                 if (stream) { streams.push(stream); }
             }
-            streamOwners = AudioStreamMatch.assign(tasks, streams, function(processId) { return backend.parentPid(processId); });
+            const resolver = (typeof parentPidResolver === "function")
+                    ? parentPidResolver
+                    : function(processId) { return pulseAudio.parentPidFromProc(processId); };
+            streamOwners = AudioStreamMatch.assign(tasks, streams, function(processId) {
+                return Number(resolver(Number(processId)) || 0);
+            });
             streamOwnersDirty = false;
         }
         var key = AudioStreamMatch.token({appId: appId, launcherName: launcherName, appName: appName, pid: pid});
@@ -108,6 +141,12 @@ QtObject {
 
         delegate: QtObject {
             id: streamInfo
+            readonly property var modelObject: model
+            // Plasma volume module also exports a QML type named PulseObject that
+            // shadows the bare role identifier. Read the role from the model object
+            // via a plain binding (not required) so other role context properties
+            // (Client, Volume, Muted, Corked) stay injected.
+            readonly property var pulseObject: modelObject && modelObject.PulseObject ? modelObject.PulseObject : null
             // Older Plasma backends may omit per-stream Properties. Prefer
             // them when available, falling back to the client's shared metadata.
             readonly property var streamProperties: (typeof Properties !== "undefined" && Properties) ? Properties : ({})
@@ -165,7 +204,7 @@ QtObject {
             // idle device awake; this observes output peaks, not microphone input.
             property VolumeMonitor activityMonitor: VolumeMonitor {
                 target: !streamInfo.corked && pulseAudio.isStreamAssigned(streamInfo)
-                        && typeof PulseObject !== "undefined" ? PulseObject : null
+                        ? streamInfo.pulseObject : null
                 onVolumeChanged: streamInfo.updateActivity()
                 onAvailableChanged: { if (!available) { streamInfo.clearActivity(); } }
                 onTargetChanged: {

@@ -1,3 +1,12 @@
+## [Unreleased]
+
+### Fixed
+
+- Harden task audio stream matching and monitoring: resolve stream parent PIDs
+  from `/proc` instead of the compatibility `Backend.parentPid()` stub that
+  returns `-1`, and read the `PulseObject` model role explicitly so Plasma QML
+  type names cannot shadow it and leave volume monitors unattached.
+
 ## [v1.6.4]
 
 ### Fixed

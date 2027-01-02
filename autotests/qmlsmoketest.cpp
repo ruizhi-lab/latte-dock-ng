@@ -20,6 +20,7 @@
 #include <QDir>
 #include <QFile>
 #include <QMetaObject>
+#include <QProcess>
 #include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTest>
@@ -855,6 +856,7 @@ singleton Server 0.1 Server.qml
 singleton PreferredDevice 0.1 PreferredDevice.qml
 SinkModel 0.1 SinkModel.qml
 SinkInputModel 0.1 SinkInputModel.qml
+PulseObject 0.1 PulseObject.qml
 PulseObjectFilterModel 0.1 PulseObjectFilterModel.qml
 VolumeMonitor 0.1 VolumeMonitor.qml
 )"));
@@ -887,6 +889,12 @@ ListModel {}
     QVERIFY(writeTextFile(modulePath + QStringLiteral("/SinkInputModel.qml"), R"(
 import QtQml.Models 2.15
 ListModel {}
+)"));
+    // Plasma volume module also exports a QML type named PulseObject; having it
+    // here verifies PulseAudio.qml reads the model role instead of the type name.
+    QVERIFY(writeTextFile(modulePath + QStringLiteral("/PulseObject.qml"), R"(
+import QtQml
+QtObject {}
 )"));
     QVERIFY(writeTextFile(modulePath + QStringLiteral("/PulseObjectFilterModel.qml"), R"(
 import QtQml.Models 2.15
@@ -2919,6 +2927,7 @@ QmlSmokeTest::widgetScrollWorksOutsideEditMode()
 
 void QmlSmokeTest::initTestCase()
 {
+    qputenv("QML_XHR_ALLOW_FILE_READ", "1");
     ensurePlasmaPlasmoidModuleAvailable();
 }
 
@@ -5158,14 +5167,6 @@ QmlSmokeTest::audioOwnershipTracksModelAndMetadataChanges()
     QTemporaryDir imports;
     QQmlEngine engine;
     addFakePlasmaVolumeImport(engine, imports);
-    auto backend = createQmlObject(engine,
-                                   R"(
-import QtQml
-QtObject { function parentPid(pid) { return pid === 201 ? 100 : 0; } }
-)",
-                                   QUrl(QStringLiteral("audio-backend.qml")));
-    QVERIFY(backend);
-    engine.rootContext()->setContextProperty(QStringLiteral("backend"), backend.get());
     auto tasks = createQmlObject(engine,
                                  R"(
 import QtQml.Models
@@ -5193,10 +5194,40 @@ ListModel { dynamicRoles: true }
     )"));
     QVERIFY2(!setup.isError(), qPrintable(setup.toString()));
     QCoreApplication::processEvents();
+
+    // Default /proc resolver finds the parent PID of a live child without any
+    // context-provided `backend` object.
+    QProcess childProcess;
+    childProcess.setProgram(QStringLiteral("sleep"));
+    childProcess.setArguments({QStringLiteral("10")});
+    childProcess.start();
+    QVERIFY(childProcess.waitForStarted(5000));
+    const int childPid = childProcess.processId();
+    auto procPpid = engine.evaluate(QStringLiteral("audio.parentPidFromProc(%1)").arg(childPid));
+    QVERIFY2(!procPpid.isError(), qPrintable(procPpid.toString()));
+    QCOMPARE(procPpid.toInt(), QCoreApplication::applicationPid());
+    childProcess.kill();
+    childProcess.waitForFinished(5000);
+
+    // Without a context-provided `backend` or resolver, stream matching must still run
+    // without throwing and fall back to non-PID identity matching.
+    auto fallbackMatch = engine.evaluate(QStringLiteral("audio.streamsForTask('google-chrome', 'google-chrome', 'Google Chrome', 100).length"));
+    QVERIFY2(!fallbackMatch.isError(), qPrintable(fallbackMatch.toString()));
+    QCOMPARE(fallbackMatch.toInt(), 1);
+
+    auto resolver = engine.evaluate(QStringLiteral("(function(pid) { return pid === 201 ? 100 : 0; })"));
+    QVERIFY(!resolver.isError());
+    QVERIFY(audio->setProperty("parentPidResolver", QVariant::fromValue(resolver)));
+    audio->metaObject()->invokeMethod(audio.get(), "invalidateStreamOwners");
+    QCoreApplication::processEvents();
+
     auto count = [&engine](const QString &launcher) { return engine.evaluate(QStringLiteral("audio.streamsForTask('google-chrome', '%1', 'Google Chrome', 100).length").arg(launcher)).toInt(); };
     QTRY_COMPARE(count(QStringLiteral("google-chrome")), 1);
     QCOMPARE(count(QStringLiteral("chrome-music-Default")), 0);
     QCOMPARE(engine.evaluate(QStringLiteral("audio.instantiator.objectAt(0).volume")).toInt(), 100);
+    auto monitorTarget = engine.evaluate(QStringLiteral("var info = audio.instantiator.objectAt(0); info.activityMonitor.target !== null && info.activityMonitor.target.index === 1"));
+    QVERIFY2(!monitorTarget.isError(), qPrintable(monitorTarget.toString()));
+    QVERIFY2(monitorTarget.toBool(), "VolumeMonitor target did not receive the stream PulseObject role");
     auto activity = engine.evaluate(QStringLiteral("var info = audio.instantiator.objectAt(0); info.activityMonitor.volume = 0.2; info.recentlyAudible"));
     QVERIFY2(!activity.isError(), qPrintable(activity.toString()));
     QVERIFY(activity.toBool());
@@ -5210,7 +5241,7 @@ ListModel { dynamicRoles: true }
     activity = engine.evaluate(QStringLiteral("streams.setProperty(0, 'Corked', false)"));
     QVERIFY2(!activity.isError(), qPrintable(activity.toString()));
     QCoreApplication::processEvents();
-    QVERIFY(engine.evaluate(QStringLiteral("!info.recentlyAudible && info.activityMonitor.volume === 0")).toBool());
+    QVERIFY(engine.evaluate(QStringLiteral("!info.recentlyAudible && info.activityMonitor.volume === 0 && info.activityMonitor.target !== null")).toBool());
     auto update = engine.evaluate(QStringLiteral("streams.setProperty(0, 'Properties', {'application.desktop':'chrome-music-Default.desktop'})"));
     QVERIFY2(!update.isError(), qPrintable(update.toString()));
     QCoreApplication::processEvents();
