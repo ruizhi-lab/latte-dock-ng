@@ -243,14 +243,27 @@ class SafetyGuardTest(unittest.TestCase):
         self.assertIn("-I", cmd)
 
     def test_missing_helpers_refuse_with_exit_2(self):
+        # Use a temporary chmod +x file instead of /bin/true, which does not exist on NixOS.
         with tempfile.TemporaryDirectory() as tmp:
-            r = subprocess.run(
-                [sys.executable, "-I", str(SCRIPT), "--work-dir", tmp, "--latte", "/bin/true", "--fake-helper", str(Path(tmp) / "missing"), "--scenario", "input-matrix"],
+            fake_latte = Path(tmp) / "fake-latte"
+            fake_latte.write_text("#!/bin/sh\n", encoding="utf-8")
+            fake_latte.chmod(0o755)
+            missing = str(Path(tmp) / "definitely-missing")
+            result = subprocess.run(
+                [
+                    sys.executable, "-I", str(SCRIPT),
+                    "--work-dir", str(Path(tmp) / "work"),
+                    "--latte", str(fake_latte),
+                    "--fake-helper", missing,
+                    "--probe-helper", missing,
+                    "--pos-probe", missing,
+                    "--scenario", "input-matrix",
+                ],
                 capture_output=True, text=True, timeout=30,
             )
-            self.assertEqual(r.returncode, 2)
-            self.assertIn("helper", r.stderr)
-
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("--fake-helper", result.stderr)
+            self.assertFalse((Path(tmp) / "work/runs").exists())
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
