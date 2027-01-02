@@ -9,6 +9,7 @@
 #include <QQuickItem>
 #include <QQmlPropertyMap>
 #include <QRegularExpression>
+#include <QPointer>
 #include <QSignalSpy>
 #include <QTest>
 
@@ -216,6 +217,9 @@ private Q_SLOTS:
     void insertionRequestIsConsumedOnce();
     void droppedInsertionRequestDoesNotDisplaceNextApplet();
     void skipSpacerReorderRequestIsConsumedByOneSave();
+    void hideAppletItemReclaimsWithoutDestroyingAndShowRestoresForUndo();
+    void hideShowAppletItemSkipsSplittersAndInvalidTargets();
+    void defaultInsertionIndexWithoutBoundariesAppendsToOrder();
 };
 
 void ContainmentLayoutUnitTest::sortingKeepsBothBoundarySeparatorsAdjacent()
@@ -1359,6 +1363,123 @@ void ContainmentLayoutUnitTest::skipSpacerReorderRequestIsConsumedByOneSave()
     manager.save();
     QCOMPARE(main.childItems().first(), &frontSpacer);
     QCOMPARE(main.childItems().last(), &rearSpacer);
+}
+
+namespace {
+void
+makeLayoutChild(QQuickItem *item, QObject *backend, bool splitter = false)
+{
+    item->setProperty("isInternalViewSplitter", splitter);
+    item->setProperty("isParabolicEdgeSpacer", false);
+    if (backend) {
+        item->setProperty("backendAppletRef", QVariant::fromValue<QObject *>(backend));
+    }
+}
+}
+
+void
+ContainmentLayoutUnitTest::hideAppletItemReclaimsWithoutDestroyingAndShowRestoresForUndo()
+{
+    Latte::Containment::LayoutManager manager;
+    QQuickItem start, main, end;
+    manager.setStartLayout(&start);
+    manager.setMainLayout(&main);
+    manager.setEndLayout(&end);
+
+    QObject backendA, backendB, backendC;
+    backendA.setProperty("id", 11);
+    backendB.setProperty("id", 22);
+    backendC.setProperty("id", 33);
+
+    QQuickItem itemA, itemB, itemC;
+    itemA.setParentItem(&main);
+    itemB.setParentItem(&main);
+    itemC.setParentItem(&main);
+    makeLayoutChild(&itemA, &backendA);
+    makeLayoutChild(&itemB, &backendB);
+    makeLayoutChild(&itemC, &backendC);
+
+    manager.save();
+    QCOMPARE(manager.appletOrder(), (QList<int>{ 11, 22, 33 }));
+
+    QPointer<QQuickItem> itemBAlive(&itemB);
+    manager.hideAppletItem(&backendB);
+
+    // Early removal hides the container immediately (reclaims Grid slot) WITHOUT
+    // destroying/removing it so Plasma Undo can still bring it back.
+    QVERIFY(itemBAlive);
+    QCOMPARE(itemB.parentItem(), &main);
+    QVERIFY(!itemB.isVisible());
+    QVERIFY(itemA.isVisible());
+    QVERIFY(itemC.isVisible());
+    QVERIFY(manager.appletOrder().contains(22));
+
+    manager.showAppletItem(&backendB);
+    QVERIFY(itemB.isVisible());
+    QCOMPARE(manager.appletOrder(), (QList<int>{ 11, 22, 33 }));
+}
+
+void
+ContainmentLayoutUnitTest::hideShowAppletItemSkipsSplittersAndInvalidTargets()
+{
+    Latte::Containment::LayoutManager manager;
+    QQuickItem start, main, end;
+    manager.setStartLayout(&start);
+    manager.setMainLayout(&main);
+    manager.setEndLayout(&end);
+
+    QObject backend;
+    backend.setProperty("id", 44);
+    QQuickItem splitterItem, realItem;
+    splitterItem.setParentItem(&main);
+    realItem.setParentItem(&main);
+    makeLayoutChild(&splitterItem, &backend, true);
+    makeLayoutChild(&realItem, &backend, false);
+
+    // Splitter sharing id reference is never hidden; real item is hidden.
+    manager.hideAppletItem(&backend);
+    QVERIFY(splitterItem.isVisible());
+    QVERIFY(!realItem.isVisible());
+    manager.showAppletItem(&backend);
+    QVERIFY(realItem.isVisible());
+    QVERIFY(splitterItem.isVisible());
+
+    // Null backend and unknown id do nothing and do not crash.
+    manager.hideAppletItem(nullptr);
+    QObject unknownBackend;
+    unknownBackend.setProperty("id", 999);
+    manager.hideAppletItem(&unknownBackend);
+    QVERIFY(realItem.isVisible());
+
+    // Partially missing layouts leave items untouched.
+    Latte::Containment::LayoutManager partialManager;
+    QQuickItem onlyMain;
+    partialManager.setMainLayout(&onlyMain);
+    QQuickItem guardedItem(&onlyMain);
+    makeLayoutChild(&guardedItem, &backend, false);
+    partialManager.hideAppletItem(&backend);
+    QVERIFY(guardedItem.isVisible());
+}
+
+void
+ContainmentLayoutUnitTest::defaultInsertionIndexWithoutBoundariesAppendsToOrder()
+{
+    Latte::Containment::LayoutManager manager;
+    QQuickItem start, main, end;
+    manager.setStartLayout(&start);
+    manager.setMainLayout(&main);
+    manager.setEndLayout(&end);
+    QObject a, b;
+    a.setProperty("id", 5);
+    b.setProperty("id", 6);
+    QQuickItem ia, ib;
+    ia.setParentItem(&main);
+    ib.setParentItem(&main);
+    makeLayoutChild(&ia, &a);
+    makeLayoutChild(&ib, &b);
+    manager.save();
+    QCOMPARE(manager.order(), (QList<int>{ 5, 6 }));
+    QCOMPARE(manager.defaultInsertionIndex(), 2);
 }
 
 QTEST_MAIN(ContainmentLayoutUnitTest)

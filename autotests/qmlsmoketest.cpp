@@ -84,6 +84,7 @@ private Q_SLOTS:
     void containmentWheelScrollsTaskViewport();
     void widgetScrollWorksOutsideEditMode();
     void editModeBlockerLeavesRightClicksToContextMenu();
+    void containmentWheelRoutesExternalVersusTasks();
     void editModeGuardRoutesSortableWidgetDrag();
     void appletSortInNormalAndEditModes();
     void blueprintRulerHandlesWheelAndPencil();
@@ -1243,6 +1244,170 @@ Item {
     QVERIFY(object->setProperty("taskUnderPointer", false));
     sendWheel(QPoint(0, -120));
     QCOMPARE(object->property("windowActions").toInt(), beforeNoneActions + 2);
+}
+
+void
+QmlSmokeTest::containmentWheelRoutesExternalVersusTasks()
+{
+    QFile file(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/main.qml"));
+    QVERIFY(file.open(QFile::ReadOnly));
+    const QString source = QString::fromUtf8(file.readAll());
+    const int start = source.indexOf(QStringLiteral("        onWheel: (wheel) => {"));
+    QVERIFY(start >= 0);
+    const int end = source.indexOf(QStringLiteral("\n        }\n"), start);
+    QVERIFY(end > start);
+    QByteArray handler = source.mid(start, end - start + 10).toUtf8();
+    handler.replace("LatteContainment.types", "stubTypes");
+
+    const QByteArray fullQml = QByteArrayLiteral(R"(
+import QtQuick
+
+Item {
+    id: root
+    width: 400; height: 120
+    property bool scrollAppletsEnabled: false
+    property bool viewportHandled: false
+    property int scrollAction: 3
+    property int taskCycleCount: 0
+    property bool lastCycleNext: false
+    property int emptyWheelCount: 0
+    property int minToggleCount: 0
+    property int maxToggleCount: 0
+    property bool lastWinIsMaximized: false
+    property alias wheelBlocked: handlerArea.wheelIsBlocked
+    property alias viewportHandledAlias: layoutsContainer.viewportHandled
+
+    property var stubTypes: ({ScrollNone: 0, ScrollDesktops: 1, ScrollActivities: 2, ScrollTasks: 3, ScrollToggleMinimized: 4})
+
+    QtObject {
+        id: lastWindow
+        property bool isValid: true
+        property bool isMinimized: false
+        property bool isMaximized: root.lastWinIsMaximized
+        function requestToggleMaximized() { ++root.maxToggleCount; }
+        function requestToggleMinimized() { ++root.minToggleCount; }
+    }
+
+    readonly property QtObject latteView: QtObject {
+        readonly property var windowsTracker: QtObject {
+            property var allScreens: QtObject { property var lastActiveWindow: lastWindow }
+            function switchToPreviousVirtualDesktop() {}
+            function switchToNextVirtualDesktop() {}
+            function switchToPreviousActivity() {}
+            function switchToNextActivity() {}
+        }
+    }
+
+    QtObject {
+        id: plasmoid
+        property var applets: [
+            ({pluginName: "org.kde.latte.plasmoid"}),
+            ({pluginName: "org.kde.plasma.systemtray"}),
+            ({pluginName: "org.kde.plasma.battery"})
+        ]
+    }
+    property var plasmoidReference: plasmoid
+
+    Item { id: tasksStub; x: 20; y: 20; width: 200; height: 80 }
+    Item { id: externalStub; x: 260; y: 20; width: 80; height: 80 }
+
+    Item {
+        id: layoutsContainer
+        x: 0; y: 0; width: 400; height: 120
+        property bool viewportHandled: root.viewportHandled
+        function scrollWidgetViewport(x, y, ax, ay, parentItem) { return viewportHandled; }
+    }
+
+    QtObject {
+        id: fastLayoutManager
+        function resolveAppletQuickItem(a) {
+            return a.pluginName === "org.kde.latte.plasmoid" ? tasksStub : externalStub;
+        }
+    }
+
+    function rootWheelActivateTask(nextDir) { lastCycleNext = nextDir; taskCycleCount++; }
+    function taskViewportScrollMethod(item) { return null; }
+    function emptyAreasWheel(wheel) { emptyWheelCount++; }
+
+    MouseArea {
+        id: handlerArea
+        anchors.fill: parent
+        property bool wheelIsBlocked: false
+        Timer { id: rootWheelDelayer; interval: 200; repeat: false }
+
+)") + handler + QByteArrayLiteral("\n    }\n}\n");
+
+    const QUrl url(QStringLiteral("qrc:/containment-wheel-routing-matrix.qml"));
+    QQuickView view;
+    QQmlComponent component(view.engine());
+    view.setResizeMode(QQuickView::SizeRootObjectToView);
+    component.setData(fullQml, url);
+    QObject *object = component.create();
+    QVERIFY2(object, qPrintable(component.errorString()));
+    view.setContent(url, &component, object);
+    view.resize(400, 120);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+    const QPoint taskPos(100, 60);
+    const QPoint extPos(300, 60);
+    const auto sendWheel = [&](const QPoint &pos, int deltaY, Qt::KeyboardModifiers mods = Qt::NoModifier) {
+        QWheelEvent wheel(QPointF(pos), QPointF(view.mapToGlobal(pos)), QPoint(), QPoint(0, deltaY), Qt::NoButton, mods, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(&view, &wheel);
+        return wheel.isAccepted();
+    };
+    const auto resetWheel = [&]() { QVERIFY(object->setProperty("wheelBlocked", false)); };
+
+    // 1. External applet pass-through: task cycling never fires, wheel rejected for outer layer.
+    QVERIFY(!sendWheel(extPos, 120));
+    QCOMPARE(object->property("taskCycleCount").toInt(), 0);
+    QCOMPARE(object->property("emptyWheelCount").toInt(), 0);
+
+    // 2. Tasks area with ScrollTasks cycles tasks and throttles immediate follow-up wheel.
+    QVERIFY(sendWheel(taskPos, 120));
+    QCOMPARE(object->property("taskCycleCount").toInt(), 1);
+    QCOMPARE(object->property("lastCycleNext").toBool(), false);
+    QVERIFY(object->property("wheelBlocked").toBool());
+    sendWheel(taskPos, -120);
+    QCOMPARE(object->property("taskCycleCount").toInt(), 1); // second event throttled by wheelIsBlocked
+    resetWheel();
+
+    // 3. ScrollToggleMinimized over tasks: down minimizes normal window, Ctrl toggles maximized, up cycles.
+    QVERIFY(object->setProperty("scrollAction", 4));
+    QVERIFY(object->setProperty("lastWinIsMaximized", false));
+    sendWheel(taskPos, -120);
+    QCOMPARE(object->property("minToggleCount").toInt(), 1);
+    QCOMPARE(object->property("taskCycleCount").toInt(), 1);
+    resetWheel();
+    QVERIFY(object->setProperty("lastWinIsMaximized", true));
+    sendWheel(taskPos, -120, Qt::ControlModifier);
+    QCOMPARE(object->property("maxToggleCount").toInt(), 1);
+    QCOMPARE(object->property("minToggleCount").toInt(), 1);
+    resetWheel();
+    sendWheel(taskPos, 120);
+    QCOMPARE(object->property("taskCycleCount").toInt(), 2);
+    QCOMPARE(object->property("lastCycleNext").toBool(), false);
+    resetWheel();
+
+    // External applets STILL pass wheel through under ScrollToggleMinimized (no accidental minimize/toggle).
+    sendWheel(extPos, -120);
+    QCOMPARE(object->property("minToggleCount").toInt(), 1);
+    QCOMPARE(object->property("maxToggleCount").toInt(), 1);
+    QCOMPARE(object->property("taskCycleCount").toInt(), 2);
+
+    // 4. ScrollNone over tasks calls emptyAreasWheel instead of task cycling.
+    QVERIFY(object->setProperty("scrollAction", 0));
+    sendWheel(taskPos, -120);
+    QCOMPARE(object->property("emptyWheelCount").toInt(), 1);
+    QCOMPARE(object->property("taskCycleCount").toInt(), 2);
+    resetWheel();
+
+    // 5. Viewport scrolling priority short-circuits before pass-through/scroll actions.
+    QVERIFY(object->setProperty("scrollAppletsEnabled", true));
+    QVERIFY(object->setProperty("viewportHandledAlias", true));
+    QVERIFY(sendWheel(extPos, 120)); // early return leaves wheel accepted as delivered
+    QCOMPARE(object->property("taskCycleCount").toInt(), 2);
+    QCOMPARE(object->property("emptyWheelCount").toInt(), 1);
 }
 
 void

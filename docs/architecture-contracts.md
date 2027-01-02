@@ -103,6 +103,30 @@
   `viewpartunittest` (pure production helpers) and `sourcecontracttest`
   (`separatorOrderSingleApplyAndCleanupGuardContract`).
 
+- **Systray removal undo, insertion index and wheel routing** —
+  `LayoutManager::hideAppletItem` (called when Remove is triggered, before Plasma
+  finishes sub-containment cleanup) remembers the removal index and hides the
+  item **without** destroying or removing it so layout space is reclaimed and
+  Plasma Undo can restore it; `showAppletItem` makes it visible again, calls
+  `restoreAppletOrderForApplet` and saves. Both skip internal view splitters and
+  return safely on null/unresolved ids or missing layouts. Context-menu Remove
+  never destroys the applet container prematurely (`sourcecontracttest`
+  `systrayAndWheelBehaviorContracts`, `containmentlayoutunittest` hide/show
+  undo tests). `LayoutManager::defaultInsertionIndex` delegates to pure
+  `defaultInsertionIndexForOrder` (index of first boundary id in `order`, else
+  `order.count()`); `widgetInsertionIndex` protects separator adjacency to
+  widget boundaries for both automatic and explicit positive insertion indices
+  (`viewpartunittest`). Containment wheel over external applets sets
+  `wheel.accepted = false` and returns, but **never** bypasses
+  `org.kde.latte.plasmoid` (tasks keep containment wheel actions); viewport
+  scrolling and `wheelIsBlocked` throttling take precedence as coded;
+  `ScrollToggleMinimized` is handled in both wheel directions with Ctrl
+  override (`qmlsmoketest` `containmentWheelRoutesExternalVersusTasks` runs the
+  production `onWheel` block). Systray items block side colorization
+  (`appletBlocksColorizing` includes `isSystray`) and skip view expansion
+  toggling on `onWheelScrolled` so internal volume/brightness wheel handlers
+  work.
+
 - **Blue edit canvas (`CanvasConfigView`)** — must use non-panel plasma surface
   (`SubConfigView` `panelSurface=false`, `Role::ToolTip`, keep-above,
   `setPanelTakesFocus(false)`): `Role::Panel` lets KWin stack/move it away from

@@ -9,6 +9,7 @@
 // local
 #include <plugin/lattetypes.h>
 #include "../../app/pluginids.h"
+#include "../../app/view/appletinsertion.h"
 
 // Qt
 #include <QHash>
@@ -2013,14 +2014,7 @@ int LayoutManager::defaultInsertionIndex() const
         }
     }
 
-    for (int i = 0; i < m_order.count(); ++i) {
-        if (boundaryIds.contains(m_order[i])) {
-            return i; // Insert just before the boundary
-        }
-    }
-
-    // No boundary found — append to the end.
-    return m_order.count();
+    return Latte::ViewPart::defaultInsertionIndexForOrder(m_order, boundaryIds);
 }
 
 void LayoutManager::cleanupOptions()

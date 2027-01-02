@@ -13,6 +13,10 @@
 - Add behavioral and source contracts for separator insertion order, single-pass
   order application and cleanup reentry guards (`viewpartunittest`,
   `sourcecontracttest`).
+- Add systray early-hide undo safety, widget insertion index and containment wheel
+  routing (external pass-through, task cycling, `ScrollToggleMinimized` and
+  throttling) contracts in `containmentlayoutunittest`, `viewpartunittest`,
+  `qmlsmoketest` and `sourcecontracttest`.
 
 ### Fixed
 

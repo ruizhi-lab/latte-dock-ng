@@ -388,6 +388,7 @@ private Q_SLOTS:
     void positionerReassertsCompositorWindowPosition();
     void positionerCompositorTrackingAndCommitLifecycle();
     void separatorOrderSingleApplyAndCleanupGuardContract();
+    void systrayAndWheelBehaviorContracts();
     // Qt5→Qt6 migration guards — patterns that cause regressions
     void mouseButtonEnumUsesMiddleButtonNotMidButton();
     void taskMouseAreaSkipsInactivePreviewChecks();
@@ -5644,6 +5645,85 @@ SourceContractTest::separatorOrderSingleApplyAndCleanupGuardContract()
     QCOMPARE(countOccurrences(cleanup, QStringLiteral("setAppletsOrder(")), 1);
     QVERIFY(cleanup.indexOf(QStringLiteral("if (sanitizedOrder != currentOrder)")) < cleanup.indexOf(QStringLiteral("setAppletsOrder(")));
     QVERIFY(cleanup.indexOf(QStringLiteral("m_cleaningSeparatorApplets = true;")) < cleanup.indexOf(QStringLiteral("m_cleaningSeparatorApplets = false;")));
+}
+
+void
+SourceContractTest::systrayAndWheelBehaviorContracts()
+{
+    const auto bodyOf = [](const QString &source, const QString &signature) -> QString {
+        const int start = source.indexOf(signature);
+        if (start < 0) {
+            return QString();
+        }
+        const int end = source.indexOf(QStringLiteral("\n}\n"), start);
+        return end > start ? source.mid(start, end - start + 3) : QString();
+    };
+    const auto countOccurrences = [](const QString &haystack, const QString &needle) -> int {
+        int count = 0;
+        int pos = 0;
+        while ((pos = haystack.indexOf(needle, pos)) >= 0) {
+            ++count;
+            pos += needle.size();
+        }
+        return count;
+    };
+
+    QFile lmFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/plugin/layoutmanager.cpp"));
+    QVERIFY(lmFile.open(QFile::ReadOnly));
+    const QString lm = withoutComments(QString::fromUtf8(lmFile.readAll()));
+
+    // Early hide on Remove must hide only (never delete/remove) so undo can restore.
+    const QString hideBody = bodyOf(lm, QStringLiteral("void LayoutManager::hideAppletItem(QObject *applet)\n{"));
+    QVERIFY(!hideBody.isEmpty());
+    QVERIFY(hideBody.contains(QStringLiteral("item->setVisible(false);")));
+    QVERIFY(!hideBody.contains(QStringLiteral("deleteLater(")));
+    QVERIFY(!hideBody.contains(QStringLiteral("removeAppletItem(")));
+    QVERIFY(hideBody.indexOf(QStringLiteral("rememberAppletRemovalIndex(id);")) < hideBody.indexOf(QStringLiteral("item->setVisible(false);")));
+
+    const QString showBody = bodyOf(lm, QStringLiteral("void LayoutManager::showAppletItem(QObject *applet)\n{"));
+    QVERIFY(!showBody.isEmpty());
+    QVERIFY(showBody.contains(QStringLiteral("item->setVisible(true);")));
+    QVERIFY(showBody.contains(QStringLiteral("restoreAppletOrderForApplet(id);")));
+    QVERIFY(showBody.indexOf(QStringLiteral("item->setVisible(true);")) < showBody.indexOf(QStringLiteral("restoreAppletOrderForApplet(id);")));
+    QVERIFY(showBody.indexOf(QStringLiteral("restoreAppletOrderForApplet(id);")) < showBody.indexOf(QStringLiteral("save();")));
+
+    const QString defInsert = bodyOf(lm, QStringLiteral("int LayoutManager::defaultInsertionIndex() const\n{"));
+    QVERIFY(!defInsert.isEmpty());
+    QVERIFY(defInsert.contains(QStringLiteral("defaultInsertionIndexForOrder(m_order, boundaryIds)")));
+
+    QFile aiFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/applet/AppletItem.qml"));
+    QVERIFY(aiFile.open(QFile::ReadOnly));
+    const QString ai = QString::fromUtf8(aiFile.readAll());
+    const int colorLineStart = ai.indexOf(QStringLiteral("property bool appletBlocksColorizing:"));
+    QVERIFY(colorLineStart >= 0);
+    const QString colorLine = ai.mid(colorLineStart, ai.indexOf(QLatin1Char('\n'), colorLineStart) - colorLineStart);
+    QVERIFY(colorLine.contains(QStringLiteral("isSystray")));
+
+    const int wsIdx = ai.indexOf(QStringLiteral("function onWheelScrolled("));
+    QVERIFY(wsIdx >= 0);
+    const int wsEnd = ai.indexOf(QStringLiteral("\n        }\n"), wsIdx);
+    QVERIFY(wsEnd > wsIdx);
+    const QString wheelScrolled = ai.mid(wsIdx, wsEnd - wsIdx);
+    QVERIFY(wheelScrolled.contains(QStringLiteral("if (appletItem.isSystray)")));
+    QVERIFY(wheelScrolled.indexOf(QStringLiteral("if (appletItem.isSystray)")) < wheelScrolled.indexOf(QStringLiteral("toggleAppletExpanded")));
+
+    QFile mainFile(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/main.qml"));
+    QVERIFY(mainFile.open(QFile::ReadOnly));
+    const QString mainQml = QString::fromUtf8(mainFile.readAll());
+    const int wheelStart = mainQml.indexOf(QStringLiteral("        onWheel: (wheel) => {"));
+    QVERIFY(wheelStart >= 0);
+    const int wheelEnd = mainQml.indexOf(QStringLiteral("\n        }\n"), wheelStart);
+    QVERIFY(wheelEnd > wheelStart);
+    const QString onWheel = mainQml.mid(wheelStart, wheelEnd - wheelStart);
+    QVERIFY(onWheel.contains(QStringLiteral("if (wheelIsBlocked) return;")));
+    // External applets pass wheel through, EXCEPT org.kde.latte.plasmoid (tasks) which must
+    // still run containment wheel actions.
+    QVERIFY(onWheel.contains(QStringLiteral("if (a.pluginName === \"org.kde.latte.plasmoid\")")));
+    QVERIFY(onWheel.contains(QStringLiteral("wheel.accepted = false;")));
+    // ScrollToggleMinimized handled in both wheel directions (#8d5f5e193 regression).
+    QVERIFY(countOccurrences(onWheel, QStringLiteral("ScrollToggleMinimized")) >= 3);
+    QVERIFY(onWheel.contains(QStringLiteral("rootWheelActivateTask(false)")));
+    QVERIFY(onWheel.contains(QStringLiteral("rootWheelActivateTask(true)")));
 }
 
 void

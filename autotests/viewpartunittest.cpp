@@ -19,6 +19,8 @@ class ViewPartUnitTest : public QObject
 
 private Q_SLOTS:
   void widgetInsertionKeepsBoundarySeparatorsAdjacent();
+  void widgetInsertionExplicitIndexAlsoProtectsBoundarySeparators();
+  void defaultInsertionIndexForOrderFindsFirstBoundary();
   void bestOrderForAppletFollowsContainingOrderPreference();
   void sanitizeSeparatorOrderDropsEdgesDuplicatesAndStaleIds();
   void sanitizeSeparatorOrderKeepsUnresolvedExistingApplets();
@@ -167,6 +169,46 @@ ViewPartUnitTest::separatorCleanupTargetsOnlySeparatorsAndUsesPluginFallback()
     QCOMPARE(toDestroy, (QSet<int>{ 7, 9, 11 }));
     QVERIFY(!toDestroy.contains(8));
     QVERIFY(!toDestroy.contains(10));
+}
+
+void
+ViewPartUnitTest::widgetInsertionExplicitIndexAlsoProtectsBoundarySeparators()
+{
+    using Latte::ViewPart::widgetInsertionIndex;
+    const QHash<int, QString> plugins{
+        { 2, QString::fromLatin1(Latte::PluginId::kSeparator) },
+        { 3, QString::fromLatin1(Latte::PluginId::kPlasmoid) },
+        { 4, QString::fromLatin1(Latte::PluginId::kLegacySeparator) },
+        { 6, QString::fromLatin1(Latte::PluginId::kSystemTray) },
+    };
+    const QList<int> order{ 1, 2, 3, 5 };
+    // Explicit positive index adjacent to a separator next to boundary is also protected.
+    QCOMPARE(widgetInsertionIndex(order, plugins, 2), 1);
+    const QHash<int, QString> boundSepPlugins{ { 3, QString::fromLatin1(Latte::PluginId::kPlasmoid) }, { 4, QString::fromLatin1(Latte::PluginId::kLegacySeparator) } };
+    // Order {1, 3(boundary), 4(sep), 5}: inserting between boundary and its right separator shifts after separator (3).
+    QCOMPARE(widgetInsertionIndex({ 1, 3, 4, 5 }, boundSepPlugins, 2), 3);
+    // Order {1, 4(sep), 3(boundary), 5}: inserting between left separator and boundary shifts before separator (1).
+    QCOMPARE(widgetInsertionIndex({ 1, 4, 3, 5 }, boundSepPlugins, 2), 1);
+    // Negative index with boundary at position 0 inserts at 0.
+    QCOMPARE(widgetInsertionIndex({ 3, 1 }, plugins, -1), 0);
+    // No boundary and requested at end appends at order.size().
+    const QList<int> noBoundary{ 1, 5 };
+    QCOMPARE(widgetInsertionIndex(noBoundary, plugins, -1), noBoundary.size());
+    QCOMPARE(widgetInsertionIndex(noBoundary, plugins, noBoundary.size()), noBoundary.size());
+    // Empty order with negative index returns 0.
+    QCOMPARE(widgetInsertionIndex({}, plugins, -1), 0);
+}
+
+void
+ViewPartUnitTest::defaultInsertionIndexForOrderFindsFirstBoundary()
+{
+    using Latte::ViewPart::defaultInsertionIndexForOrder;
+    const QSet<int> boundaries{ 4, 9 };
+    QCOMPARE(defaultInsertionIndexForOrder({ 1, 2, 4, 9 }, boundaries), 2);
+    // Leftmost boundary wins even when multiple ids are in the set.
+    QCOMPARE(defaultInsertionIndexForOrder({ 9, 1, 4 }, boundaries), 0);
+    QCOMPARE(defaultInsertionIndexForOrder({ 1, 2 }, boundaries), 2);
+    QCOMPARE(defaultInsertionIndexForOrder({}, boundaries), 0);
 }
 
 void

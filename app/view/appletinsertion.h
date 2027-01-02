@@ -9,6 +9,7 @@
 
 #include <QHash>
 #include <QList>
+#include <QSet>
 
 namespace Latte::ViewPart {
 
@@ -39,6 +40,19 @@ widgetInsertionIndex(const QList<int> &order, const QHash<int, QString> &plugins
     }
 
     return index;
+}
+
+inline int
+defaultInsertionIndexForOrder(const QList<int> &order, const QSet<int> &boundaryIds)
+{
+    for (int i = 0; i < order.count(); ++i) {
+        if (boundaryIds.contains(order.at(i))) {
+            return i;
+        }
+    }
+
+    // No boundary found — append to the end.
+    return order.count();
 }
 
 } // namespace Latte::ViewPart
