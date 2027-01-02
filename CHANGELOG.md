@@ -2,6 +2,10 @@
 
 ### Fixed
 
+- Retry task audio stream matching during startup until the Plasma volume
+  context reaches Ready, with a bounded retry window and daemon reconnect only
+  while the context is not Ready.
+
 - Harden task audio stream matching and monitoring: resolve stream parent PIDs
   from `/proc` instead of the compatibility `Backend.parentPid()` stub that
   returns `-1`, and read the `PulseObject` model role explicitly so Plasma QML

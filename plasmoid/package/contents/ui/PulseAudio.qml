@@ -250,6 +250,68 @@ QtObject {
         console.log("Plasma volume Latte interface was loaded...");
         bootstrapAttempts = 0;
         paFixTimer.start();
+        streamStartupAttempts = 0;
+        streamStartupRetryTimer.start();
+    }
+
+    // ── Startup stream model retry ──────────────────────────────────────
+    // At session login the dock can start while PipeWire PulseAudio is still
+    // transitioning to Ready. Task items that already ran updateAudioStreams()
+    // then keep empty assignments until some stream metadata changes. Run a
+    // bounded startup window that reconnects only while the context is not
+    // Ready, refreshes task assignments, and stops once stable so an idle or
+    // audio-less desktop never keeps waking up.
+    readonly property var contextHolder: createContextHolder()
+    readonly property var contextObject: contextHolder && contextHolder.ref ? contextHolder.ref : null
+    readonly property int connectedContextState: (contextObject && contextObject.State
+                                                  && contextObject.State.Ready !== undefined)
+                                                 ? Number(contextObject.State.Ready) : 4
+    readonly property bool contextReady: !contextObject || Number(contextObject.state) === connectedContextState
+    readonly property int streamStartupMinAttempts: 3
+    readonly property int streamStartupMaxAttempts: 15
+    property int streamStartupAttempts: 0
+
+    function createContextHolder() {
+        try {
+            return Qt.createQmlObject(
+                "import QtQml; import org.kde.plasma.private.volume; QtObject { property var ref: Context }",
+                pulseAudio, "ContextHolder");
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function runStreamStartupRetry() {
+        streamStartupAttempts++;
+        if (!contextReady && contextObject && typeof contextObject.reconnectDaemon === "function") {
+            contextObject.reconnectDaemon();
+        }
+        invalidateStreamOwners();
+        if (streamStartupAttempts >= streamStartupMaxAttempts
+                || (contextReady && streamStartupAttempts >= streamStartupMinAttempts)) {
+            streamStartupRetryTimer.stop();
+        }
+    }
+
+    function handleContextStateChanged() {
+        invalidateStreamOwners();
+        if (contextReady) {
+            streamStartupAttempts = 0;
+            streamStartupRetryTimer.restart();
+        }
+    }
+
+    property Timer streamStartupRetryTimer: Timer {
+        interval: 2000
+        repeat: true
+        running: false
+        onTriggered: pulseAudio.runStreamStartupRetry()
+    }
+
+    property Connections contextStateConnections: Connections {
+        target: pulseAudio.contextObject
+        ignoreUnknownSignals: true
+        function onStateChanged() { pulseAudio.handleContextStateChanged(); }
     }
 
     // ── Plasma volume PreferredDevice workaround ────────────────────────

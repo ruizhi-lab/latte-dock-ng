@@ -503,6 +503,7 @@ void SourceContractTest::plasmaVolumeBootstrapContractMovedToQmlSmokeTest()
     QVERIFY(qmlSmokeSource.contains(QStringLiteral("org/kde/plasma/private/volume")));
     QVERIFY(qmlSmokeSource.contains(QStringLiteral("bootstrapMaxAttempts")));
     QVERIFY(qmlSmokeSource.contains(QStringLiteral("paFixTimer")));
+    QVERIFY(qmlSmokeSource.contains(QStringLiteral("streamStartupRetryTimer")));
 
     QFile sourceContracts(QStringLiteral(LATTE_SOURCE_DIR "/autotests/sourcecontracttest.cpp"));
     QVERIFY(sourceContracts.open(QFile::ReadOnly));

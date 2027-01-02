@@ -854,6 +854,7 @@ module org.kde.plasma.private.volume
 singleton PulseAudio 0.1 PulseAudio.qml
 singleton Server 0.1 Server.qml
 singleton PreferredDevice 0.1 PreferredDevice.qml
+singleton Context 0.1 Context.qml
 SinkModel 0.1 SinkModel.qml
 SinkInputModel 0.1 SinkInputModel.qml
 PulseObject 0.1 PulseObject.qml
@@ -881,6 +882,16 @@ QtObject {
 pragma Singleton
 import QtQml 2.15
 QtObject {}
+)"));
+    QVERIFY(writeTextFile(modulePath + QStringLiteral("/Context.qml"), R"(
+pragma Singleton
+import QtQml
+QtObject {
+    property int state: 4
+    property bool autoConnecting: false
+    property int reconnectCalls: 0
+    function reconnectDaemon() { reconnectCalls++; }
+}
 )"));
     QVERIFY(writeTextFile(modulePath + QStringLiteral("/SinkModel.qml"), R"(
 import QtQml.Models 2.15
@@ -5025,6 +5036,58 @@ void QmlSmokeTest::plasmaVolumeBootstrapLoadsFromSource()
     QCOMPARE(paFixTimer->property("interval").toInt(), 1000);
     QCOMPARE(paFixTimer->property("repeat").toBool(), true);
     QCOMPARE(paFixTimer->property("running").toBool(), true);
+
+    QObject *streamRetryTimer = object->property("streamStartupRetryTimer").value<QObject *>();
+    QVERIFY(streamRetryTimer);
+    QCOMPARE(streamRetryTimer->property("interval").toInt(), 2000);
+    QCOMPARE(streamRetryTimer->property("repeat").toBool(), true);
+    QCOMPARE(streamRetryTimer->property("running").toBool(), true);
+    QCOMPARE(object->property("streamStartupAttempts").toInt(), 0);
+    const int minAttempts = object->property("streamStartupMinAttempts").toInt();
+    const int maxAttempts = object->property("streamStartupMaxAttempts").toInt();
+    QVERIFY(minAttempts > 0 && minAttempts < maxAttempts);
+
+    auto ctxControl = createQmlObject(engine, R"(
+import QtQml
+import org.kde.plasma.private.volume
+QtObject {
+    property int targetState: 4
+    onTargetStateChanged: Context.state = targetState
+    readonly property int calls: Context.reconnectCalls
+}
+)", QUrl(QStringLiteral("stream-retry-context.qml")));
+    QVERIFY(ctxControl);
+
+    QSignalSpy streamsSpy(object.get(), SIGNAL(streamsChanged()));
+    // Context is Ready initially: retry refreshes tasks without reconnecting and
+    // stops once the minimum stabilization ticks complete.
+    for (int i = 0; i < minAttempts; ++i) {
+        QVERIFY(QMetaObject::invokeMethod(object.get(), "runStreamStartupRetry"));
+    }
+    QCOMPARE(object->property("streamStartupAttempts").toInt(), minAttempts);
+    QCOMPARE(ctxControl->property("calls").toInt(), 0);
+    QCOMPARE(streamRetryTimer->property("running").toBool(), false);
+    QTRY_VERIFY(streamsSpy.count() >= 1);
+
+    // Context not Ready: retry calls reconnectDaemon() on each attempt and keeps
+    // retrying past minAttempts until the bounded max window.
+    ctxControl->setProperty("targetState", 0);
+    QVERIFY(streamRetryTimer->setProperty("running", true));
+    const int callsBefore = ctxControl->property("calls").toInt();
+    QVERIFY(QMetaObject::invokeMethod(object.get(), "runStreamStartupRetry"));
+    QVERIFY(QMetaObject::invokeMethod(object.get(), "runStreamStartupRetry"));
+    QCOMPARE(ctxControl->property("calls").toInt(), callsBefore + 2);
+    QCOMPARE(streamRetryTimer->property("running").toBool(), true);
+
+    // Reaching Ready restarts a fresh bounded retry window, and hitting maxAttempts
+    // while still not Ready stops the timer permanently.
+    ctxControl->setProperty("targetState", 4);
+    QCOMPARE(object->property("streamStartupAttempts").toInt(), 0);
+    ctxControl->setProperty("targetState", 0);
+    QVERIFY(object->setProperty("streamStartupAttempts", maxAttempts - 1));
+    QVERIFY(QMetaObject::invokeMethod(object.get(), "runStreamStartupRetry"));
+    QCOMPARE(object->property("streamStartupAttempts").toInt(), maxAttempts);
+    QCOMPARE(streamRetryTimer->property("running").toBool(), false);
 }
 
 void QmlSmokeTest::audioBadgesTrackPauseRatherThanConnectionLifetime()
@@ -5183,6 +5246,7 @@ ListModel { dynamicRoles: true }
     auto *model = streams->property("model").value<QObject *>();
     QVERIFY(model);
     audio->property("paFixTimer").value<QObject *>()->setProperty("running", false);
+    audio->property("streamStartupRetryTimer").value<QObject *>()->setProperty("running", false);
     engine.globalObject().setProperty(QStringLiteral("audio"), engine.newQObject(audio.get()));
     engine.globalObject().setProperty(QStringLiteral("tasks"), engine.newQObject(tasks.get()));
     engine.globalObject().setProperty(QStringLiteral("streams"), engine.newQObject(model));
