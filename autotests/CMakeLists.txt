@@ -1292,6 +1292,10 @@ if(Python3_Interpreter_FOUND)
     set_property(TEST clangtidyrenamestest PROPERTY TIMEOUT 60)
     # The KDE Neon bootstrap step of build.yml: both mirrors retried with an Ubuntu 26.04 native
     # fallback, and the apt retry policy written before the first index update. Needs no network or Docker.
+    # Unit tests for .agents/skills/*/scripts helpers; pure Python stdlib plus local git/msgfmt.
+    add_test(NAME skillscriptstest
+        COMMAND ${Python3_EXECUTABLE} -B -I ${CMAKE_CURRENT_SOURCE_DIR}/test_skill_scripts.py)
+    set_property(TEST skillscriptstest PROPERTY TIMEOUT 60)
     add_test(NAME neonrepositorytest
         COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/test_neon_repository_contract.py)
     set_property(TEST neonrepositorytest PROPERTY TIMEOUT 60)

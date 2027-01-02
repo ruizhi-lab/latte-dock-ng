@@ -28,3 +28,11 @@ Verify explicit authorization for each Git and publication mutation.
 Retries/manual recovery (`release_tag`, `source_sha`, `build_run_id` matching the
 candidate record) and overlay token failures: read only that section of
 `docs/release-workflow.md`.
+
+## Helper script
+
+`scripts/release_preflight.py` (Python stdlib, path relative to this skill dir):
+read-only local check for step 1 — reuses `scripts/release-version.py` to verify
+CMake/default.nix version match and single non-empty `CHANGELOG.md` section,
+branch `main`, clean `git status`, and unused local `vX.Y.Z` tag; reports previous
+tag and commit count since it. Never mutates git or remote; does not replace steps 2–4.

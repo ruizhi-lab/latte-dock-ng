@@ -26,3 +26,4 @@ Read only matching sections and load only the matching skill (never all).
   [release](.agents/skills/latte-release/SKILL.md) (releases only),
   [translations](.agents/skills/latte-translations/SKILL.md) (`po/`, `docs/help/`),
   [performance](.agents/skills/latte-performance/SKILL.md) (A/B benchmarks).
+  Skill helper scripts live in each skill's `scripts/` subdirectory.

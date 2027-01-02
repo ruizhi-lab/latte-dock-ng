@@ -45,3 +45,11 @@ ctest --preset gcc-debug --no-tests=error -R 'handbookdocumenttest|handbooktest|
   then after `bash scripts/qmllint-local-check.sh build/modernization/gcc-debug`
   (`"added": []`). `docs/qmllint-baseline.json` is CI-only, never edit locally.
 - Keep `git status --short` limited to intended files.
+
+## Helper script
+
+`scripts/check_po.py` (Python stdlib, path relative to this skill dir): runs
+`msgfmt --check --check-format` plus non-fuzzy placeholder checks (`%N`/`%LN`, plural-aware)
+and optional `--check-english` warnings (allows `Classic`/`Modern`/`Custom`); `--strict`
+fails on warnings, `--no-msgfmt` skips external msgfmt. Complements, not replaces, the
+handbook gates above.

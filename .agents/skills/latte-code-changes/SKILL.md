@@ -34,3 +34,11 @@ description: Use when implementing or changing Latte Dock NG C++, QML, build scr
 - Read [Required Verification](../../../docs/development-testing-guide.md#required-verification)
   (lines 16–93) only for build/test/static-analysis setup changes or non-preset commands.
 - Tool economy: read line ranges, batch independent calls, skip rereads after edits.
+
+## Helper script
+
+`scripts/run_preset_checks.py` (Python stdlib, path relative to this skill dir):
+runs preset gates sequentially via subprocess exit codes (no shell pipe masking),
+logging to files and printing tails on failure. Default runs both `gcc-debug` and
+`clang-debug` (`--presets ...`, `--qml-lint` for `qmllint-local-check.sh`,
+`--record-qml` refuses to record when QML files are modified).

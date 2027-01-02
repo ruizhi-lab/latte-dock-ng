@@ -54,6 +54,11 @@ isolate layout/config and restore the original dock afterwards.
      `calling quit()`.
    - New warnings or errors are explained before further risky changes.
 
+   The `latte-runtime-retest` skill also bundles a Python stdlib checker at
+   `.agents/skills/latte-runtime-retest/scripts/retest_checks.py` for these steps:
+   `coredump-baseline --out /tmp/cores.json`, `coredump-diff --baseline /tmp/cores.json`,
+   `check-log /tmp/latte-ng.log`, and `stop-unit <exact-unit>.service`.
+
 5. Restore the original dock and remove temporary configuration, input devices,
    screenshots, and logs when they are no longer needed.
 
