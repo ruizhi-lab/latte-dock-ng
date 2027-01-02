@@ -85,6 +85,8 @@ private Q_SLOTS:
     void widgetScrollWorksOutsideEditMode();
     void editModeBlockerLeavesRightClicksToContextMenu();
     void containmentWheelRoutesExternalVersusTasks();
+    void previewCaptureBoundedRetryFallsBackToIconAndResetsOnUuid();
+    void taskDragGrabToImageUsesCallbackOnlyAndIgnoresStaleTokens();
     void editModeGuardRoutesSortableWidgetDrag();
     void appletSortInNormalAndEditModes();
     void blueprintRulerHandlesWheelAndPencil();
@@ -1408,6 +1410,258 @@ Item {
     QVERIFY(sendWheel(extPos, 120)); // early return leaves wheel accepted as delivered
     QCOMPARE(object->property("taskCycleCount").toInt(), 2);
     QCOMPARE(object->property("emptyWheelCount").toInt(), 1);
+}
+
+void
+QmlSmokeTest::previewCaptureBoundedRetryFallsBackToIconAndResetsOnUuid()
+{
+    QFile file(QStringLiteral(LATTE_SOURCE_DIR "/plasmoid/preview/Preview.qml"));
+    QVERIFY(file.open(QFile::ReadOnly));
+    const QString source = QString::fromUtf8(file.readAll());
+
+    const int timerStart = source.indexOf(QStringLiteral("                Timer {\n                    id: captureReadyTimer"));
+    QVERIFY(timerStart >= 0);
+    const QByteArray retryEnd = QByteArrayLiteral("onTriggered: previewArea.captureLoaderActive = true\n                }\n");
+    const int timerEnd = source.indexOf(QString::fromUtf8(retryEnd), timerStart);
+    QVERIFY(timerEnd > timerStart);
+    const QByteArray timersBlock = source.mid(timerStart, timerEnd + retryEnd.size() - timerStart).toUtf8();
+
+    const int uuidStart = source.indexOf(QStringLiteral("                    onUuidChanged: {"));
+    QVERIFY(uuidStart >= 0);
+    const QByteArray uuidEndMark = QByteArrayLiteral("\n                    }\n");
+    const int uuidEnd = source.indexOf(QString::fromUtf8(uuidEndMark), uuidStart);
+    QVERIFY(uuidEnd > uuidStart);
+    const QByteArray uuidBlock = source.mid(uuidStart, uuidEnd + uuidEndMark.size() - uuidStart).toUtf8();
+
+    const QString iconVis = QStringLiteral("visible: !capture.captureReady && (previewArea.captureExhausted || !!card.modelData.minimized)");
+    const QString labelVis = QStringLiteral("visible: !card.modelData.minimized && !capture.captureReady && !previewArea.captureExhausted");
+    QVERIFY(source.contains(iconVis));
+    QVERIFY(source.contains(labelVis));
+    QVERIFY(source.contains(QStringLiteral("active: uuid.length > 0 && previewArea.captureLoaderActive")));
+
+    QByteArray harness = QByteArrayLiteral(R"(
+import QtQuick
+
+Item {
+    id: harnessRoot
+    width: 200; height: 120
+    property alias captureExhausted: previewArea.captureExhausted
+    property alias captureRetrying: previewArea.captureRetrying
+    property alias captureLoaderActive: previewArea.captureLoaderActive
+    property alias captureReady: capture.captureReady
+    property alias captureUuid: capture.uuid
+    property alias cardMinimized: cardModelData.minimized
+    property bool iconVisible: false
+    property bool loadingVisible: false
+
+    QtObject { id: cardModelData; property bool minimized: false; property string iconName: "trash" }
+    readonly property QtObject card: QtObject { readonly property QtObject modelData: cardModelData }
+
+    Item {
+        id: previewArea
+        property bool captureExhausted: false
+        property bool captureRetrying: false
+        property bool captureLoaderActive: true
+)");
+    harness += timersBlock + QByteArrayLiteral("\n    }\n\n    Item {\n        id: capture\n        property string uuid: \"win-1\"\n        property bool active: uuid.length > 0 && "
+                                               "previewArea.captureLoaderActive\n        property bool captureReady: false\n");
+    harness += uuidBlock + QByteArrayLiteral("\n    }\n}\n");
+    // Bind visibility expressions exactly as production lines declare them.
+    harness.replace("    property bool iconVisible: false", "    property bool iconVisible: !capture.captureReady && (previewArea.captureExhausted || !!card.modelData.minimized)");
+    harness.replace("    property bool loadingVisible: false", "    property bool loadingVisible: !card.modelData.minimized && !capture.captureReady && !previewArea.captureExhausted");
+
+    QQuickView view;
+    view.setResizeMode(QQuickView::SizeRootObjectToView);
+    QQmlComponent component(view.engine());
+    const QUrl url(QStringLiteral("qrc:/preview-bounded-capture-test.qml"));
+    component.setData(harness, url);
+    QObject *object = component.create();
+    QVERIFY2(object, qPrintable(component.errorString()));
+    view.setContent(url, &component, object);
+    view.resize(200, 120);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+    // Shorten intervals without touching production logic: 60ms ready check, 250ms retry restore.
+    const auto timers = object->findChildren<QObject *>();
+    QObject *readyTimer = nullptr;
+    QObject *retryTimer = nullptr;
+    for (QObject *t : timers) {
+        if (t->metaObject()->indexOfProperty("interval") >= 0 && t->metaObject()->indexOfProperty("repeat") >= 0) {
+            const int iv = t->property("interval").toInt();
+            if (iv == 2500)
+                readyTimer = t;
+            else if (iv == 100)
+                retryTimer = t;
+        }
+    }
+    QVERIFY(readyTimer && retryTimer);
+    QVERIFY(readyTimer->setProperty("interval", 60));
+    QVERIFY(retryTimer->setProperty("interval", 250));
+
+    // Initial state: capture active, loading label shown, icon fallback hidden.
+    QVERIFY(object->property("captureLoaderActive").toBool());
+    QVERIFY(!object->property("captureExhausted").toBool());
+    QVERIFY(object->property("loadingVisible").toBool());
+    QVERIFY(!object->property("iconVisible").toBool());
+
+    // First stall timeout: tears down loader and enters retrying WITHOUT exhausting.
+    QTRY_VERIFY_WITH_TIMEOUT(object->property("captureRetrying").toBool(), 1500);
+    QCOMPARE(object->property("captureLoaderActive").toBool(), false);
+    QCOMPARE(object->property("captureExhausted").toBool(), false);
+
+    // Retry timer restores the loader.
+    QTRY_VERIFY_WITH_TIMEOUT(object->property("captureLoaderActive").toBool(), 1500);
+
+    // Second stall timeout (after the single retry): exhausts budget and falls back to icon.
+    QTRY_VERIFY_WITH_TIMEOUT(object->property("captureExhausted").toBool(), 1500);
+    QVERIFY(!object->property("loadingVisible").toBool());
+    QVERIFY(object->property("iconVisible").toBool());
+    QVERIFY(!readyTimer->property("running").toBool());
+    QTest::qWait(200);
+    QVERIFY(object->property("captureExhausted").toBool());
+    QVERIFY(object->property("iconVisible").toBool());
+    QVERIFY(!object->property("loadingVisible").toBool());
+
+    // Late frame after exhaustion still wins and hides the icon fallback.
+    QVERIFY(object->setProperty("captureReady", true));
+    QVERIFY(!object->property("iconVisible").toBool());
+    QVERIFY(!object->property("loadingVisible").toBool());
+    QVERIFY(object->setProperty("captureReady", false));
+
+    // Switching capture uuid resets retry/exhaustion state for the next capture.
+    QVERIFY(object->setProperty("captureUuid", QStringLiteral("win-2")));
+    QCOMPARE(object->property("captureExhausted").toBool(), false);
+    QCOMPARE(object->property("captureRetrying").toBool(), false);
+    QCOMPARE(object->property("captureLoaderActive").toBool(), true);
+
+    // Minimized windows show the icon fallback immediately and never show Loading label.
+    QVERIFY(object->setProperty("cardMinimized", true));
+    QVERIFY(object->property("iconVisible").toBool());
+    QVERIFY(!object->property("loadingVisible").toBool());
+}
+
+void
+QmlSmokeTest::taskDragGrabToImageUsesCallbackOnlyAndIgnoresStaleTokens()
+{
+    QFile file(QStringLiteral(LATTE_SOURCE_DIR "/plasmoid/package/contents/ui/task/TaskItem.qml"));
+    QVERIFY(file.open(QFile::ReadOnly));
+    const QString source = QString::fromUtf8(file.readAll());
+    const int start = source.indexOf(QStringLiteral("    onIsDraggedChanged: {"));
+    QVERIFY(start >= 0);
+    const QByteArray endMark = QByteArrayLiteral("\n    }\n");
+    const int end = source.indexOf(QString::fromUtf8(endMark), start);
+    QVERIFY(end > start);
+    QByteArray handler = source.mid(start, end + endMark.size() - start).toUtf8();
+    handler.replace("dragHelper.Drag", "dragHelper");
+
+    const QByteArray fullQml = QByteArrayLiteral(R"(
+import QtQuick
+
+Item {
+    id: root
+    width: 100; height: 60
+    property var dragSource: null
+    property int mimeCalls: 0
+    property alias isDragged: taskItem.isDragged
+    property alias dragRequestToken: taskItem.dragRequestToken
+    property alias grabCallArgCount: taskItem.grabCallArgCount
+    property alias pressX: taskItem.pressX
+    property alias pressY: taskItem.pressY
+    property alias dragActive: dragHelper.active
+    property alias imageSource: dragHelper.imageSource
+
+    property var model: ({MimeType: 1, MimeData: "text/plain", LauncherUrlWithoutIcon: "org.kde.konsole.desktop"})
+    QtObject {
+        id: backend
+        function generateMimeData(mt, md, url) { ++root.mimeCalls; return url; }
+    }
+    QtObject {
+        id: dragHelper
+        property bool active: false
+        property string imageSource: ""
+        property var mimeData: null
+    }
+
+    function fireCallback(idx: int, url: string) {
+        var cb = taskItem.callbacks[idx];
+        cb({url: url});
+    }
+
+    Item {
+        id: taskItem
+        objectName: "taskItem"
+        property bool isDragged: false
+        property int dragRequestToken: 0
+        property real pressX: 5
+        property real pressY: 6
+        property var callbacks: []
+        property int grabCallArgCount: 0
+
+        property var contentItem: QtObject {
+            readonly property QtObject monochromizedItem: QtObject {
+                function grabToImage() {
+                    taskItem.grabCallArgCount = arguments.length;
+                    var cb = arguments[arguments.length - 1];
+                    taskItem.callbacks = taskItem.callbacks.concat([cb]);
+                }
+            }
+        }
+
+)") + handler + QByteArrayLiteral("\n    }\n}\n");
+
+    QQuickView view;
+    view.setResizeMode(QQuickView::SizeRootObjectToView);
+    QQmlComponent component(view.engine());
+    const QUrl url(QStringLiteral("qrc:/task-drag-grab-contract-test.qml"));
+    component.setData(fullQml, url);
+    QObject *object = component.create();
+    QVERIFY2(object, qPrintable(component.errorString()));
+    view.setContent(url, &component, object);
+    view.resize(100, 60);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+    const auto fire = [&](int idx, const char *imgUrl) {
+        int i = idx;
+        QString u = QString::fromLatin1(imgUrl);
+        QVERIFY(QMetaObject::invokeMethod(object, "fireCallback", Qt::DirectConnection, QGenericArgument("int", &i), QGenericArgument("QString", &u)));
+    };
+
+    // Drag A begins: grabToImage invoked with EXACTLY one argument (callback only).
+    QVERIFY(object->setProperty("isDragged", true));
+    QCOMPARE(object->property("grabCallArgCount").toInt(), 1);
+    QCOMPARE(object->property("dragActive").toBool(), false);
+
+    // Drag A ends before capture finishes: local drag state reset cleanly.
+    QVERIFY(object->setProperty("isDragged", false));
+    QCOMPARE(object->property("dragActive").toBool(), false);
+    QCOMPARE(object->property("imageSource").toString(), QString());
+    QCOMPARE(object->property("pressX").toReal(), -1.0);
+    QCOMPARE(object->property("pressY").toReal(), -1.0);
+
+    // Drag B begins while A's grab is still pending.
+    QVERIFY(object->setProperty("isDragged", true));
+    QCOMPARE(object->property("grabCallArgCount").toInt(), 1);
+
+    // A's late callback (stale token, and previous drag ended) must be ignored.
+    fire(0, "image://from-drag-A");
+    QCOMPARE(object->property("dragActive").toBool(), false);
+    QCOMPARE(object->property("imageSource").toString(), QString());
+    QCOMPARE(object->property("mimeCalls").toInt(), 0);
+
+    // B's own callback activates the drag with its image and generated mime data.
+    fire(1, "image://from-drag-B");
+    QCOMPARE(object->property("dragActive").toBool(), true);
+    QCOMPARE(object->property("imageSource").toString(), QStringLiteral("image://from-drag-B"));
+    QCOMPARE(object->property("mimeCalls").toInt(), 1);
+    QObject *dragSource = object->property("dragSource").value<QObject *>();
+    QCOMPARE(dragSource, object->findChild<QObject *>(QStringLiteral("taskItem")));
+
+    // Ending B resets active drag and image source.
+    QVERIFY(object->setProperty("isDragged", false));
+    QCOMPARE(object->property("dragActive").toBool(), false);
+    QCOMPARE(object->property("imageSource").toString(), QString());
 }
 
 void

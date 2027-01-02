@@ -389,6 +389,7 @@ private Q_SLOTS:
     void positionerCompositorTrackingAndCommitLifecycle();
     void separatorOrderSingleApplyAndCleanupGuardContract();
     void systrayAndWheelBehaviorContracts();
+    void taskDragGrabToImageAndPreviewFallbackContracts();
     // Qt5→Qt6 migration guards — patterns that cause regressions
     void mouseButtonEnumUsesMiddleButtonNotMidButton();
     void taskMouseAreaSkipsInactivePreviewChecks();
@@ -5724,6 +5725,51 @@ SourceContractTest::systrayAndWheelBehaviorContracts()
     QVERIFY(countOccurrences(onWheel, QStringLiteral("ScrollToggleMinimized")) >= 3);
     QVERIFY(onWheel.contains(QStringLiteral("rootWheelActivateTask(false)")));
     QVERIFY(onWheel.contains(QStringLiteral("rootWheelActivateTask(true)")));
+}
+
+void
+SourceContractTest::taskDragGrabToImageAndPreviewFallbackContracts()
+{
+    QFile taskFile(QStringLiteral(LATTE_SOURCE_DIR "/plasmoid/package/contents/ui/task/TaskItem.qml"));
+    QVERIFY(taskFile.open(QFile::ReadOnly));
+    const QString task = QString::fromUtf8(taskFile.readAll());
+
+    const int dragStart = task.indexOf(QStringLiteral("    onIsDraggedChanged: {\n"));
+    QVERIFY(dragStart >= 0);
+    const int dragEnd = task.indexOf(QStringLiteral("\n    }\n"), dragStart);
+    QVERIFY(dragEnd > dragStart);
+    const QString onDrag = task.mid(dragStart, dragEnd - dragStart);
+
+    // #8def158e7 revert: grabToImage must use the callback-only overload; passing
+    // Qt.size targetSize broke task icons returning to normal after DnD.
+    QVERIFY(onDrag.contains(QStringLiteral("grabToImage((result) => {")));
+    QVERIFY(!onDrag.contains(QStringLiteral("grabToImage(Qt.size")));
+    QVERIFY(onDrag.contains(QStringLiteral("++dragRequestToken")));
+    // Both release and token guards must precede activating Drag.
+    const int guardPos = onDrag.indexOf(QStringLiteral("if (!taskItem.isDragged || requestToken !== dragRequestToken)"));
+    QVERIFY(guardPos > 0);
+    QVERIFY(guardPos < onDrag.indexOf(QStringLiteral("dragHelper.Drag.active = true;")));
+    QVERIFY(onDrag.contains(QStringLiteral("dragRequestToken++;")));
+    QVERIFY(onDrag.contains(QStringLiteral("dragHelper.Drag.imageSource = \"\";")));
+
+    QFile prevFile(QStringLiteral(LATTE_SOURCE_DIR "/plasmoid/preview/Preview.qml"));
+    QVERIFY(prevFile.open(QFile::ReadOnly));
+    const QString prev = QString::fromUtf8(prevFile.readAll());
+
+    // Timer running binding must stop when exhausted or ready so retry budget is bounded.
+    QVERIFY(prev.contains(QStringLiteral("running: capture.active && !capture.captureReady && !previewArea.captureExhausted")));
+    QVERIFY(prev.contains(QStringLiteral("interval: 2500")));
+    QVERIFY(prev.contains(QStringLiteral("id: captureRetryTimer")));
+    QVERIFY(prev.contains(QStringLiteral("interval: 100")));
+    QVERIFY(prev.contains(QStringLiteral("onTriggered: previewArea.captureLoaderActive = true")));
+
+    // Switching uuid resets the whole retry/exhaustion/loader state machine.
+    const int uuidIdx = prev.indexOf(QStringLiteral("onUuidChanged: {\n                        previewArea.captureExhausted = false;"));
+    QVERIFY(uuidIdx >= 0);
+    QVERIFY(prev.contains(QStringLiteral("previewArea.captureRetrying = false;\n                        previewArea.captureLoaderActive = true;")));
+
+    // Icon fallback covers exhausted OR minimized windows; late frames still win.
+    QVERIFY(prev.contains(QStringLiteral("visible: !capture.captureReady && (previewArea.captureExhausted || !!card.modelData.minimized)")));
 }
 
 void

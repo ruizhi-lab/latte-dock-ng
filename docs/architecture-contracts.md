@@ -127,6 +127,25 @@
   toggling on `onWheelScrolled` so internal volume/brightness wheel handlers
   work.
 
+- **Preview capture fallback and task drag `grabToImage`** — `Preview.qml`
+  bounds capture readiness with `captureReadyTimer` (2500 ms): a first stall
+  sets `captureRetrying` and drops `captureLoaderActive` (which flips
+  `Loader.active` and restarts the `running` timer binding when restored), the
+  100 ms `captureRetryTimer` restores `captureLoaderActive`, and a second stall
+  sets `captureExhausted` (stopping `captureReadyTimer.running`). On exhaustion
+  the Loading label hides and the icon fallback shows; minimized windows show
+  the icon fallback immediately and never the Loading label; a late frame
+  (`captureReady`) still hides the icon; changing `uuid` resets
+  `captureExhausted`, `captureRetrying` and `captureLoaderActive`. Task drag
+  `onIsDraggedChanged` calls `grabToImage` with the **callback-only overload**
+  (never `grabToImage(Qt.size(...))` targetSize per `8def158e7` revert) and
+  guards its async callback on both `taskItem.isDragged` and matching
+  `dragRequestToken`, so callbacks after release or from older drags cannot
+  activate a new drag. Release resets `dragRequestToken`, `Drag.active`,
+  `imageSource` and `pressX`/`pressY`. Covered by `qmlsmoketest` behavioral
+  state-machine tests and `sourcecontracttest`
+  `taskDragGrabToImageAndPreviewFallbackContracts`.
+
 - **Blue edit canvas (`CanvasConfigView`)** — must use non-panel plasma surface
   (`SubConfigView` `panelSurface=false`, `Role::ToolTip`, keep-above,
   `setPanelTakesFocus(false)`): `Role::Panel` lets KWin stack/move it away from

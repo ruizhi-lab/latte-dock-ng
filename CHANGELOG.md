@@ -17,6 +17,10 @@
   routing (external pass-through, task cycling, `ScrollToggleMinimized` and
   throttling) contracts in `containmentlayoutunittest`, `viewpartunittest`,
   `qmlsmoketest` and `sourcecontracttest`.
+- Add behavioral state-machine and source contracts for bounded preview capture
+  retry and icon fallback (including minimized windows, late frames and `uuid`
+  reset) and task drag `grabToImage` callback-only overload and stale-callback
+  token guards.
 
 ### Fixed
 
