@@ -1,43 +1,19 @@
-## [Unreleased]
-
-### Added
-
-- Add compositor-displacement contracts and an isolated nested-KWin simulation
-  (`scripts/test-lock-position-simulation.py`) guarding #68 dock position
-  restoration and `#view#` title-prefix isolation after lock screen or display
-  power cycles.
-- Add real-pointer compositor input routing and dock input-mask contracts
-  (`scripts/test-input-routing-simulation.py`) guarding mode-specific click,
-  right-click and drag routing plus input click-through of non-input dock
-  thickness bands and floating-gap screen-edge margins.
-- Add behavioral and source contracts for separator insertion order, single-pass
-  order application and cleanup reentry guards (`viewpartunittest`,
-  `sourcecontracttest`).
-- Add systray early-hide undo safety, widget insertion index and containment wheel
-  routing (external pass-through, task cycling, `ScrollToggleMinimized` and
-  throttling) contracts in `containmentlayoutunittest`, `viewpartunittest`,
-  `qmlsmoketest` and `sourcecontracttest`.
-- Add behavioral state-machine and source contracts for bounded preview capture
-  retry and icon fallback (including minimized windows, late frames and `uuid`
-  reset) and task drag `grabToImage` callback-only overload and stale-callback
-  token guards.
+## [v1.6.4]
 
 ### Fixed
 
-- Keep unpinned task icons from visibly disappearing and replaying their
-  entrance animation when Plasma's `TasksModel` resets (`modelReset`); also
-  release stale `waitingLaunchers` records on model reset and during the array
-  GC so recreated delegates do not stay hidden (#45).
-- Restore rearranging external widgets by dragging them directly in normal
-  mode (after a deliberate drag threshold, so clicks still activate widgets)
-  or in Edit Dock mode without toggling pencil mode first, including moving
-  widgets past the task launcher area while internal task sorting stays in
-  the Tasks widget (#81).
-- Reduce VRAM and GPU context memory retained after opening and closing dock
-  settings: settings windows release their scene graph and GPU render
-  context on hide while keeping their private QML engine (preserving the
-  light application palette and QML context isolation) and QML root state
-  for fast reopen.
+- Keep unpinned task icons from disappearing and replaying their entrance
+  animation when Plasma's task model resets (#45).
+- Restore dragging external widgets to reorder them in normal mode or Edit
+  mode without toggling pencil mode first, including moving past the task
+  launcher area (#81).
+- Release settings windows' scene graph and GPU render context when hidden
+  to reduce retained VRAM and GPU memory while keeping reopen fast.
+- Fix `install.sh` and `uninstall.sh` `--user` failing under root when `HOME`
+  does not exist yet, and fully remove nested package directories during
+  complete-manifest uninstall.
+- Harden source install/uninstall path canonicalization, package-ownership
+  checks and batched system removal.
 
 ## [v1.6.3]
 

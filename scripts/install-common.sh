@@ -48,7 +48,11 @@ resolve_install_mode() {
             return 1
         fi
         local home_owner_uid
-        home_owner_uid="$(stat -c '%u' -- "$HOME" 2>/dev/null || true)"
+        if [[ -e "$HOME" ]]; then
+            home_owner_uid="$(stat -c '%u' -- "$HOME" 2>/dev/null || true)"
+        else
+            home_owner_uid="$EUID"
+        fi
         validate_user_mode_home "$EUID" "${SUDO_USER:-}" "$home_owner_uid" || return 1
         HOME="$(realpath -m -- "$HOME")"
         export HOME

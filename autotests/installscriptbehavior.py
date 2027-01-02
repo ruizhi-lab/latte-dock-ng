@@ -264,8 +264,10 @@ case "$1" in
             printf '{}\n' > "$staged/share/kwin/scripts/$script/metadata.json"
         done
         for package in plasmoids/org.kde.latte.plasmoid plasmoids/org.kde.latte.containment shells/org.kde.latte.shell; do
-            mkdir -p "$staged/share/plasma/$package"
+            mkdir -p "$staged/share/plasma/$package/contents/ui" "$staged/share/plasma/$package/contents/config"
             printf '{}\n' > "$staged/share/plasma/$package/metadata.json"
+            printf 'Item {}\n' > "$staged/share/plasma/$package/contents/ui/main.qml"
+            printf '<kcfg/>\n' > "$staged/share/plasma/$package/contents/config/main.xml"
         done
         if [[ "${LATTE_TEST_WITH_KWIN_PLUGIN:-0}" == 1 ]]; then
             plugdir="lib/qt6/plugins"
@@ -456,6 +458,8 @@ esac
     assert not qdbus_log.exists()
     subprocess.run(system_uninstall, env=install_environment, check=True, stdout=subprocess.DEVNULL)
     assert not any(path.exists() for path in (system_binary, system_manifest, desktop, nested))
+    assert not (system_prefix / "share/plasma/plasmoids/org.kde.latte.plasmoid").exists()
+    assert not (system_prefix / "share/plasma/plasmoids/org.kde.latte.containment").exists()
     qdbus_calls = qdbus_log.read_text().splitlines()
     assert any(
         f"unix:path={runtime_dir / 'bus'}" in call and "org.kde.kwin.Effects.unloadEffect latteliquidglass" in call
@@ -579,6 +583,8 @@ esac
     assert not (indicators / "org.kde.latte.plasmatabstyle").exists()
     assert stale_shipped_file.exists()
     assert all(path.exists() for path in stray_build_files)
+    assert not (prefix / "share/plasma/plasmoids/org.kde.latte.plasmoid").exists()
+    assert not (prefix / "share/plasma/plasmoids/org.kde.latte.containment").exists()
 
     # An explicit purge still removes all user data, downloads included.
     subprocess.run(
@@ -946,6 +952,20 @@ endif()
         if expected_rc != 0:
             assert "Run without sudo as the target user" in checked.stderr, checked
 
+    # A user HOME that has not been created yet (str_home below, or a fresh
+    # account) must still resolve even when running as root in a container.
+    fresh_home = test_root / "not-yet-created-home"
+    resolved = subprocess.run(
+        [
+            "bash", "-c",
+            'source "$1"; install_mode=user; HOME="$2"; SUDO_USER=""; resolve_install_mode && printf "%s" "$install_prefix"',
+            "bash", str(common_helper), str(fresh_home),
+        ],
+        capture_output=True, text=True,
+    )
+    assert resolved.returncode == 0, resolved
+    assert resolved.stdout == f"{fresh_home}/.local", resolved.stdout
+
     unset_home_env = {k: v for k, v in install_environment.items() if k != "HOME"}
     unset_home = subprocess.run(
         ["bash", str(install_source / "uninstall.sh"), "--user", "--dry-run"],
@@ -1211,102 +1231,103 @@ endif()
         assert not (arm_plugins / "plasma/containmentactions/org.kde.latte.contextmenu.so").exists()
         assert (other_qml / "qmldir").is_file()
 
-    # Non-root --system install and uninstall check sudo usability early.
-    bad_sudo_bin = test_root / "bad-sudo-bin"
-    bad_sudo_bin.mkdir()
-    write_executable(bad_sudo_bin / "sudo", '#!/usr/bin/env bash\necho "sudo called" >&2\nexit 1\n')
-    sudo_fail_install = subprocess.run(
-        ["bash", str(install_source / "install.sh"), "--system",
-         "--build-dir", str(test_root / "sudo-fail-build"), "--jobs", "1"],
-        env=dict(install_environment, PATH=f"{bad_sudo_bin}:{install_environment['PATH']}"),
-        capture_output=True, text=True,
-    )
-    assert sudo_fail_install.returncode != 0 and "working sudo privileges" in sudo_fail_install.stderr, sudo_fail_install
-    assert not (test_root / "sudo-fail-build").exists()
+    if os.geteuid() != 0:
+        # Non-root --system install and uninstall check sudo usability early.
+        bad_sudo_bin = test_root / "bad-sudo-bin"
+        bad_sudo_bin.mkdir()
+        write_executable(bad_sudo_bin / "sudo", '#!/usr/bin/env bash\necho "sudo called" >&2\nexit 1\n')
+        sudo_fail_install = subprocess.run(
+            ["bash", str(install_source / "install.sh"), "--system",
+             "--build-dir", str(test_root / "sudo-fail-build"), "--jobs", "1"],
+            env=dict(install_environment, PATH=f"{bad_sudo_bin}:{install_environment['PATH']}"),
+            capture_output=True, text=True,
+        )
+        assert sudo_fail_install.returncode != 0 and "working sudo privileges" in sudo_fail_install.stderr, sudo_fail_install
+        assert not (test_root / "sudo-fail-build").exists()
 
-    # System uninstall executes removals in one batched root invocation after
-    # the full package-ownership check, deduplicating repeated paths.
-    batch_src = test_root / "batch-src"
-    (batch_src / "scripts").mkdir(parents=True)
-    for script in ("install.sh", "uninstall.sh"):
-        text = (repo / script).read_text()
-        text = text.replace('"/usr/local', f'"{test_root}/batch-legacy')
-        text = text.replace('"/usr/lib', f'"{test_root}/batch-prefix/lib')
-        text = text.replace("cleanup_prefix_assets /usr/local", f'cleanup_prefix_assets "{test_root}/batch-legacy"')
-        (batch_src / script).write_text(text)
-    batch_prefix = test_root / "batch-prefix"
-    batch_prefix.mkdir()
-    batch_common = (repo / "scripts/install-common.sh").read_text().replace(
-        'install_prefix="/usr"', f'install_prefix="{batch_prefix}"',
-    )
-    (batch_src / "scripts/install-common.sh").write_text(batch_common)
-    shutil.copy(repo / "scripts/publish-shared-install.sh", batch_src / "scripts")
-    shutil.copy(install_source / "scripts/check-system-package.sh", batch_src / "scripts")
+        # System uninstall executes removals in one batched root invocation after
+        # the full package-ownership check, deduplicating repeated paths.
+        batch_src = test_root / "batch-src"
+        (batch_src / "scripts").mkdir(parents=True)
+        for script in ("install.sh", "uninstall.sh"):
+            text = (repo / script).read_text()
+            text = text.replace('"/usr/local', f'"{test_root}/batch-legacy')
+            text = text.replace('"/usr/lib', f'"{test_root}/batch-prefix/lib')
+            text = text.replace("cleanup_prefix_assets /usr/local", f'cleanup_prefix_assets "{test_root}/batch-legacy"')
+            (batch_src / script).write_text(text)
+        batch_prefix = test_root / "batch-prefix"
+        batch_prefix.mkdir()
+        batch_common = (repo / "scripts/install-common.sh").read_text().replace(
+            'install_prefix="/usr"', f'install_prefix="{batch_prefix}"',
+        )
+        (batch_src / "scripts/install-common.sh").write_text(batch_common)
+        shutil.copy(repo / "scripts/publish-shared-install.sh", batch_src / "scripts")
+        shutil.copy(install_source / "scripts/check-system-package.sh", batch_src / "scripts")
 
-    batch_sudo_bin = test_root / "batch-sudo-bin"
-    batch_sudo_bin.mkdir()
-    sudo_log = test_root / "batch-sudo.log"
-    write_executable(
-        batch_sudo_bin / "sudo",
-        f'#!/usr/bin/env bash\nprintf "%s\\n" "$*" >> "{sudo_log}"\nexec "$@"\n',
-    )
-    batch_env = dict(
-        install_environment,
-        PATH=f"{batch_sudo_bin}:{install_environment['PATH']}",
-    )
-    batch_install = [
-        "bash", str(batch_src / "install.sh"), "--system",
-        "--build-dir", str(test_root / "batch-build"), "--jobs", "1",
-    ]
-    subprocess.run(batch_install, env=batch_env, check=True, stdout=subprocess.DEVNULL)
+        batch_sudo_bin = test_root / "batch-sudo-bin"
+        batch_sudo_bin.mkdir()
+        sudo_log = test_root / "batch-sudo.log"
+        write_executable(
+            batch_sudo_bin / "sudo",
+            f'#!/usr/bin/env bash\nprintf "%s\\n" "$*" >> "{sudo_log}"\nexec "$@"\n',
+        )
+        batch_env = dict(
+            install_environment,
+            PATH=f"{batch_sudo_bin}:{install_environment['PATH']}",
+        )
+        batch_install = [
+            "bash", str(batch_src / "install.sh"), "--system",
+            "--build-dir", str(test_root / "batch-build"), "--jobs", "1",
+        ]
+        subprocess.run(batch_install, env=batch_env, check=True, stdout=subprocess.DEVNULL)
 
-    batch_uninstall = [
-        "bash", str(batch_src / "uninstall.sh"), "--system", "--no-purge-user-data",
-    ]
-    for cycle in range(2):
-        many_files = []
-        for index in range(250):
-            path = batch_prefix / f"share/latte-dock-ng/batch-many/file-{index}.txt"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text("many")
-            many_files.append(path)
-        with (batch_prefix / "share/latte-dock-ng/install-manifest.txt").open("a") as handle:
-            for path in many_files:
-                handle.write(f"{path}\n")
-                handle.write(f"{path}\n")  # duplicates in plan must deduplicate
+        batch_uninstall = [
+            "bash", str(batch_src / "uninstall.sh"), "--system", "--no-purge-user-data",
+        ]
+        for cycle in range(2):
+            many_files = []
+            for index in range(250):
+                path = batch_prefix / f"share/latte-dock-ng/batch-many/file-{index}.txt"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("many")
+                many_files.append(path)
+            with (batch_prefix / "share/latte-dock-ng/install-manifest.txt").open("a") as handle:
+                for path in many_files:
+                    handle.write(f"{path}\n")
+                    handle.write(f"{path}\n")  # duplicates in plan must deduplicate
 
-        if cycle == 0:
-            owned_one = many_files[7]
-            failed_plan = subprocess.run(
-                batch_uninstall,
-                env=dict(batch_env, LATTE_TEST_OWNED_PATH=str(owned_one), LATTE_TEST_PATH_MANAGER="dpkg-query"),
-                capture_output=True, text=True,
-            )
-            assert failed_plan.returncode == 1 and str(owned_one) in failed_plan.stderr, failed_plan
-            assert all(p.exists() for p in many_files)
-            assert (batch_prefix / "bin/latte-dock-ng").is_file()
+            if cycle == 0:
+                owned_one = many_files[7]
+                failed_plan = subprocess.run(
+                    batch_uninstall,
+                    env=dict(batch_env, LATTE_TEST_OWNED_PATH=str(owned_one), LATTE_TEST_PATH_MANAGER="dpkg-query"),
+                    capture_output=True, text=True,
+                )
+                assert failed_plan.returncode == 1 and str(owned_one) in failed_plan.stderr, failed_plan
+                assert all(p.exists() for p in many_files)
+                assert (batch_prefix / "bin/latte-dock-ng").is_file()
 
-        sudo_log.write_text("")
-        removed_batch = subprocess.run(batch_uninstall, env=batch_env, capture_output=True, text=True)
-        assert removed_batch.returncode == 0, removed_batch
-        sudo_calls = sudo_log.read_text().splitlines()
-        assert 0 < len(sudo_calls) <= 6, (len(sudo_calls), sudo_calls[:20])
-        assert all(not p.exists() for p in many_files)
-        assert not (batch_prefix / "bin/latte-dock-ng").exists()
-        assert not (batch_prefix / "share/latte-dock-ng/install-manifest.txt").exists()
-        if cycle == 0:
-            subprocess.run(batch_install, env=batch_env, check=True, stdout=subprocess.DEVNULL)
+            sudo_log.write_text("")
+            removed_batch = subprocess.run(batch_uninstall, env=batch_env, capture_output=True, text=True)
+            assert removed_batch.returncode == 0, removed_batch
+            sudo_calls = sudo_log.read_text().splitlines()
+            assert 0 < len(sudo_calls) <= 6, (len(sudo_calls), sudo_calls[:20])
+            assert all(not p.exists() for p in many_files)
+            assert not (batch_prefix / "bin/latte-dock-ng").exists()
+            assert not (batch_prefix / "share/latte-dock-ng/install-manifest.txt").exists()
+            if cycle == 0:
+                subprocess.run(batch_install, env=batch_env, check=True, stdout=subprocess.DEVNULL)
 
-    # Uninstall --system with broken sudo fails before root removals.
-    subprocess.run(batch_install, env=batch_env, check=True, stdout=subprocess.DEVNULL)
-    sudo_fail_uninstall = subprocess.run(
-        batch_uninstall,
-        env=dict(install_environment, PATH=f"{bad_sudo_bin}:{install_environment['PATH']}"),
-        capture_output=True, text=True,
-    )
-    assert sudo_fail_uninstall.returncode != 0 and "working sudo privileges" in sudo_fail_uninstall.stderr, sudo_fail_uninstall
-    assert (batch_prefix / "bin/latte-dock-ng").is_file()
-    subprocess.run(batch_uninstall, env=batch_env, check=True, stdout=subprocess.DEVNULL)
+        # Uninstall --system with broken sudo fails before root removals.
+        subprocess.run(batch_install, env=batch_env, check=True, stdout=subprocess.DEVNULL)
+        sudo_fail_uninstall = subprocess.run(
+            batch_uninstall,
+            env=dict(install_environment, PATH=f"{bad_sudo_bin}:{install_environment['PATH']}"),
+            capture_output=True, text=True,
+        )
+        assert sudo_fail_uninstall.returncode != 0 and "working sudo privileges" in sudo_fail_uninstall.stderr, sudo_fail_uninstall
+        assert (batch_prefix / "bin/latte-dock-ng").is_file()
+        subprocess.run(batch_uninstall, env=batch_env, check=True, stdout=subprocess.DEVNULL)
 
     # list_system_package_paths propagates non-zero under pipefail with LC_ALL=C.
     lc_check = subprocess.run(

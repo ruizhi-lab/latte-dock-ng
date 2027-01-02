@@ -105,15 +105,31 @@ remove_tree() {
     run_as_root rm -rf -- "$path"
 }
 
+deferred_rmdirs=()
 remove_dir_if_empty() {
     local path="$1"
     if [[ "$plan_system_removals" == "true" ]]; then
         removal_paths+=("$path")
         removal_kinds+=(remove_dir_if_empty)
-        return
+    else
+        deferred_rmdirs+=("$path")
     fi
-    [[ "$dry_run" == "true" ]] && { echo "rmdir --ignore-fail-on-non-empty -- $path"; return; }
-    run_as_root rmdir --ignore-fail-on-non-empty -- "$path" 2>/dev/null || true
+}
+
+# Run empty-directory candidates deepest-first after file removals so a parent
+# directory is not skipped while child directories still exist.
+flush_deferred_rmdirs() {
+    (( ${#deferred_rmdirs[@]} > 0 )) || return 0
+    local path
+    while IFS= read -r path; do
+        [[ -n "$path" ]] || continue
+        if [[ "$dry_run" == "true" ]]; then
+            echo "rmdir --ignore-fail-on-non-empty -- $path"
+        else
+            run_as_root rmdir --ignore-fail-on-non-empty -- "$path" 2>/dev/null || true
+        fi
+    done < <(printf '%s\n' "${deferred_rmdirs[@]}" | LC_ALL=C sort -u | awk '{ n = gsub(/\//, "/"); print n " " $0 }' | LC_ALL=C sort -k1,1nr -k2,2 | cut -d' ' -f2-)
+    deferred_rmdirs=()
 }
 
 # User-home files are removed without sudo, as the invoking user.
@@ -311,6 +327,7 @@ if [[ "$install_mode" == "user" && "$legacy_user" != "true" && -z "$manifest_fil
     cleanup_user_local_compat "$HOME"
     remove_latte_caches "$HOME"
     purge_latte_user_data "$HOME"
+    flush_deferred_rmdirs
     refresh_desktop_database "${HOME}/.local/share/applications" "$HOME"
     refresh_kde_service_cache "$HOME"
     if [[ -f "${install_prefix}/bin/latte-dock-ng" || -f "${install_prefix}/share/latte-dock-ng/install-manifest.txt" ]]; then
@@ -641,6 +658,7 @@ if [[ "$plan_system_removals" == "true" ]]; then
     # batch so a non-root uninstall does not spawn sudo once per path.
     declare -A planned_ops=()
     : > "$plan_dir/batch-plan"
+    : > "$plan_dir/rmdir-list"
     for index in "${!removal_paths[@]}"; do
         path="${removal_paths[index]}"
         kind="${removal_kinds[index]}"
@@ -649,6 +667,8 @@ if [[ "$plan_system_removals" == "true" ]]; then
             if grep -Fxq -e "$path" -e "$resolved" "$plan_dir/owned"; then
                 continue
             fi
+            printf '%s\n' "$path" >> "$plan_dir/rmdir-list"
+            continue
         elif [[ ! -e "$path" && ! -L "$path" ]]; then
             continue
         fi
@@ -657,6 +677,12 @@ if [[ "$plan_system_removals" == "true" ]]; then
             printf '%s\0%s\0' "$kind" "$path" >> "$plan_dir/batch-plan"
         fi
     done
+    while IFS= read -r path; do
+        if [[ -n "$path" && -z "${planned_ops["remove_dir_if_empty:${path}"]:-}" ]]; then
+            planned_ops["remove_dir_if_empty:${path}"]=1
+            printf '%s\0%s\0' "remove_dir_if_empty" "$path" >> "$plan_dir/batch-plan"
+        fi
+    done < <(awk '{ n = gsub(/\//, "/"); print n " " $0 }' "$plan_dir/rmdir-list" | LC_ALL=C sort -k1,1nr -k2,2 | cut -d' ' -f2-)
     if [[ "$dry_run" == "true" ]]; then
         for pass in remove rmdir; do
             while IFS= read -r -d '' kind && IFS= read -r -d '' path; do
@@ -708,6 +734,8 @@ for user_home in "${user_homes[@]:-}"; do
     cleanup_user_local_compat "$user_home"
     purge_latte_user_data "$user_home"
 done
+
+flush_deferred_rmdirs
 
 # Refresh the desktop entries in each affected scope.
 for user_home in "${user_homes[@]}"; do
