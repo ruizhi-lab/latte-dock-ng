@@ -451,7 +451,7 @@ instance. To return to the system copy, quit the Debug instance and start
 The source install includes Latte Spacer. Open the widget explorer from a
 Latte Dock or Panel and search for **Latte Spacer**. For testing the blueprint
 editor or collecting session logs, see the
-[runtime retest workflow](docs/development-testing-guide.md#runtime-retest-workflow).
+[runtime retest workflow](docs/runtime-retest-guide.md#runtime-retest-workflow).
 
 ## Uninstall
 

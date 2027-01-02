@@ -2871,8 +2871,8 @@ void SourceContractTest::autotestAggregateTargetDocumentsFullSuiteBuild()
     QFile testingGuide(QStringLiteral(LATTE_SOURCE_DIR "/docs/development-testing-guide.md"));
     QVERIFY(testingGuide.open(QFile::ReadOnly));
     const QString guideSource = QString::fromUtf8(testingGuide.readAll());
-    QVERIFY(guideSource.contains(QStringLiteral("cmake --build build-autotests-gcc --target latte-autotests --parallel 8")));
-    QVERIFY(guideSource.contains(QStringLiteral("cmake --build build-autotests-clang --target latte-autotests --parallel 8")));
+    QVERIFY(guideSource.contains(QStringLiteral("cmake --build build-autotests-gcc --target all latte-autotests --parallel 8")));
+    QVERIFY(guideSource.contains(QStringLiteral("cmake --build build-autotests-clang --target all latte-autotests --parallel 8")));
 }
 
 void SourceContractTest::coverageEstimateUsesReusableScript()

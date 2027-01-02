@@ -60,7 +60,7 @@ adapter), the Wayland interface, and startup coordination. `View` composes helpe
 for one dock; `ContainmentInterface` bridges it to Plasma applets. QObject parents
 alone do not guarantee safe lifetimes — signal delivery, QML references and teardown
 paths matter. Before changing lifecycle code, identify creator, owner, observers,
-thread and in-flight callbacks, and follow the [testing guide](development-testing-guide.md#runtime-retest-workflow)
+thread and in-flight callbacks, and follow the [runtime retest guide](runtime-retest-guide.md)
 clean-quit and coredump procedure.
 
 Session logout handling (`Session::ShutdownMonitor`) is created in `main()` after

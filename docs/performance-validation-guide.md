@@ -1,6 +1,6 @@
 # Performance Measurement and Regression Acceptance
 
-Use with the [Runtime Retest Workflow](development-testing-guide.md#runtime-retest-workflow).
+Use with the [runtime retest guide](runtime-retest-guide.md).
 Profile the workload before choosing a fix and compare comparable builds.
 
 ## Comparable artifacts

@@ -60,6 +60,26 @@ if [[ "$distro" == "debian13" ]]; then
     verify_debian13_build_stack
 fi
 
+if (( EUID == 0 )) && [[ -z "${SUDO_USER:-}" ]]; then
+    echo "=== ${distro}: root --user sudo guard ==="
+    if guard_output="$(SUDO_USER=nobody bash /src/install.sh --user --build-dir /nonexistent-should-not-reach-build 2>&1)"; then
+        echo "install.sh --user accepted root with non-root SUDO_USER" >&2
+        exit 1
+    fi
+    if [[ "$guard_output" != *"Run without sudo as the target user"* ]]; then
+        printf 'Unexpected install.sh guard output:\n%s\n' "$guard_output" >&2
+        exit 1
+    fi
+    if guard_output="$(SUDO_USER=nobody bash /src/uninstall.sh --user --dry-run 2>&1)"; then
+        echo "uninstall.sh --user accepted root with non-root SUDO_USER" >&2
+        exit 1
+    fi
+    if [[ "$guard_output" != *"Run without sudo as the target user"* ]]; then
+        printf 'Unexpected uninstall.sh guard output:\n%s\n' "$guard_output" >&2
+        exit 1
+    fi
+fi
+
 install_with_optional_jobs() {
     local mode="$1"
     local build_dir="$2"
@@ -275,9 +295,11 @@ if [[ "$distro" == "debian13" ]]; then
     verify_incremental_version_install
 fi
 
-echo "--- ${distro}: manifest uninstall dry-run ---"
+echo "--- ${distro}: installed complete-manifest uninstall dry-run ---"
+bash /src/uninstall.sh --system --no-purge-user-data --dry-run
+echo "--- ${distro}: external CMake manifest dry-run ---"
 bash /src/uninstall.sh --system --no-purge-user-data --dry-run --manifest /build/system/install_manifest.txt
-bash /src/uninstall.sh --system --no-purge-user-data --manifest /build/system/install_manifest.txt
+bash /src/uninstall.sh --system --no-purge-user-data
 verify_system_removed
 
 echo "--- ${distro}: manifestless uninstall fallback ---"

@@ -39,6 +39,9 @@ build*/
 # locale files
 *.mo
 
+# python cache files
+__pycache__/
+
 # KDevelop Project files
 *.kdev4
 .kdev4/

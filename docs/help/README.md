@@ -23,9 +23,18 @@ It lists every translated guide. The select uses
 one inline `onchange` handler to navigate; the table of contents and all guide
 links still work without scripts.
 
-Keep every language's section IDs, group rows, advanced badges, option coverage
-and table row counts aligned. The left directory stays visible beside the option
-tables and moves above the content on narrow screens. Use the actual UI labels;
+Keep every language's section IDs (and heading order), TOC targets, group rows
+(`class="group"`), advanced badges (`<span class="advanced">`), option coverage,
+table row (`<tr>`) counts and `<select>` `data-lang` / `../<code>/index.html` links
+aligned (`handbookdocumenttest` checks these). Prefer editing existing `<tr>` text
+without changing row or badge counts. New rows go at the same position in every
+language file with identical badge markup (`.advanced` only where
+`page.dialog.advancedLevel` gates the control). Locate rows by global `<tr>` index
+computed from `en` or by exact label, never by a fixed offset after a group. Only
+`zh_CN` / `zh_TW` pages use `<small>` English labels; in other locales the first
+`<td>` is localized. Keep `<select>` entries intact and verify diffs touch only
+intended rows. The left directory stays visible beside the option tables
+and moves above the content on narrow screens. Use the actual UI labels;
 Chinese pages retain the English source labels for cross-reference. Options that
 need Advanced mode carry the `.advanced` badge, and each tab repeats the rule in
 a short note. Update descriptions when option behavior, scope, defaults or

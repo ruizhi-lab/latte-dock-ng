@@ -25,10 +25,12 @@ and include the completed handbook in the candidate commit.
 ## Prepare and publish a release
 
 1. Prepare one candidate commit with the intended source changes and matching,
-   untagged `X.Y.Z` in `CMakeLists.txt` and `default.nix`. Add a non-empty English
-   `## [vX.Y.Z]` section to `CHANGELOG.md` with concise key points only (features,
-   behavior changes, fixes) — no verification details or skip reports in release
-   notes. Refresh `flake.lock` only when advancing pinned Nix dependencies.
+   untagged `X.Y.Z` in `CMakeLists.txt` and `default.nix`. Locate `## [vX.Y.Z]` or
+   `[Unreleased]` in `CHANGELOG.md` with Grep and read only that section (never
+   the whole file); review changes with `git log <prev-tag>..HEAD --oneline`.
+   Add a non-empty English `## [vX.Y.Z]` section with concise key points only
+   (features, behavior changes, fixes) — no verification details or skip reports
+   in release notes. Refresh `flake.lock` only when advancing pinned Nix dependencies.
 2. Push the candidate to `main` and follow the resulting **Build** run.
    The push uses the version in the commit for the application, native
    packages, Nix derivations and the versioned Gentoo recipe. An untagged
@@ -66,7 +68,7 @@ Use the parameterized manual trigger when a new candidate build needs an
 explicit version override. It performs the full validation again:
 
 ```bash
-gh workflow run build.yml --ref main -f release_version=1.5.4
+gh workflow run build.yml --ref main -f release_version=X.Y.Z
 ```
 
 For retrying publication, run **Release → Run workflow** with `release_tag`,
@@ -120,11 +122,18 @@ for git pushes and workflow checkout restrictions when changing checkout.
 
 ## User-visible version verification
 
-Before publication, require the candidate record, package metadata, installed
-`latte-dock-ng --version`, and **Configure Latte → Help → About Latte Dock NG**
-to report the same `X.Y.Z`. The native package job checks the installed binary,
-not only the package filename or package-manager version. Check the About
-window manually in English and Chinese during desktop validation.
+The automatic **Build → Automatic Release → Release** chain is the authoritative
+publication path: **Build** validates candidate packages and retains them with a
+candidate record, and publication proceeds without any manual desktop check.
+
+Manual About-window verification is optional local validation or post-release
+verification, never a pre-publication gate. When performing it, check that the
+candidate record, package metadata, installed `latte-dock-ng --version`, and
+**Configure Latte → Help → About Latte Dock NG** report the same `X.Y.Z`. The
+native package job already checks the installed binary's `--version`, not only
+the package filename or package-manager version. You may also check the About
+window in English and Chinese on a local release-candidate install or on the
+published release.
 
 `KAboutData` in `app/main.cpp` supplies both the About dialog and CLI version
 from the configured `VERSION`. Do not add a separate translated or hard-coded
@@ -133,7 +142,7 @@ uses the source default, which can be older than the latest release tag. For a
 release-candidate retest, pass the exact candidate version explicitly, for example:
 
 ```bash
-LATTE_RELEASE_VERSION=1.5.4 bash install.sh --user --jobs 8 Debug
+LATTE_RELEASE_VERSION=X.Y.Z bash install.sh --user Debug
 ~/.local/bin/latte-dock-ng-dev --version
 ```
 

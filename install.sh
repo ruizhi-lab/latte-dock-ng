@@ -196,7 +196,7 @@ echo "Info: install mode = ${install_mode}"
 
 if [[ "$install_mode" == "user" ]]; then
     if [[ "$build_type" == "Debug" ]]; then
-        install_prefix="${HOME}/.local/opt/latte-dock-ng-dev"
+        install_prefix="$(realpath -m -- "${HOME}/.local/opt/latte-dock-ng-dev")"
     fi
     build_dir="${script_dir}/build-user-${USER:-user}"
     if [[ "$build_type" == "Debug" ]]; then
@@ -236,6 +236,26 @@ elif [[ "$install_mode" == "system" && -d "$build_dir" && ! -w "$build_dir" ]]; 
 fi
 
 # ── Build ─────────────────────────────────────────────────────────────────────
+required_tools=(cmake flock realpath mktemp sort comm awk find cp mv rmdir)
+if [[ "$install_mode" == "system" ]] && (( EUID != 0 )); then
+    required_tools+=(sudo)
+fi
+missing_tools=()
+for tool in "${required_tools[@]}"; do
+    command -v "$tool" >/dev/null 2>&1 || missing_tools+=("$tool")
+done
+if (( ${#missing_tools[@]} > 0 )); then
+    echo "Error: missing required tools: ${missing_tools[*]}" >&2
+    exit 1
+fi
+
+if [[ "$install_mode" == "system" ]] && (( EUID != 0 )); then
+    if ! run_as_root true; then
+        echo "Error: system installation requires working sudo privileges." >&2
+        exit 1
+    fi
+fi
+
 mkdir -p "$build_dir"
 build_dir="$(cd "$build_dir" && pwd)"
 cd "$build_dir"
@@ -323,106 +343,9 @@ publish_shared_install() {
     if [[ "$install_mode" == "system" ]]; then
         package_guard="${script_dir}/scripts/check-system-package.sh"
     fi
-    run_as_root bash -s -- "$staged_prefix" "$install_prefix" "$stage_dir" "$clean_install" "$package_guard" <<'PUBLISH'
-set -euo pipefail
-staged_prefix="$1"
-prefix="$2"
-work_dir="$3"
-clean="$4"
-manifest="share/latte-dock-ng/install-manifest.txt"
-mkdir -p "$prefix" "$work_dir/previous-files"
-
-list_files() {
-    local list="$1"
-    local path parent
-    [[ -f "$list" ]] || return 0
-    while IFS= read -r path || [[ -n "$path" ]]; do
-        [[ "$path" == "$prefix"/* && "${path##*/}" != "." && "${path##*/}" != ".." ]] || continue
-        parent="$(realpath -m -- "${path%/*}")"
-        case "$parent" in
-            "$prefix"|"$prefix"/*) printf '%s\n' "${path#"$prefix"/}" ;;
-            *) echo "Error: install path escapes the prefix: $path" >&2; return 1 ;;
-        esac
-    done < "$list" | LC_ALL=C sort -u
-}
-
-list_files "$staged_prefix/$manifest" > "$work_dir/new-list"
-list_files "$prefix/$manifest" > "$work_dir/old-list"
-if [[ "$clean" == "true" ]]; then
-    LC_ALL=C comm -23 "$work_dir/old-list" "$work_dir/new-list" > "$work_dir/obsolete-list"
-else
-    : > "$work_dir/obsolete-list"
-fi
-
-# Snapshot every affected file before publishing any part of the new build.
-LC_ALL=C sort -u "$work_dir/new-list" "$work_dir/obsolete-list" > "$work_dir/affected-list"
-if [[ -n "$5" ]]; then
-    source "$5"
-    while IFS= read -r path; do
-        if [[ "$clean" != "true" && ! -e "$staged_prefix/$path" && ! -L "$staged_prefix/$path" ]]; then
-            continue
-        fi
-        destination="$prefix/$path"
-        parent="$(realpath -m -- "${destination%/*}")"
-        printf '%s\n' "$destination" "$parent/${destination##*/}"
-    done < "$work_dir/affected-list" > "$work_dir/package-check-list"
-    if ! owned_paths="$(find_package_owned_paths "$work_dir/package-check-list")"; then
-        echo "Error: could not check package ownership under $prefix." >&2
-        exit 1
-    fi
-    if [[ -n "$owned_paths" ]]; then
-        printf 'Error: package-managed install paths:\n%s\n' "$owned_paths" >&2
-        exit 1
-    fi
-fi
-cd "$prefix"
-while IFS= read -r path; do
-    if [[ -e "$path" || -L "$path" ]]; then
-        if [[ ! -f "$path" && ! -L "$path" ]]; then
-            echo "Error: install target is not a file: $prefix/$path" >&2
-            exit 1
-        fi
-        cp -a --parents -- "$path" "$work_dir/previous-files"
-    fi
-done < "$work_dir/affected-list"
-
-rollback() {
-    local status=$?
-    local restore_failed=false
-    trap - EXIT
-    if ((status != 0)); then
-        echo "Info: restoring the previous installation." >&2
-        while IFS= read -r path; do
-            if [[ -e "$work_dir/previous-files/$path" || -L "$work_dir/previous-files/$path" ]]; then
-                cp -a --remove-destination -- "$work_dir/previous-files/$path" "$path" || restore_failed=true
-            else
-                rm -f -- "$path" || restore_failed=true
-            fi
-        done < "$work_dir/affected-list"
-        if [[ "$restore_failed" == true ]]; then
-            touch "$work_dir/retain-backup"
-            echo "Error: restore failed. Backup files remain in $work_dir." >&2
-        fi
-    fi
-    exit "$status"
-}
-
-trap rollback EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
-while IFS= read -r path; do
-    if [[ ! -e "$staged_prefix/$path" && ! -L "$staged_prefix/$path" ]]; then
-        continue
-    fi
-    if [[ "$path" == */* && ! -d "${path%/*}" ]]; then
-        mkdir -p -- "${path%/*}"
-    fi
-    cp -a --remove-destination --no-preserve=ownership -- "$staged_prefix/$path" "$path"
-done < "$work_dir/new-list"
-while IFS= read -r path; do
-    rm -f -- "$path"
-done < "$work_dir/obsolete-list"
-PUBLISH
+    run_as_root bash -s -- \
+        "$staged_prefix" "$install_prefix" "$stage_dir" "$clean_install" "$package_guard" \
+        < "${script_dir}/scripts/publish-shared-install.sh"
 }
 
 stage_debug_registration() {
@@ -576,6 +499,7 @@ if [[ "$install_mode" == "user" && "$build_type" == "Debug" ]]; then
     mkdir -p "$stage_parent"
 fi
 stage_dir="$(mktemp -d "${stage_parent}/latte-install.XXXXXXXX")"
+stage_dir="$(cd "$stage_dir" && pwd)"
 trap '[[ -f "$stage_dir/retain-backup" ]] || rm -rf -- "$stage_dir" 2>/dev/null || run_as_root rm -rf -- "$stage_dir"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
@@ -606,6 +530,8 @@ mkdir -p "${staged_prefix}/share/latte-dock-ng"
 staged_manifest="${staged_prefix}/share/latte-dock-ng/install-manifest.txt"
 (
     cd "$staged_prefix"
+    # Header sorts before '/' in C locale and deduplicates on --no-clean merges.
+    printf '# latte-dock-ng install-manifest v1\n'
     # The directory scan can run before the output file is created.
     printf '%s/share/latte-dock-ng/install-manifest.txt\n' "$install_prefix"
     find . \( -type f -o -type l \) -print | while IFS= read -r entry; do
@@ -667,28 +593,26 @@ else
 fi
 
 kwin_effect_plugin=""
-for candidate_dir in lib/qt6/plugins lib64/qt6/plugins lib/x86_64-linux-gnu/qt6/plugins lib/plugins lib64/plugins; do
-    if [[ -f "${install_prefix}/${candidate_dir}/kwin/effects/plugins/latteliquidglass.so" ]]; then
-        kwin_effect_plugin="${install_prefix}/${candidate_dir}/kwin/effects/plugins/latteliquidglass.so"
+while IFS= read -r candidate_dir; do
+    if [[ -f "${candidate_dir}/kwin/effects/plugins/latteliquidglass.so" ]]; then
+        kwin_effect_plugin="${candidate_dir}/kwin/effects/plugins/latteliquidglass.so"
         break
     fi
-done
+done < <(qt6_plugin_dirs_for_prefix "$install_prefix")
 if [[ -n "$kwin_effect_plugin" ]]; then
     kwin_system_plugins="$(kwin_system_plugins_dir)"
     if [[ "$install_kwin_glass" == "true" ]]; then
         system_glass_plugin="${kwin_system_plugins}/latteliquidglass.so"
-        if [[ -e "$system_glass_plugin" || -L "$system_glass_plugin" ]]; then
-            source "${script_dir}/scripts/check-system-package.sh"
-            printf '%s\n' "$system_glass_plugin" > "$stage_dir/glass-candidate.txt"
-            if ! glass_owned="$(find_package_owned_paths "$stage_dir/glass-candidate.txt")"; then
-                echo "Error: could not check package ownership for $system_glass_plugin." >&2
-                exit 1
-            fi
-            if [[ -n "$glass_owned" ]]; then
-                echo "Error: system glass effect is managed by a system package: $system_glass_plugin" >&2
-                echo "      Update or remove the distribution package instead of overwriting it." >&2
-                exit 1
-            fi
+        source "${script_dir}/scripts/check-system-package.sh"
+        printf '%s\n' "$system_glass_plugin" > "$stage_dir/glass-candidate.txt"
+        if ! glass_owned="$(find_package_owned_paths "$stage_dir/glass-candidate.txt")"; then
+            echo "Error: could not check package ownership for $system_glass_plugin." >&2
+            exit 1
+        fi
+        if [[ -n "$glass_owned" ]]; then
+            echo "Error: system glass effect is managed by a system package: $system_glass_plugin" >&2
+            echo "      Update or remove the distribution package instead of overwriting it." >&2
+            exit 1
         fi
         dry_run="false"
         unload_kwin_liquid_glass

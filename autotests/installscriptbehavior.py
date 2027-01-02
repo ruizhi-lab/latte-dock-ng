@@ -20,7 +20,8 @@ def write_executable(path, content):
 def copy_install_helpers(destination):
     helpers = destination / "scripts"
     helpers.mkdir(exist_ok=True)
-    shutil.copy(repo / "scripts/install-common.sh", helpers)
+    for name in ("install-common.sh", "publish-shared-install.sh"):
+        shutil.copy(repo / f"scripts/{name}", helpers)
 
 
 with tempfile.TemporaryDirectory(prefix="latte-script-test-") as temporary_directory:
@@ -920,6 +921,403 @@ endif()
     assert installed.is_file()
     subprocess.run([*real_uninstall, "--legacy-user"], env=real_environment, check=True, stdout=subprocess.DEVNULL)
     assert not installed.exists()
+
+    # validate_user_mode_home blocks root --user installs/uninstalls aimed at
+    # another user's home while allowing non-root users and root's own home.
+    common_helper = repo / "scripts/install-common.sh"
+    for euid, sudo_user, owner_uid, expected_rc in (
+        (1000, "", 1000, 0),
+        (1000, "alice", 1000, 0),
+        (0, "alice", 1000, 1),
+        (0, "alice", 0, 1),
+        (0, "", 1000, 1),
+        (0, "root", 0, 0),
+        (0, "", 0, 0),
+    ):
+        checked = subprocess.run(
+            [
+                "bash", "-c",
+                'source "$1"; validate_user_mode_home "$2" "$3" "$4"',
+                "bash", str(common_helper), str(euid), sudo_user, str(owner_uid),
+            ],
+            capture_output=True, text=True,
+        )
+        assert checked.returncode == expected_rc, (euid, sudo_user, owner_uid, checked)
+        if expected_rc != 0:
+            assert "Run without sudo as the target user" in checked.stderr, checked
+
+    unset_home_env = {k: v for k, v in install_environment.items() if k != "HOME"}
+    unset_home = subprocess.run(
+        ["bash", str(install_source / "uninstall.sh"), "--user", "--dry-run"],
+        env=unset_home_env, capture_output=True, text=True,
+    )
+    assert unset_home.returncode != 0 and "HOME must be set" in unset_home.stderr, unset_home
+
+    # Early tool preflight fails before cmake or build dir creation when a
+    # required tool (here mktemp) is absent from PATH.
+    preflight_bin = test_root / "preflight-bin"
+    preflight_bin.mkdir()
+    for tool in ("bash", "dirname", "realpath", "stat", "cmake", "flock", "sort", "comm", "awk", "find", "cp", "mv", "rmdir"):
+        if tool == "cmake":
+            write_executable(preflight_bin / tool, f'#!/usr/bin/env bash\ntouch "{test_root}/preflight-cmake-called"\n')
+        else:
+            (preflight_bin / tool).symlink_to(shutil.which(tool))
+    preflight_build = test_root / "preflight-build"
+    preflight = subprocess.run(
+        [bash_path, str(install_source / "install.sh"), "--user", "--build-dir", str(preflight_build)],
+        env=dict(os.environ, PATH=str(preflight_bin), HOME=str(home), SUDO_USER=""),
+        capture_output=True, text=True,
+    )
+    assert preflight.returncode == 1 and "missing required tools" in preflight.stderr and "mktemp" in preflight.stderr, preflight
+    assert not (test_root / "preflight-cmake-called").exists() and not preflight_build.exists()
+
+    # Root/sudo safety and canonical HOME handling for publish and complete
+    # manifest uninstall (symlinked HOME and trailing slashes).
+    canon_src = test_root / "canon-src"
+    (canon_src / "scripts").mkdir(parents=True)
+    for script in ("install.sh", "uninstall.sh"):
+        shutil.copy(repo / script, canon_src)
+    for helper in ("install-common.sh", "publish-shared-install.sh"):
+        shutil.copy(repo / f"scripts/{helper}", canon_src / "scripts")
+    shutil.copy(install_source / "scripts/check-system-package.sh", canon_src / "scripts")
+
+    real_home = test_root / "canon-real-home"
+    real_home.mkdir()
+    link_home = test_root / "canon-link-home"
+    link_home.symlink_to(real_home)
+    canon_install = [
+        "bash", str(canon_src / "install.sh"), "--user",
+        "--build-dir", str(test_root / "canon-build"), "--jobs", "1",
+    ]
+    for home_value in (str(link_home), f"{real_home}/"):
+        canon_env = dict(install_environment, HOME=home_value)
+        installed = subprocess.run(canon_install, env=canon_env, capture_output=True, text=True)
+        assert installed.returncode == 0, installed
+        assert "escapes the prefix" not in installed.stderr and "outside install prefix" not in installed.stderr, installed
+        canon_binary = real_home / ".local/bin/latte-dock-ng"
+        canon_manifest = real_home / ".local/share/latte-dock-ng/install-manifest.txt"
+        assert canon_binary.is_file() and canon_manifest.is_file()
+        assert canon_manifest.read_text().splitlines()[0] == "# latte-dock-ng install-manifest v1"
+
+        removed = subprocess.run(
+            ["bash", str(canon_src / "uninstall.sh"), "--user"],
+            env=dict(install_environment, HOME=f"{link_home}/"), capture_output=True, text=True,
+        )
+        assert removed.returncode == 0, removed
+        assert "outside install prefix" not in removed.stderr and "outside install prefix" not in removed.stdout, removed
+        assert not canon_binary.exists() and not canon_manifest.exists(), (removed, canon_binary, canon_manifest)
+
+    # Relative TMPDIR must not break publish after cd into the prefix, and clean
+    # installs must still remove obsolete manifest entries.
+    tmp_home = test_root / "relative-tmp-home"
+    tmp_home.mkdir()
+    tmp_install = [
+        "bash", str(install_source / "install.sh"), "--user", "--clean",
+        "--build-dir", str(test_root / "relative-tmp-build"), "--jobs", "1",
+    ]
+    subprocess.run(tmp_install, env=dict(install_environment, HOME=str(tmp_home)), check=True, stdout=subprocess.DEVNULL)
+    tmp_manifest = tmp_home / ".local/share/latte-dock-ng/install-manifest.txt"
+    tmp_obsolete = tmp_home / ".local/share/relative-tmp-obsolete"
+    tmp_obsolete.write_text("old")
+    with tmp_manifest.open("a") as handle:
+        handle.write(f"{tmp_obsolete}\n")
+    rel_tmp = subprocess.run(
+        tmp_install, env=dict(install_environment, HOME=str(tmp_home), TMPDIR="."),
+        capture_output=True, text=True,
+    )
+    assert rel_tmp.returncode == 0 and "escapes the prefix" not in rel_tmp.stderr, rel_tmp
+    assert (tmp_home / ".local/bin/latte-dock-ng").is_file() and not tmp_obsolete.exists()
+
+    # Manifest header rule: legacy manifests without the v1 header still remove
+    # via legacy cleanup, and directory entries never abort on rm -f or recurse.
+    header_home = test_root / "manifest-home"
+    legacy_bin = header_home / ".local/bin/latte-dock-ng"
+    legacy_bin.parent.mkdir(parents=True)
+    legacy_bin.write_text("legacy binary")
+    legacy_manifest = header_home / ".local/share/latte-dock-ng/install-manifest.txt"
+    legacy_manifest.parent.mkdir(parents=True)
+    legacy_manifest.write_text(f"{legacy_bin}\n{legacy_manifest}\n")
+    legacy_run = subprocess.run(
+        ["bash", str(install_source / "uninstall.sh"), "--user"],
+        env=dict(install_environment, HOME=str(header_home)), capture_output=True, text=True,
+    )
+    assert legacy_run.returncode == 0 and not legacy_bin.exists() and not legacy_manifest.exists(), legacy_run
+
+    custom_dir = header_home / ".local/share/custom-dir"
+    (custom_dir / "sub").mkdir(parents=True)
+    (custom_dir / "sub/keep.txt").write_text("keep")
+    listed_file = header_home / ".local/share/listed-file"
+    listed_file.write_text("remove")
+    outside_dir = test_root / "outside-dir"
+    outside_dir.mkdir()
+    (outside_dir / "keep.txt").write_text("keep")
+    external_manifest = test_root / "external-dir-manifest.txt"
+    external_manifest.write_text(f"{custom_dir}\n{listed_file}\n{outside_dir}\n")
+    dir_manifest_run = subprocess.run(
+        ["bash", str(install_source / "uninstall.sh"), "--user", "--manifest", str(external_manifest)],
+        env=dict(install_environment, HOME=str(header_home)), capture_output=True, text=True,
+    )
+    assert dir_manifest_run.returncode == 0, dir_manifest_run
+    assert not listed_file.exists()
+    assert (custom_dir / "sub/keep.txt").is_file()
+    assert (outside_dir / "keep.txt").is_file()
+
+    # Debug-first uninstall cleans shared user compat artifacts, preserves the
+    # regular Release install, and prints the --legacy-user follow-up command.
+    ux_home = test_root / "ux-home"
+    ux_home.mkdir()
+    ux_release = [
+        "bash", str(install_source / "install.sh"), "--user",
+        "--build-dir", str(test_root / "ux-release-build"), "--jobs", "1",
+    ]
+    ux_debug = [
+        "bash", str(install_source / "install.sh"), "--user", "Debug",
+        "--build-dir", str(test_root / "ux-debug-build"), "--jobs", "1",
+    ]
+    subprocess.run(ux_release, env=dict(install_environment, HOME=str(ux_home)), check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(ux_debug, env=dict(install_environment, HOME=str(ux_home)), check=True, stdout=subprocess.DEVNULL)
+    ux_prefix = ux_home / ".local"
+    compat_tree = ux_prefix / "share/latte-dock-ng/qml-kns-compat"
+    compat_tree.mkdir(parents=True)
+    (compat_tree / "qmldir").write_text("fixture")
+    (ux_prefix / "share/latte-dock-ng/kns-compat.stamp").write_text("fixture")
+    stale_launcher = ux_prefix / "bin/latte-dock-ng.stale.1234"
+    stale_launcher.write_text("stale")
+    ux_uninstall = subprocess.run(
+        ["bash", str(install_source / "uninstall.sh"), "--user"],
+        env=dict(install_environment, HOME=str(ux_home)), capture_output=True, text=True,
+    )
+    assert ux_uninstall.returncode == 0, ux_uninstall
+    assert not (ux_prefix / "opt/latte-dock-ng-dev").exists()
+    assert not (ux_prefix / "bin/latte-dock-ng-dev").exists()
+    assert not compat_tree.exists()
+    assert not (ux_prefix / "share/latte-dock-ng/kns-compat.stamp").exists()
+    assert not stale_launcher.exists()
+    assert (ux_prefix / "bin/latte-dock-ng").is_file()
+    assert (ux_prefix / "share/latte-dock-ng/install-manifest.txt").is_file()
+    assert "bash uninstall.sh --user --legacy-user" in ux_uninstall.stdout, ux_uninstall.stdout
+    assert not (ux_home / ".config/latte-dock-ng/dev-env.sh").exists()
+
+    # An empty stray Debug directory alone does not hijack Release uninstall.
+    str_home = test_root / "stray-debug-home"
+    subprocess.run(
+        ux_release, env=dict(install_environment, HOME=str(str_home)),
+        check=True, stdout=subprocess.DEVNULL,
+    )
+    (str_home / ".local/opt/latte-dock-ng-dev").mkdir(parents=True)
+    str_run = subprocess.run(
+        ["bash", str(install_source / "uninstall.sh"), "--user"],
+        env=dict(install_environment, HOME=str(str_home)), capture_output=True, text=True,
+    )
+    assert str_run.returncode == 0 and not (str_home / ".local/bin/latte-dock-ng").exists(), str_run
+
+    # Multiarch aarch64 glass lookup and manifestless QML/plugin cleanup.
+    multi_tools = test_root / "multi-tools"
+    multi_tools.mkdir()
+    write_executable(
+        multi_tools / "qtpaths6",
+        '#!/usr/bin/env bash\n'
+        'case "${2:-}" in\n'
+        '  QT_INSTALL_PLUGINS) echo /usr/lib/aarch64-linux-gnu/qt6/plugins ;;\n'
+        '  QT_INSTALL_QML) echo /usr/lib/aarch64-linux-gnu/qt6/qml ;;\n'
+        'esac\nexit 0\n',
+    )
+    multi_env = dict(install_environment, PATH=f"{multi_tools}:{install_environment['PATH']}")
+    multi_home = test_root / "multiarch-home"
+    multi_build = test_root / "multiarch-build"
+    multi_glass_info = subprocess.run(
+        ["bash", str(install_source / "install.sh"), "--user", "Debug",
+         "--build-dir", str(multi_build), "--jobs", "1"],
+        env=dict(multi_env, HOME=str(multi_home), LATTE_TEST_WITH_KWIN_PLUGIN="1"),
+        check=True, capture_output=True, text=True,
+    ).stdout
+    assert "outside KWin system plugin search paths" in multi_glass_info, multi_glass_info
+    assert "sudo install -Dm755" in multi_glass_info, multi_glass_info
+    assert "lib/aarch64-linux-gnu/qt6/plugins" in multi_glass_info, multi_glass_info
+
+    # --install-kwin-glass must refuse package-owned target even when absent on disk.
+    absent_glass_dir = test_root / "absent-glass-sys"
+    absent_glass = absent_glass_dir / "latteliquidglass.so"
+    absent_blocked = subprocess.run(
+        ["bash", str(install_source / "install.sh"), "--user", "Debug",
+         "--build-dir", str(multi_build), "--jobs", "1", "--install-kwin-glass"],
+        env=dict(
+            multi_env, HOME=str(multi_home), LATTE_TEST_WITH_KWIN_PLUGIN="1",
+            LATTE_KWIN_SYSTEM_PLUGINS_DIR=str(absent_glass_dir),
+            LATTE_TEST_OWNED_PATH=str(absent_glass), LATTE_TEST_PATH_MANAGER="dpkg-query",
+        ),
+        capture_output=True, text=True,
+    )
+    assert absent_blocked.returncode != 0 and "managed by a system package" in absent_blocked.stderr, absent_blocked
+    assert not absent_glass.exists()
+
+    # Uninstall --remove-kwin-glass fails closed when rpm or dpkg listing fails.
+    for tool_name, fail_flag in (("rpm", "-qal"), ("dpkg-query", "-S")):
+        glass_sys = test_root / f"glass-fail-{tool_name}"
+        glass_sys.mkdir()
+        glass_bin = glass_sys / "latteliquidglass.so"
+        glass_bin.write_text("glass binary")
+        fail_bin = test_root / f"fail-bin-{tool_name}"
+        fail_bin.mkdir()
+        write_executable(
+            fail_bin / tool_name,
+            f'#!/usr/bin/env bash\n[[ "$1" == "{fail_flag}" ]] && exit 9\nexit 1\n',
+        )
+        glass_tmp = test_root / f"glass-tmp-{tool_name}"
+        glass_tmp.mkdir()
+        glass_fail_run = subprocess.run(
+            ["bash", str(install_source / "uninstall.sh"), "--user", "--remove-kwin-glass"],
+            env=dict(
+                install_environment,
+                PATH=f"{fail_bin}:{install_environment['PATH']}",
+                TMPDIR=str(glass_tmp),
+                LATTE_KWIN_SYSTEM_PLUGINS_DIR=str(glass_sys),
+            ),
+            capture_output=True, text=True,
+        )
+        assert glass_fail_run.returncode != 0, glass_fail_run
+        assert "could not check package ownership" in glass_fail_run.stderr, glass_fail_run
+        assert glass_bin.read_text() == "glass binary"
+        assert list(glass_tmp.iterdir()) == [], list(glass_tmp.iterdir())
+
+    # Manifestless user fallback on an aarch64 multiarch layout (with and
+    # without qtpaths6 mapping available).
+    arm_src = test_root / "arm-src"
+    (arm_src / "scripts").mkdir(parents=True)
+    shutil.copy(repo / "uninstall.sh", arm_src)
+    shutil.copy(repo / "scripts/install-common.sh", arm_src / "scripts")
+    shutil.copy(install_source / "scripts/check-system-package.sh", arm_src / "scripts")
+    for label, path_env in (("qtpaths", f"{multi_tools}:{install_environment['PATH']}"), ("glob", install_environment["PATH"])):
+        arm_home = test_root / f"arm-home-{label}"
+        qml_base = arm_home / ".local/lib/aarch64-linux-gnu/qt6/qml/org/kde/latte"
+        for module in ("core", "components"):
+            (qml_base / module).mkdir(parents=True)
+            (qml_base / module / "qmldir").write_text("fixture")
+        arm_plugins = arm_home / ".local/lib/aarch64-linux-gnu/qt6/plugins"
+        for rel in ("kf6/packagestructure/latte_indicator.so", "plasma/containmentactions/org.kde.latte.contextmenu.so"):
+            (arm_plugins / rel).parent.mkdir(parents=True, exist_ok=True)
+            (arm_plugins / rel).write_text("fixture")
+        other_qml = arm_home / ".local/lib/aarch64-linux-gnu/qt6/qml/org/kde/othermodule"
+        other_qml.mkdir(parents=True)
+        (other_qml / "qmldir").write_text("keep")
+        arm_run = subprocess.run(
+            ["bash", str(arm_src / "uninstall.sh"), "--user"],
+            env=dict(install_environment, PATH=path_env, HOME=str(arm_home)),
+            capture_output=True, text=True,
+        )
+        assert arm_run.returncode == 0, arm_run
+        assert not (qml_base / "core/qmldir").exists() and not (qml_base / "components").exists()
+        assert not (arm_plugins / "kf6/packagestructure/latte_indicator.so").exists()
+        assert not (arm_plugins / "plasma/containmentactions/org.kde.latte.contextmenu.so").exists()
+        assert (other_qml / "qmldir").is_file()
+
+    # Non-root --system install and uninstall check sudo usability early.
+    bad_sudo_bin = test_root / "bad-sudo-bin"
+    bad_sudo_bin.mkdir()
+    write_executable(bad_sudo_bin / "sudo", '#!/usr/bin/env bash\necho "sudo called" >&2\nexit 1\n')
+    sudo_fail_install = subprocess.run(
+        ["bash", str(install_source / "install.sh"), "--system",
+         "--build-dir", str(test_root / "sudo-fail-build"), "--jobs", "1"],
+        env=dict(install_environment, PATH=f"{bad_sudo_bin}:{install_environment['PATH']}"),
+        capture_output=True, text=True,
+    )
+    assert sudo_fail_install.returncode != 0 and "working sudo privileges" in sudo_fail_install.stderr, sudo_fail_install
+    assert not (test_root / "sudo-fail-build").exists()
+
+    # System uninstall executes removals in one batched root invocation after
+    # the full package-ownership check, deduplicating repeated paths.
+    batch_src = test_root / "batch-src"
+    (batch_src / "scripts").mkdir(parents=True)
+    for script in ("install.sh", "uninstall.sh"):
+        text = (repo / script).read_text()
+        text = text.replace('"/usr/local', f'"{test_root}/batch-legacy')
+        text = text.replace('"/usr/lib', f'"{test_root}/batch-prefix/lib')
+        text = text.replace("cleanup_prefix_assets /usr/local", f'cleanup_prefix_assets "{test_root}/batch-legacy"')
+        (batch_src / script).write_text(text)
+    batch_prefix = test_root / "batch-prefix"
+    batch_prefix.mkdir()
+    batch_common = (repo / "scripts/install-common.sh").read_text().replace(
+        'install_prefix="/usr"', f'install_prefix="{batch_prefix}"',
+    )
+    (batch_src / "scripts/install-common.sh").write_text(batch_common)
+    shutil.copy(repo / "scripts/publish-shared-install.sh", batch_src / "scripts")
+    shutil.copy(install_source / "scripts/check-system-package.sh", batch_src / "scripts")
+
+    batch_sudo_bin = test_root / "batch-sudo-bin"
+    batch_sudo_bin.mkdir()
+    sudo_log = test_root / "batch-sudo.log"
+    write_executable(
+        batch_sudo_bin / "sudo",
+        f'#!/usr/bin/env bash\nprintf "%s\\n" "$*" >> "{sudo_log}"\nexec "$@"\n',
+    )
+    batch_env = dict(
+        install_environment,
+        PATH=f"{batch_sudo_bin}:{install_environment['PATH']}",
+    )
+    batch_install = [
+        "bash", str(batch_src / "install.sh"), "--system",
+        "--build-dir", str(test_root / "batch-build"), "--jobs", "1",
+    ]
+    subprocess.run(batch_install, env=batch_env, check=True, stdout=subprocess.DEVNULL)
+
+    batch_uninstall = [
+        "bash", str(batch_src / "uninstall.sh"), "--system", "--no-purge-user-data",
+    ]
+    for cycle in range(2):
+        many_files = []
+        for index in range(250):
+            path = batch_prefix / f"share/latte-dock-ng/batch-many/file-{index}.txt"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("many")
+            many_files.append(path)
+        with (batch_prefix / "share/latte-dock-ng/install-manifest.txt").open("a") as handle:
+            for path in many_files:
+                handle.write(f"{path}\n")
+                handle.write(f"{path}\n")  # duplicates in plan must deduplicate
+
+        if cycle == 0:
+            owned_one = many_files[7]
+            failed_plan = subprocess.run(
+                batch_uninstall,
+                env=dict(batch_env, LATTE_TEST_OWNED_PATH=str(owned_one), LATTE_TEST_PATH_MANAGER="dpkg-query"),
+                capture_output=True, text=True,
+            )
+            assert failed_plan.returncode == 1 and str(owned_one) in failed_plan.stderr, failed_plan
+            assert all(p.exists() for p in many_files)
+            assert (batch_prefix / "bin/latte-dock-ng").is_file()
+
+        sudo_log.write_text("")
+        removed_batch = subprocess.run(batch_uninstall, env=batch_env, capture_output=True, text=True)
+        assert removed_batch.returncode == 0, removed_batch
+        sudo_calls = sudo_log.read_text().splitlines()
+        assert 0 < len(sudo_calls) <= 6, (len(sudo_calls), sudo_calls[:20])
+        assert all(not p.exists() for p in many_files)
+        assert not (batch_prefix / "bin/latte-dock-ng").exists()
+        assert not (batch_prefix / "share/latte-dock-ng/install-manifest.txt").exists()
+        if cycle == 0:
+            subprocess.run(batch_install, env=batch_env, check=True, stdout=subprocess.DEVNULL)
+
+    # Uninstall --system with broken sudo fails before root removals.
+    subprocess.run(batch_install, env=batch_env, check=True, stdout=subprocess.DEVNULL)
+    sudo_fail_uninstall = subprocess.run(
+        batch_uninstall,
+        env=dict(install_environment, PATH=f"{bad_sudo_bin}:{install_environment['PATH']}"),
+        capture_output=True, text=True,
+    )
+    assert sudo_fail_uninstall.returncode != 0 and "working sudo privileges" in sudo_fail_uninstall.stderr, sudo_fail_uninstall
+    assert (batch_prefix / "bin/latte-dock-ng").is_file()
+    subprocess.run(batch_uninstall, env=batch_env, check=True, stdout=subprocess.DEVNULL)
+
+    # list_system_package_paths propagates non-zero under pipefail with LC_ALL=C.
+    lc_check = subprocess.run(
+        [
+            "bash", "-o", "pipefail", "-c",
+            'export PATH="$1:$PATH"; source "$2"; LC_ALL=zh_CN.UTF-8 list_system_package_paths >/dev/null',
+            "bash", str(test_root / "fail-bin-rpm"), str(repo / "scripts/check-system-package.sh"),
+        ],
+        capture_output=True, text=True,
+    )
+    assert lc_check.returncode == 9, lc_check
 
 print(
     "PASS: manifestless cleanup, config/shared-module preservation, "

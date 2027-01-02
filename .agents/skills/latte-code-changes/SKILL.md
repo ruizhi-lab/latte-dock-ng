@@ -1,24 +1,36 @@
 ---
 name: latte-code-changes
-description: Use when implementing or changing Latte Dock NG C++, QML, build scripts, packaging, or user help, and when verifying the change.
+description: Use when implementing or changing Latte Dock NG C++, QML, build scripts or packaging (not po/ or handbook-only text edits).
 ---
 
 # Latte code changes
 
-- Follow [architecture contracts](../../../docs/architecture-contracts.md) and
-  nearby code. Give mutable state one owner; use typed context-bound connections
-  and guard queued work and teardown. Use C++20, initialized members, const
-  correctness and KDE i18n (`i18n`/`i18nc`).
-- Match formatting; run `formatter.sh` on touched C++ files only when it adds no
-  unrelated whole-file churn. Use explicit typed QML inputs and reactive bindings;
-  verify generated modules in their host (not a standalone runner). Preserve
-  host exports and plugin dependencies; review CI/packaging on dependency changes.
-- Before pushing QML changes run `scripts/qmllint-local-check.sh` (`added: []`);
-  never edit `docs/qmllint-baseline.json` locally — refresh from CI evidence only.
-- Keep tool use economical: read relevant ranges, batch independent calls, don't
-  reread after successful Edit/Write, keep progress notes short. Use mechanical
-  batch edits for repetitive locale edits.
-- Required gates: [testing guide](../../../docs/development-testing-guide.md#required-verification)
-  (GCC and Clang builds, tests, QML checks, `-j8` where practical). Retest desktop
-  changes with the [runtime skill](../latte-runtime-retest/SKILL.md). Run
-  `handbookdocumenttest` after direct handbook edits.
+- One owner per mutable state; typed context-bound connections; guard queued work/
+  teardown; C++20 initialized members, const correctness, KDE `i18n`/`i18nc`; nearby
+  style. `formatter.sh` on touched C++ only without whole-file churn.
+- Read only relevant sections of [contracts](../../../docs/architecture-contracts.md)
+  (e.g. Core ownership, Style presets), never the whole file.
+- QML: typed inputs, reactive bindings. `org.kde.latte.private.app` resolves only in
+  host/smoke tests, not standalone QML runners. Review CI/packaging on dependency changes.
+- QML gate (QML changes only): before editing on clean QML tree run
+  `bash scripts/qmllint-local-check.sh build/modernization/gcc-debug --record`,
+  then `bash scripts/qmllint-local-check.sh build/modernization/gcc-debug` after
+  changes; require `"added": []` (exits non-zero on added). `docs/qmllint-baseline.json`
+  is CI-only, never edit locally.
+
+## Required gates
+
+- Code/build (presets: 8 jobs, `all` + `latte-autotests`, fail on zero tests):
+  ```bash
+  cmake --preset gcc-debug && cmake --build --preset gcc-debug && ctest --preset gcc-debug
+  cmake --preset clang-debug && cmake --build --preset clang-debug && ctest --preset clang-debug
+  ```
+- Shell/packaging: `python3 autotests/installscriptbehavior.py` and
+  `shellcheck --shell=bash --severity=warning install.sh uninstall.sh scripts/install-common.sh scripts/check-system-package.sh scripts/publish-shared-install.sh docker/verify-install.sh`.
+- Build/install: `./install.sh --user` (auto memory/cgroup job cap).
+- Handbook text only: `ctest --preset gcc-debug -R '^handbookdocumenttest$'`
+  (after configure); no QML/runtime retest needed.
+- Plasma runtime changes only: [runtime skill](../latte-runtime-retest/SKILL.md).
+- Read [Required Verification](../../../docs/development-testing-guide.md#required-verification)
+  (lines 16–93) only for build/test/static-analysis setup changes or non-preset commands.
+- Tool economy: read line ranges, batch independent calls, skip rereads after edits.

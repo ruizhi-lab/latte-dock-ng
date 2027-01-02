@@ -10,16 +10,19 @@
   notes; localize translations and omit attribution trailers. Docs describe
   current behavior and reusable procedures; release notes go in `CHANGELOG.md`,
   incident archaeology stays in Git/issue history.
-- **Verification** — Run relevant checks and report skips. Code/build changes
-  need clean GCC and Clang builds, tests and QML checks. Retest runtime changes
-  on Plasma. Docs need accuracy, link and whitespace checks. After two consecutive
-  failed fixes, stop editing and report the root cause.
+- **Verification** — Code/build changes need GCC and Clang debug builds and
+  tests; QML changes also need QML lint checks. Shell/packaging changes need
+  script tests and ShellCheck. Desktop runtime changes need a Plasma retest;
+  docs need accuracy, link and whitespace checks. Report skips. After two
+  consecutive failed fixes, stop editing and report root cause.
 
 ## Read on demand
 
-- [Overview](docs/architecture-overview.md) · [Contracts](docs/architecture-contracts.md).
-- Skills: [code changes](.agents/skills/latte-code-changes/SKILL.md),
-  [runtime retest](.agents/skills/latte-runtime-retest/SKILL.md),
-  [release](.agents/skills/latte-release/SKILL.md),
-  [translations](.agents/skills/latte-translations/SKILL.md),
-  [performance](.agents/skills/latte-performance/SKILL.md).
+Read only matching sections and load only the matching skill (never all).
+- [Overview](docs/architecture-overview.md) · [Contracts](docs/architecture-contracts.md)
+  (read relevant section) · [Runtime guide](docs/runtime-retest-guide.md).
+- Skills: [code](.agents/skills/latte-code-changes/SKILL.md) (C++/QML/build),
+  [runtime](.agents/skills/latte-runtime-retest/SKILL.md) (Plasma session checks),
+  [release](.agents/skills/latte-release/SKILL.md) (releases only),
+  [translations](.agents/skills/latte-translations/SKILL.md) (`po/`, `docs/help/`),
+  [performance](.agents/skills/latte-performance/SKILL.md) (A/B benchmarks).

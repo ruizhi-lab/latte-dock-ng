@@ -347,9 +347,9 @@ jobs:
       - name: Verify release asset set
         run: |
           # Count alone would accept a set where one distribution replaced
-          # another, and Mageia is legitimately absent while Cauldron cannot
-          # build. Reuse the distribution-aware check from the validation
-          # script instead of hardcoding a package count here.
+          # another. Mageia is currently required again; tolerated absences
+          # are controlled by TOLERATED_ABSENT_DISTROS in scripts/release-version.py,
+          # so reuse the distribution-aware check instead of a hardcoded count.
           python3 scripts/release-version.py verify \
             --version "${RELEASE_TAG#v}" --sha "$SOURCE_SHA" \
             --run-id "$BUILD_RUN_ID" --packages dist \

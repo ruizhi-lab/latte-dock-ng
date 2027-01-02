@@ -31,6 +31,7 @@ require_unmanaged_latte_install() {
 
 # Read each package database once, even for manifests with many files.
 list_system_package_paths() {
+    export LC_ALL=C
     if command -v dpkg-query >/dev/null 2>&1 && [[ -s /var/lib/dpkg/status ]]; then
         dpkg-query -S '/*' | awk 'index($0, ": /") { print substr($0, index($0, ": /") + 2) }' || return
     fi

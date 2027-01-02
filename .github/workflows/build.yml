@@ -67,6 +67,7 @@ jobs:
           shellcheck --shell=bash --severity=warning \
             install.sh uninstall.sh \
             scripts/install-common.sh scripts/check-system-package.sh \
+            scripts/publish-shared-install.sh \
             docker/verify-install.sh
 
   build:
