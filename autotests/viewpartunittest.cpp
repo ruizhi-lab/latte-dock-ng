@@ -4,10 +4,12 @@
 */
 
 #include "appletinsertion.h"
+#include "separatororderhelpers.h"
 #include "indicatorinfo.h"
 #include "indicatorresources.h"
 #include "tasksmodel.h"
 
+#include <QSet>
 #include <QSignalSpy>
 #include <QTest>
 
@@ -16,11 +18,17 @@ class ViewPartUnitTest : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
-    void widgetInsertionKeepsBoundarySeparatorsAdjacent();
-    void tasksModelIgnoresNullTasks();
-    void tasksModelExposesTaskRoleOnlyForValidRows();
-    void indicatorInfoEmitsOnlyWhenValuesChange();
-    void indicatorResourcesIgnoreRepeatedSvgPaths();
+  void widgetInsertionKeepsBoundarySeparatorsAdjacent();
+  void bestOrderForAppletFollowsContainingOrderPreference();
+  void sanitizeSeparatorOrderDropsEdgesDuplicatesAndStaleIds();
+  void sanitizeSeparatorOrderKeepsUnresolvedExistingApplets();
+  void insertedSeparatorOrderDeduplicatesAndMovesOnce();
+  void adjacentSeparatorForRemovalStopsAtContentBoundaries();
+  void separatorCleanupTargetsOnlySeparatorsAndUsesPluginFallback();
+  void tasksModelIgnoresNullTasks();
+  void tasksModelExposesTaskRoleOnlyForValidRows();
+  void indicatorInfoEmitsOnlyWhenValuesChange();
+  void indicatorResourcesIgnoreRepeatedSvgPaths();
 };
 
 void ViewPartUnitTest::widgetInsertionKeepsBoundarySeparatorsAdjacent()
@@ -44,7 +52,125 @@ void ViewPartUnitTest::widgetInsertionKeepsBoundarySeparatorsAdjacent()
     QCOMPARE(Latte::ViewPart::widgetInsertionIndex({1, 2, 7}, plugins, -1), 1);
 }
 
-void ViewPartUnitTest::tasksModelIgnoresNullTasks()
+namespace {
+struct SeparatorTestData
+{ QString plugin; };
+}
+
+void
+ViewPartUnitTest::bestOrderForAppletFollowsContainingOrderPreference()
+{
+    using Latte::ViewPart::bestOrderForApplet;
+    const QList<int> appletOrder{ 3, 4 };
+    const QList<int> layoutOrder{ 1, 2 };
+    QCOMPARE(bestOrderForApplet(appletOrder, layoutOrder, 1), layoutOrder);
+    QCOMPARE(bestOrderForApplet(appletOrder, layoutOrder, 3), appletOrder);
+    QCOMPARE(bestOrderForApplet(appletOrder, layoutOrder, 99), layoutOrder);
+    QCOMPARE(bestOrderForApplet(appletOrder, {}, 99), appletOrder);
+    QCOMPARE(bestOrderForApplet({}, layoutOrder, 99), layoutOrder);
+    QVERIFY(bestOrderForApplet({}, {}, 99).isEmpty());
+}
+
+void
+ViewPartUnitTest::sanitizeSeparatorOrderDropsEdgesDuplicatesAndStaleIds()
+{
+    using Latte::ViewPart::sanitizeSeparatorOrder;
+    const QString sep = QString::fromLatin1(Latte::PluginId::kSeparator);
+    const QString legacySep = QString::fromLatin1(Latte::PluginId::kLegacySeparator);
+    const QString content = QStringLiteral("org.kde.plasma.kickerdash");
+    const QString splitter = QString::fromLatin1(Latte::PluginId::kSplitter);
+
+    const QHash<int, SeparatorTestData> data2{
+        { 2, { sep } }, { 3, { content } }, { 4, { legacySep } }, { 5, { content } }, { 6, { splitter } },
+    };
+    const QHash<int, QString> containment{ { 10, content } };
+
+    // Leading separators dropped (both native and legacy ids), consecutive duplicates
+    // collapsed, trailing separators removed; splitter kept as content-like item.
+    const QList<int> input{ 2, 4, 3, 4, 2, 6, 5, 4 };
+    QCOMPARE(sanitizeSeparatorOrder(input, data2, containment), (QList<int>{ 3, 4, 6, 5 }));
+    // Trailing-only input collapses to empty order.
+    QCOMPARE(sanitizeSeparatorOrder({ 2, 4 }, data2, containment), QList<int>());
+    // Stale unknown id skipped between two separators keeps previousWasSeparator so second is not adjacent-added.
+    const QHash<int, SeparatorTestData> data3{ { 1, { content } }, { 2, { sep } }, { 4, { sep } } };
+    QCOMPARE(sanitizeSeparatorOrder({ 1, 2, 99, 4 }, data3, {}), (QList<int>{ 1 }));
+}
+
+void
+ViewPartUnitTest::sanitizeSeparatorOrderKeepsUnresolvedExistingApplets()
+{
+    using Latte::ViewPart::sanitizeSeparatorOrder;
+    const QString content = QStringLiteral("org.kde.plasma.kickerdash");
+    const QString sep = QString::fromLatin1(Latte::PluginId::kSeparator);
+    // Id 3 exists in appletData but plugin is temporarily unresolved (empty): kept as Unknown.
+    const QHash<int, SeparatorTestData> data{ { 1, { content } }, { 3, { QString() } }, { 5, { content } }, { 4, { sep } } };
+    const QList<int> result = sanitizeSeparatorOrder({ 1, 3, 4, 5 }, data, {});
+    QCOMPARE(result, (QList<int>{ 1, 3, 4, 5 }));
+}
+
+void
+ViewPartUnitTest::insertedSeparatorOrderDeduplicatesAndMovesOnce()
+{
+    using Latte::ViewPart::insertedSeparatorOrder;
+    const QList<int> base{ 10, 20, 30 };
+    QCOMPARE(insertedSeparatorOrder(base, 1, 99), (QList<int>{ 10, 99, 20, 30 }));
+    QCOMPARE(insertedSeparatorOrder(base, 0, 99), (QList<int>{ 99, 10, 20, 30 }));
+    QCOMPARE(insertedSeparatorOrder(base, 3, 99), (QList<int>{ 10, 20, 30, 99 }));
+    // Existing separator (even duplicated) removed first, then inserted once at post-removal index.
+    QCOMPARE(insertedSeparatorOrder({ 10, 20, 20, 30 }, 1, 20), (QList<int>{ 10, 20, 30 }));
+    QCOMPARE(insertedSeparatorOrder({ 10, 20, 20, 30 }, 2, 20), (QList<int>{ 10, 30, 20 }));
+    QCOMPARE(base, (QList<int>{ 10, 20, 30 }));
+}
+
+void
+ViewPartUnitTest::adjacentSeparatorForRemovalStopsAtContentBoundaries()
+{
+    using Latte::ViewPart::adjacentSeparatorForRemoval;
+    const QString sep = QString::fromLatin1(Latte::PluginId::kSeparator);
+    const QString legacy = QString::fromLatin1(Latte::PluginId::kLegacySeparator);
+    const QString splitter = QString::fromLatin1(Latte::PluginId::kSplitter);
+    const QString content = QStringLiteral("org.kde.plasma.trash");
+    const QHash<int, QString> plugins{
+        { 10, content }, { 20, sep }, { 25, splitter }, { 30, legacy }, { 40, content },
+    };
+
+    QCOMPARE(adjacentSeparatorForRemoval({ 10, 20, 40 }, 40, true, plugins), 20);
+    QCOMPARE(adjacentSeparatorForRemoval({ 40, 20, 10 }, 40, false, plugins), 20);
+    // Splitters are skipped while searching for the adjacent separator.
+    QCOMPARE(adjacentSeparatorForRemoval({ 10, 20, 25, 40 }, 40, true, plugins), 20);
+    // Another content item blocks the scan: never jump over content to remove a distant separator.
+    QCOMPARE(adjacentSeparatorForRemoval({ 10, 20, 40, 30 }, 30, true, plugins), -1);
+    QCOMPARE(adjacentSeparatorForRemoval({ 10, 20, 30 }, 30, true, plugins), 20);
+    QCOMPARE(adjacentSeparatorForRemoval({ 40, 20, 10, 30 }, 40, false, plugins), 20);
+    QCOMPARE(adjacentSeparatorForRemoval({ 10, 20, 40 }, 40, false, plugins), -1);
+    // Boundary positions and missing applet return -1.
+    QCOMPARE(adjacentSeparatorForRemoval({ 20, 40 }, 20, true, plugins), -1);
+    QCOMPARE(adjacentSeparatorForRemoval({ 20, 40 }, 40, false, plugins), -1);
+    QCOMPARE(adjacentSeparatorForRemoval({ 10, 20 }, 999, true, plugins), -1);
+}
+
+void
+ViewPartUnitTest::separatorCleanupTargetsOnlySeparatorsAndUsesPluginFallback()
+{
+    using Latte::ViewPart::separatorIdsToDestroyForCleanup;
+    const QString sep = QString::fromLatin1(Latte::PluginId::kSeparator);
+    const QString content = QStringLiteral("org.kde.plasma.kickerdash");
+    const QString trash = QStringLiteral("org.kde.plasma.trash");
+    // id 7 has empty plugin in appletData -> fallback to containmentPlugins marks it separator;
+    // id 8 has non-empty content plugin in appletData overriding containment separator entry.
+    const QHash<int, SeparatorTestData> data{ { 1, { content } }, { 7, { QString() } }, { 8, { content } }, { 9, { sep } } };
+    const QHash<int, QString> containment{ { 1, content }, { 7, sep }, { 8, sep }, { 9, sep }, { 10, trash }, { 11, sep } };
+    const QList<int> current{ 1, 7, 8, 9 };
+    const QList<int> sanitized{ 1, 8 }; // 7 dropped as separator, 9 dropped from order; non-separator 8 kept.
+
+    const QSet<int> toDestroy = separatorIdsToDestroyForCleanup(current, sanitized, data, containment);
+    QCOMPARE(toDestroy, (QSet<int>{ 7, 9, 11 }));
+    QVERIFY(!toDestroy.contains(8));
+    QVERIFY(!toDestroy.contains(10));
+}
+
+void
+ViewPartUnitTest::tasksModelIgnoresNullTasks()
 {
     Latte::ViewPart::TasksModel model;
     QSignalSpy countSpy(&model, &Latte::ViewPart::TasksModel::countChanged);

@@ -387,6 +387,7 @@ private Q_SLOTS:
     void viewRecreationSyncsContainmentInterfaces();
     void positionerReassertsCompositorWindowPosition();
     void positionerCompositorTrackingAndCommitLifecycle();
+    void separatorOrderSingleApplyAndCleanupGuardContract();
     // Qt5→Qt6 migration guards — patterns that cause regressions
     void mouseButtonEnumUsesMiddleButtonNotMidButton();
     void taskMouseAreaSkipsInactivePreviewChecks();
@@ -5572,7 +5573,81 @@ SourceContractTest::positionerCompositorTrackingAndCommitLifecycle()
     QVERIFY(!lookup.contains(QStringLiteral("startsWith(titlePrefix);")));
 }
 
-void SourceContractTest::mouseButtonEnumUsesMiddleButtonNotMidButton()
+void
+SourceContractTest::separatorOrderSingleApplyAndCleanupGuardContract()
+{
+    QFile file(QStringLiteral(LATTE_SOURCE_DIR "/app/view/containmentinterface.cpp"));
+    QVERIFY(file.open(QFile::ReadOnly));
+    const QString src = QString::fromUtf8(file.readAll());
+
+    const auto bodyOf = [](const QString &source, const QString &signature) -> QString {
+        const int start = source.indexOf(signature);
+        if (start < 0) {
+            return QString();
+        }
+        const int end = source.indexOf(QStringLiteral("\n}\n"), start);
+        return end > start ? source.mid(start, end - start + 3) : QString();
+    };
+    const auto countOccurrences = [](const QString &haystack, const QString &needle) -> int {
+        int count = 0;
+        int pos = 0;
+        while ((pos = haystack.indexOf(needle, pos)) >= 0) {
+            ++count;
+            pos += needle.size();
+        }
+        return count;
+    };
+
+    // Thin public wrapper delegates to the shared insertion path.
+    const QString wrapper = bodyOf(src, QStringLiteral("bool ContainmentInterface::addInternalSeparatorBeforeApplet(const int appletId)\n{"));
+    QVERIFY(!wrapper.isEmpty());
+    QVERIFY(wrapper.contains(QStringLiteral("return insertBoundarySeparatorBeforeApplet(appletId, true);")));
+
+    // Insertion expectation and spacer-reorder suppression are registered BEFORE
+    // createApplet fires onAppletAdded synchronously; insertion is applied once
+    // (not the old 0/150/300ms triple setAppletsOrder jitter chain) and persisted once.
+    const QString addBody = bodyOf(src, QStringLiteral("bool ContainmentInterface::insertBoundarySeparatorBeforeApplet(int appletId, bool propagateCreation)\n{"));
+    QVERIFY(!addBody.isEmpty());
+    QVERIFY(addBody.contains(QStringLiteral("expectAppletInsertionAt(targetIndex)")));
+    QVERIFY(addBody.contains(QStringLiteral("expectSkipSpacerReorderOnce()")));
+    QVERIFY(addBody.indexOf(QStringLiteral("expectAppletInsertionAt(targetIndex)")) < addBody.indexOf(QStringLiteral("createApplet(")));
+    QVERIFY(addBody.contains(QStringLiteral("expectAppletInsertionAt(-1)")));
+    QVERIFY(addBody.contains(QStringLiteral("insertedSeparatorOrder(effectiveOrder, targetIndex, separatorId)")));
+    QCOMPARE(countOccurrences(addBody, QStringLiteral("setAppletsOrder(")), 1);
+    QCOMPARE(countOccurrences(addBody, QStringLiteral("persistAppletsOrder(")), 1);
+    QVERIFY(addBody.indexOf(QStringLiteral("m_cleaningSeparatorApplets = true;")) < addBody.indexOf(QStringLiteral("setAppletsOrder(")));
+    QVERIFY(addBody.indexOf(QStringLiteral("setAppletsOrder(")) < addBody.indexOf(QStringLiteral("persistAppletsOrder(")));
+    QVERIFY(addBody.indexOf(QStringLiteral("persistAppletsOrder(")) < addBody.indexOf(QStringLiteral("m_cleaningSeparatorApplets = false;")));
+
+    // Left/right boundary removal share the same adjacent-only pure helper, apply
+    // setAppletsOrder once and arm the cleanup guard before destroying the applet.
+    for (const auto &entry : { std::pair<QString, bool>{ QStringLiteral("bool ContainmentInterface::removeInternalSeparatorAtLeftBoundaryOfApplet(const int appletId)\n{"), true },
+                               std::pair<QString, bool>{ QStringLiteral("bool ContainmentInterface::removeInternalSeparatorAtRightBoundaryOfApplet(const int appletId)\n{"), false } }) {
+        const QString body = bodyOf(src, entry.first);
+        QVERIFY(!body.isEmpty());
+        QVERIFY(body.contains(entry.second ? QStringLiteral("adjacentSeparatorForRemoval(effectiveOrder, appletId, true, pluginById)")
+                                           : QStringLiteral("adjacentSeparatorForRemoval(effectiveOrder, appletId, false, pluginById)")));
+        QCOMPARE(countOccurrences(body, QStringLiteral("setAppletsOrder(")), 1);
+        QCOMPARE(countOccurrences(body, QStringLiteral("saveAppletsOrder(")), 1);
+        QVERIFY(body.indexOf(QStringLiteral("m_cleaningSeparatorApplets = true;")) >= 0);
+        QVERIFY(body.indexOf(QStringLiteral("m_cleaningSeparatorApplets = true;")) < body.indexOf(QStringLiteral("removeApplet(")));
+        QVERIFY(body.indexOf(QStringLiteral("removeApplet(")) < body.indexOf(QStringLiteral("m_cleaningSeparatorApplets = false;")));
+    }
+
+    // Cleanup must never reenter while a guarded add/remove is in flight and must
+    // only write order when it actually changed, resetting the guard afterward.
+    const QString cleanup = bodyOf(src, QStringLiteral("void ContainmentInterface::cleanupInvalidSeparatorApplets()\n{"));
+    QVERIFY(!cleanup.isEmpty());
+    QVERIFY(cleanup.indexOf(QStringLiteral("if (m_cleaningSeparatorApplets")) < cleanup.indexOf(QStringLiteral("setAppletsOrder(")));
+    QVERIFY(cleanup.contains(QStringLiteral("sanitizeSeparatorOrder(")));
+    QVERIFY(cleanup.contains(QStringLiteral("separatorIdsToDestroyForCleanup(")));
+    QCOMPARE(countOccurrences(cleanup, QStringLiteral("setAppletsOrder(")), 1);
+    QVERIFY(cleanup.indexOf(QStringLiteral("if (sanitizedOrder != currentOrder)")) < cleanup.indexOf(QStringLiteral("setAppletsOrder(")));
+    QVERIFY(cleanup.indexOf(QStringLiteral("m_cleaningSeparatorApplets = true;")) < cleanup.indexOf(QStringLiteral("m_cleaningSeparatorApplets = false;")));
+}
+
+void
+SourceContractTest::mouseButtonEnumUsesMiddleButtonNotMidButton()
 {
     // Qt.MidButton was removed in Qt 6. QML must use Qt.MiddleButton
     // to avoid evaluating to undefined and silently breaking middle-click

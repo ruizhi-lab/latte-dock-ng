@@ -85,6 +85,24 @@
   `scripts/test-input-routing-simulation.py`; parsers, popup classifiers and
   guards covered by `inputroutingsimulationtest`).
 
+- **Separator order and insertion timing** — `bestOrderForApplet` prefers a
+  non-empty layout order containing the target applet, then the saved order
+  containing it, then layout order, then saved order. `sanitizeSeparatorOrder`
+  drops leading/trailing/consecutive separators (native and legacy separator
+  ids) and stale ids absent from both applet data and containment applets, but
+  keeps existing applets whose plugin name is temporarily unresolved. Adding a
+  boundary separator registers `expectAppletInsertionAt(targetIndex)` and
+  `expectSkipSpacerReorderOnce()` before `createApplet`, drops an unconsumed
+  expectation with `expectAppletInsertionAt(-1)` afterwards, deduplicates via
+  `insertedSeparatorOrder` and applies `setAppletsOrder` once per operation
+  (never a multi-timer re-apply chain). Boundary removal uses
+  `adjacentSeparatorForRemoval` (first non-splitter neighbor only, never
+  jumping over another content item). `m_cleaningSeparatorApplets` is armed
+  before applying order/removing applets and reset on completion; cleanup
+  early-returns while set and only re-applies changed orders. Covered by
+  `viewpartunittest` (pure production helpers) and `sourcecontracttest`
+  (`separatorOrderSingleApplyAndCleanupGuardContract`).
+
 - **Blue edit canvas (`CanvasConfigView`)** — must use non-panel plasma surface
   (`SubConfigView` `panelSurface=false`, `Role::ToolTip`, keep-above,
   `setPanelTakesFocus(false)`): `Role::Panel` lets KWin stack/move it away from

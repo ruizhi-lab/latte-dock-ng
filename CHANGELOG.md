@@ -10,6 +10,9 @@
   (`scripts/test-input-routing-simulation.py`) guarding mode-specific click,
   right-click and drag routing plus input click-through of non-input dock
   thickness bands and floating-gap screen-edge margins.
+- Add behavioral and source contracts for separator insertion order, single-pass
+  order application and cleanup reentry guards (`viewpartunittest`,
+  `sourcecontracttest`).
 
 ### Fixed
 

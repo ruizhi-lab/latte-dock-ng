@@ -11,6 +11,7 @@
 
 // local
 #include "appletinsertion.h"
+#include "separatororderhelpers.h"
 #include "pluginids.h"
 #include "view.h"
 #include "visualitemsearch.h"
@@ -216,113 +217,6 @@ inline QStringList appletProvidesFromMetaData(const KPluginMetaData &meta)
     return value.toString().split(QLatin1Char(','), Qt::SkipEmptyParts);
 }
 
-inline QList<int> bestOrderForApplet(const QList<int> &appletOrder,
-                                     const QList<int> &layoutOrder,
-                                     const int appletId)
-{
-    if (!layoutOrder.isEmpty() && layoutOrder.contains(appletId)) {
-        return layoutOrder;
-    }
-
-    if (!appletOrder.isEmpty() && appletOrder.contains(appletId)) {
-        return appletOrder;
-    }
-
-    if (!layoutOrder.isEmpty()) {
-        return layoutOrder;
-    }
-
-    return appletOrder;
-}
-
-inline QList<int> sanitizeSeparatorOrder(const QList<int> &order,
-        const QHash<int, Latte::ViewPart::AppletInterfaceData> &appletData,
-        const QHash<int, QString> &containmentPlugins)
-{
-    QList<int> sanitized;
-    sanitized.reserve(order.size());
-
-    auto hasAppletId = [&appletData, &containmentPlugins](const int appletId) -> bool {
-        return appletData.contains(appletId) || containmentPlugins.contains(appletId);
-    };
-
-    auto pluginIdFor = [&appletData, &containmentPlugins](const int appletId) -> QString {
-        auto it = appletData.constFind(appletId);
-
-        if (it != appletData.constEnd()) {
-            return it->plugin;
-        }
-
-        return containmentPlugins.value(appletId);
-    };
-
-    enum class ItemKind {
-        Separator,
-        Splitter,
-        Content,
-        Unknown
-    };
-
-    auto itemKind = [&pluginIdFor](const int appletId) -> ItemKind {
-        const QString pluginId = pluginIdFor(appletId);
-
-        if (pluginId.isEmpty()) {
-            return ItemKind::Unknown;
-        }
-
-        if (pluginId == QLatin1String(Latte::PluginId::kSplitter)) {
-            return ItemKind::Splitter;
-        }
-
-        if (Latte::PluginId::isSeparatorPluginId(pluginId)) {
-            return ItemKind::Separator;
-        }
-
-        return ItemKind::Content;
-    };
-
-    bool seenRenderableApplet{false};
-    bool previousWasSeparator{false};
-
-    for (int i = 0; i < order.count(); ++i) {
-        const int appletId = order.at(i);
-
-        if (!hasAppletId(appletId)) {
-            // Drop stale ids only; keep existing applets even if plugin lookup is
-            // temporarily unresolved to avoid boundary separator drift.
-            continue;
-        }
-
-        const ItemKind kind = itemKind(appletId);
-
-        if (kind == ItemKind::Separator) {
-            if (!seenRenderableApplet || previousWasSeparator) {
-                continue;
-            }
-
-            sanitized << appletId;
-            previousWasSeparator = true;
-            continue;
-        }
-
-        sanitized << appletId;
-        seenRenderableApplet = true;
-        previousWasSeparator = false;
-    }
-
-    // Never keep trailing separators at containment edges.
-    while (!sanitized.isEmpty()) {
-        const ItemKind tailKind = itemKind(sanitized.constLast());
-
-        if (tailKind != ItemKind::Separator) {
-            break;
-        }
-
-        sanitized.removeLast();
-    }
-
-    return sanitized;
-}
 }
 
 namespace Latte {
@@ -1270,20 +1164,13 @@ bool ContainmentInterface::insertBoundarySeparatorBeforeApplet(int appletId, boo
         return false;
     }
 
-    QList<int> newOrder = effectiveOrder;
-    const int separatorId = static_cast<int>(separatorApplet->id());
-
-    if (!newOrder.contains(appletId)) {
+    if (!effectiveOrder.contains(appletId)) {
         separatorApplet->destroy();
         return false;
     }
 
-    if (!newOrder.contains(separatorId)) {
-        newOrder << separatorId;
-    }
-
-    newOrder.removeAll(separatorId);
-    newOrder.insert(targetIndex, separatorId);
+    const int separatorId = static_cast<int>(separatorApplet->id());
+    const QList<int> newOrder = insertedSeparatorOrder(effectiveOrder, targetIndex, separatorId);
 
     //! Prevent deferred cleanupInvalidSeparatorApplets from racing.
     m_cleaningSeparatorApplets = true;
@@ -1497,32 +1384,12 @@ bool ContainmentInterface::removeInternalSeparatorAtLeftBoundaryOfApplet(const i
         containmentApplets.insert(id, applet);
     }
 
-    auto pluginIdForApplet = [this, &containmentPlugins](const int id) -> QString {
-        const auto it = m_appletData.constFind(id);
-
-        if (it != m_appletData.constEnd()) {
-            return it->plugin;
-        }
-
-        return containmentPlugins.value(id);
-    };
-
-    int separatorId = -1;
-
-    for (int i = currentIndex - 1; i >= 0; --i) {
-        const int candidateId = effectiveOrder.at(i);
-        const QString pluginId = pluginIdForApplet(candidateId);
-
-        if (pluginId == QLatin1String(Latte::PluginId::kSplitter)) {
-            continue;
-        }
-
-        if (Latte::PluginId::isSeparatorPluginId(pluginId)) {
-            separatorId = candidateId;
-        }
-
-        break;
+    QHash<int, QString> pluginById = containmentPlugins;
+    for (auto it = m_appletData.constBegin(); it != m_appletData.constEnd(); ++it) {
+        pluginById.insert(it.key(), it.value().plugin);
     }
+
+    const int separatorId = adjacentSeparatorForRemoval(effectiveOrder, appletId, true, pluginById);
 
     if (separatorId < 0) {
         return false;
@@ -1586,32 +1453,12 @@ bool ContainmentInterface::removeInternalSeparatorAtRightBoundaryOfApplet(const 
         containmentApplets.insert(id, applet);
     }
 
-    auto pluginIdForApplet = [this, &containmentPlugins](const int id) -> QString {
-        const auto it = m_appletData.constFind(id);
-
-        if (it != m_appletData.constEnd()) {
-            return it->plugin;
-        }
-
-        return containmentPlugins.value(id);
-    };
-
-    int separatorId = -1;
-
-    for (int i = currentIndex + 1; i < effectiveOrder.count(); ++i) {
-        const int candidateId = effectiveOrder.at(i);
-        const QString pluginId = pluginIdForApplet(candidateId);
-
-        if (pluginId == QLatin1String(Latte::PluginId::kSplitter)) {
-            continue;
-        }
-
-        if (Latte::PluginId::isSeparatorPluginId(pluginId)) {
-            separatorId = candidateId;
-        }
-
-        break;
+    QHash<int, QString> pluginById = containmentPlugins;
+    for (auto it = m_appletData.constBegin(); it != m_appletData.constEnd(); ++it) {
+        pluginById.insert(it.key(), it.value().plugin);
     }
+
+    const int separatorId = adjacentSeparatorForRemoval(effectiveOrder, appletId, false, pluginById);
 
     if (separatorId < 0) {
         return false;
@@ -1746,35 +1593,8 @@ void ContainmentInterface::cleanupInvalidSeparatorApplets()
         containmentApplets.insert(id, applet);
     }
 
-    auto pluginIdForApplet = [this, &containmentPlugins](const int id) -> QString {
-        const auto it = m_appletData.constFind(id);
-
-        if (it != m_appletData.constEnd() && !it->plugin.isEmpty()) {
-            return it->plugin;
-        }
-
-        return containmentPlugins.value(id);
-    };
-
     const QList<int> sanitizedOrder = sanitizeSeparatorOrder(currentOrder, m_appletData, containmentPlugins);
-    QSet<int> orderIds;
-    QSet<int> separatorIdsToDestroy;
-
-    for (const int id : currentOrder) {
-        if (id > 0) {
-            orderIds.insert(id);
-        }
-
-        if (!sanitizedOrder.contains(id) && Latte::PluginId::isSeparatorPluginId(pluginIdForApplet(id))) {
-            separatorIdsToDestroy.insert(id);
-        }
-    }
-
-    for (auto it = containmentPlugins.constBegin(); it != containmentPlugins.constEnd(); ++it) {
-        if (!orderIds.contains(it.key()) && Latte::PluginId::isSeparatorPluginId(it.value())) {
-            separatorIdsToDestroy.insert(it.key());
-        }
-    }
+    const QSet<int> separatorIdsToDestroy = separatorIdsToDestroyForCleanup(currentOrder, sanitizedOrder, m_appletData, containmentPlugins);
 
     if (sanitizedOrder == currentOrder && separatorIdsToDestroy.isEmpty()) {
         return;
