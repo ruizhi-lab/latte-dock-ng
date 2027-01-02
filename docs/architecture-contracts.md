@@ -66,7 +66,24 @@
   pending edit-mode reorder. The pencil gates widget action popups and Dock/Panel
   boundary handles. Layout previews drag changes and saves on drop. Widget
   Explorer insertion and task sorting stay separate. Ruler arrows and wheel
-  input share one bounded length operation.
+  input share one bounded length operation. Mode-specific left-click, right-click
+  and drag routing between launcher icons, external widgets, separators and the
+  Tasks plasmoid is verified at compositor pointer level by
+  `scripts/test-input-routing-simulation.py` (`input-matrix` scenario; QTest alone
+  is not sufficient evidence for Wayland input routing).
+
+- **Dock input mask** — `VisibilityManager.updateInputGeometry` guards on
+  `metrics.mask` (never `metrics.margins`), computes the floating-gap input
+  thickness and `subtractedScreenEdge` from `metrics.mask.screenEdge`, and
+  replaces any non-positive input geometry with `Qt.rect(-1, -1, 1, 1)`;
+  `Effects::setInputMask` likewise maps an empty/invalid `QRect` to
+  `QRect(-1, -1, 1, 1)` before `QWindow::setMask` so an empty `QRegion` never
+  clears the mask and exposes full window thickness to input. On Wayland the
+  non-input thickness band and the floating-gap screen-edge margin must pass
+  clicks to windows stacked below the dock while icon centers stay captured
+  (`input-mask-always-visible` and `input-mask-floating-gap` scenarios of
+  `scripts/test-input-routing-simulation.py`; parsers, popup classifiers and
+  guards covered by `inputroutingsimulationtest`).
 
 - **Blue edit canvas (`CanvasConfigView`)** — must use non-panel plasma surface
   (`SubConfigView` `panelSurface=false`, `Role::ToolTip`, keep-above,

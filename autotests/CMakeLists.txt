@@ -877,6 +877,55 @@ add_executable(previewprocessfakehelper EXCLUDE_FROM_ALL
 )
 target_link_libraries(previewprocessfakehelper Qt6::Core)
 
+# Helpers for scripts/test-input-routing-simulation.py; built on demand only so
+# normal builds and packaging never compile them and missing wayland-scanner
+# never breaks configure on any distribution.
+find_program(LATTE_INPUTSIM_WAYLAND_SCANNER wayland-scanner)
+find_library(LATTE_INPUTSIM_WAYLAND_CLIENT_LIB wayland-client)
+find_path(LATTE_INPUTSIM_WAYLAND_INCLUDE_DIR wayland-client.h)
+find_file(LATTE_INPUTSIM_FAKE_INPUT_XML fake-input.xml PATHS /usr/share/plasma-wayland-protocols)
+if(LATTE_INPUTSIM_WAYLAND_SCANNER AND LATTE_INPUTSIM_WAYLAND_CLIENT_LIB
+    AND LATTE_INPUTSIM_WAYLAND_INCLUDE_DIR AND LATTE_INPUTSIM_FAKE_INPUT_XML)
+    set(_fake_input_hdr ${CMAKE_CURRENT_BINARY_DIR}/inputsim-gen/fake-input-client-protocol.h)
+    set(_fake_input_src ${CMAKE_CURRENT_BINARY_DIR}/inputsim-gen/fake-input-protocol.c)
+    add_custom_command(
+        OUTPUT ${_fake_input_hdr}
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/inputsim-gen
+        COMMAND ${LATTE_INPUTSIM_WAYLAND_SCANNER} client-header
+            ${LATTE_INPUTSIM_FAKE_INPUT_XML} ${_fake_input_hdr}
+        DEPENDS ${LATTE_INPUTSIM_FAKE_INPUT_XML}
+        VERBATIM)
+    add_custom_command(
+        OUTPUT ${_fake_input_src}
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/inputsim-gen
+        COMMAND ${LATTE_INPUTSIM_WAYLAND_SCANNER} private-code
+            ${LATTE_INPUTSIM_FAKE_INPUT_XML} ${_fake_input_src}
+        DEPENDS ${LATTE_INPUTSIM_FAKE_INPUT_XML} ${_fake_input_hdr}
+        VERBATIM)
+    add_executable(latteinputfakepointer EXCLUDE_FROM_ALL
+        inputsimfakepointer.c ${_fake_input_src} ${_fake_input_hdr})
+    set_target_properties(latteinputfakepointer PROPERTIES AUTOMOC OFF)
+    target_include_directories(latteinputfakepointer PRIVATE
+        ${CMAKE_CURRENT_BINARY_DIR}/inputsim-gen ${LATTE_INPUTSIM_WAYLAND_INCLUDE_DIR})
+    target_link_libraries(latteinputfakepointer PRIVATE ${LATTE_INPUTSIM_WAYLAND_CLIENT_LIB} m)
+    set_target_properties(latteinputfakepointer PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+endif()
+
+add_executable(latteinputprobe EXCLUDE_FROM_ALL inputsimprobe.cpp)
+target_link_libraries(latteinputprobe PRIVATE Qt6::Widgets)
+set_target_properties(latteinputprobe PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+
+find_package(Threads REQUIRED)
+add_library(latteinsposprobe MODULE EXCLUDE_FROM_ALL inputsimposprobe.cpp)
+set_target_properties(latteinsposprobe PROPERTIES
+    AUTOMOC ON PREFIX "" SUFFIX ".so"
+    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+target_link_libraries(latteinsposprobe PRIVATE
+    Qt6::Core Qt6::Gui Qt6::Quick Qt6::DBus Threads::Threads)
+
+
 add_executable(previewprocessunittest EXCLUDE_FROM_ALL
     previewprocessunittest.cpp
     ../plasmoid/plugin/previewprocess.cpp
@@ -1228,6 +1277,10 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME lockpositionsimulationtest
         COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/test_lock_position_simulation.py)
     set_property(TEST lockpositionsimulationtest PROPERTY TIMEOUT 60)
+    # Parsers, classifiers and safety guards of scripts/test-input-routing-simulation.py; needs no KWin, bus or dock build.
+    add_test(NAME inputroutingsimulationtest
+        COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/test_input_routing_simulation.py)
+    set_property(TEST inputroutingsimulationtest PROPERTY TIMEOUT 60)
     # R5's KSycoca validity rule of the performance collector; needs no dock, process or desktop.
     add_test(NAME measurefamilyrulestest
         COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/test_measure_process_family.py)

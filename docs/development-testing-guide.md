@@ -297,6 +297,57 @@ setup error; logs and `result.json` are written below
 `~/.cache/latte-lock-position-simulation/runs/`. `lockpositionsimulationtest`
 covers the script's parsers and safety guards in ctest.
 
+## Input routing and input-mask simulation (#81 / input masks)
+
+`scripts/test-input-routing-simulation.py` drives pointer input through KWin's
+`org_kde_kwin_fake_input` protocol inside an isolated nested
+`kwin_wayland --virtual --no-lockscreen`. Unlike `QTest::mouse*`, events pass
+through KWin's pointer redirection, surface input regions and Wayland
+`wl_pointer` delivery. It needs three `EXCLUDE_FROM_ALL` helper targets built
+from this checkout (`latteinputfakepointer` also requires `wayland-scanner` and
+`fake-input.xml` from `plasma-wayland-protocols`):
+
+```bash
+cmake --build build/modernization/gcc-release --parallel 8 \
+  --target latteinputfakepointer latteinputprobe latteinsposprobe
+python3 scripts/test-input-routing-simulation.py --latte /usr/bin/latte-dock-ng
+python3 scripts/test-input-routing-simulation.py --latte ~/.local/bin/latte-dock-ng
+```
+
+Pass `--fake-helper`, `--probe-helper` and `--pos-probe` explicitly if helpers
+were built in a non-standard directory; by default the script picks the newest
+matching binaries under `build/modernization/*/bin/`. Pass `--install` to build
+and install this checkout into an isolated prefix home first (Debug wrapper
+scripts resolve to their inner binary). `--scenario` selects one of
+`input-matrix`, `input-mask-always-visible` or `input-mask-floating-gap`.
+
+Isolation and privilege notes (learned while building the harness):
+
+- Every scenario runs on a private `dbus-run-session` bus with no service
+  directories, fresh HOME/XDG tree, short private `XDG_RUNTIME_DIR`/`TMPDIR` and
+  exact run-marker cleanup. Dock is never started with `--replace`.
+- KWin advertises and grants `org_kde_kwin_fake_input` only when a `.desktop`
+  file with `Exec=<fake helper binary>` and
+  `X-KDE-Wayland-Interfaces=org_kde_kwin_fake_input` is first in XDG data dirs.
+  The script seeds that file and a matching dock desktop file automatically; if
+  the fake pointer exits with no `fake_input` global or never sends `READY`,
+  the scenario exits 2 (setup error) rather than passing vacuously.
+- For clicks landing on a probe window, use KWin `clientGeometry` (not
+  `frameGeometry`, which includes frame/shadow margins on normal windows) for
+  the surface position, and compare widget-local mouse positions (Wayland Qt
+  mouse events report local coordinates as global) or total press counts.
+- `input-mask-*` scenarios verify `hasFloatingGapInputEventsDisabled` via the
+  containment root property (`fgp=0/1`) before asserting click-through of the
+  upper thickness band (and bottom screen-edge margin for floating gap) while
+  icon centers remain captured. `LD_PRELOAD` position probe objects are
+  heap-allocated with no QObject parent and never destroyed to avoid static or
+  parent-driven double destruction at `QApplication` teardown.
+
+Exit status is 0 on pass, 1 on failed behavioral check, 2 on setup error. Logs
+and `result.json` are under `~/.cache/latte-input-routing-simulation/runs/`.
+`inputroutingsimulationtest` covers the script's parsers, popup classifiers,
+point selection and safety guards in ctest.
+
 ## Coverage Estimate
 
 Estimates the fraction of production `.cpp` files referenced by tests (not line/branch coverage).
