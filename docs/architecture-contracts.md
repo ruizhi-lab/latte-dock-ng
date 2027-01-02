@@ -203,4 +203,20 @@
     (`positionerReassertsCompositorWindowPosition`,
     `positionerCompositorTrackingAndCommitLifecycle`) and the nested-KWin
     simulation `scripts/test-lock-position-simulation.py` (`lockpositionsimulationtest`
-    covers its parsers and safety guards).
+    covers its parsers and safety guards.
+
+- **Task model reset delegate recreation (#45)** — `tasksModel` recreates all
+  delegates on `modelReset` (bypassing `ListView` removal signals and animations).
+  `tasksModel.onModelAboutToBeReset` calls
+  `tasksExtendedManager.beginTaskModelReset(icList.contentItem.children)`, which
+  snapshots keys of currently visible, non-removing rows (`w:<WinId>` for
+  windows/startups, `l:<launcherUrl>` for pure launchers), clears
+  `waitingLaunchers` via `clearWaitingLaunchers()` (emitting
+  `waitingLauncherRemoved` per entry so already-hidden delegates become visible
+  again, also used by the 30 s GC timer), and clears the snapshot on a 0 ms
+  `Timer`. A recreated `TaskItem` matching the snapshot sets settled geometry via
+  `ShowWindowAnimation.applySettledTaskState` instead of running entrance or
+  row-replacement animations; non-matching delegates (new windows, hidden rows,
+  later ordinary inserts) keep their normal behavior. Covered by `qmlsmoketest`
+  (`tasksModelResetSurvivorSnapshotCoversSurvivorsOnly`,
+  `showWindowAnimationSettledStateAppliesWithoutAnimation`).

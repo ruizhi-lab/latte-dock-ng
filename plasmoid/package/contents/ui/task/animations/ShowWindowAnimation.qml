@@ -196,6 +196,15 @@ SequentialAnimation{
         execute(replacesRow);
     }
 
+    function applySettledTaskState(item) {
+        item.isForcedHidden = false;
+        item.parabolicItem.zoomLength = 1.0;
+        item.parabolicItem.zoomThickness = 1.0;
+        item.parabolicItem.opacity = 1;
+        item.inAnimation = false;
+        item.inAddRemoveAnimation = false;
+    }
+
     function keepFrozenZoomForCurrentTask() {
         return taskItem.parabolicAreaIsCurrent || taskItem.parabolicAreaContainsMouse;
     }

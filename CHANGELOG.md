@@ -24,6 +24,10 @@
 
 ### Fixed
 
+- Keep unpinned task icons from visibly disappearing and replaying their
+  entrance animation when Plasma's `TasksModel` resets (`modelReset`); also
+  release stale `waitingLaunchers` records on model reset and during the array
+  GC so recreated delegates do not stay hidden (#45).
 - Restore rearranging external widgets by dragging them directly in normal
   mode (after a deliberate drag threshold, so clicks still activate widgets)
   or in Edit Dock mode without toggling pencil mode first, including moving

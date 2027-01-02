@@ -1242,7 +1242,8 @@ AbilityItem.BasicItem {
             taskItem.inheritSeparatorSpacing(savedSlot);
         }
 
-        if (!taskItem.abilities.launchers.syncingLauncherOrder) {
+        const resetSurvivor = tasksExtendedManager.isTaskModelResetSurvivor(taskItem);
+        if (!taskItem.abilities.launchers.syncingLauncherOrder && !resetSurvivor) {
             parabolicItem.opacity = 0;
         }
 
@@ -1269,15 +1270,19 @@ AbilityItem.BasicItem {
         }
 
         previousModelIndex = itemIndex;
-        holdForTaskRowReplacement();
-        if (!waitingForTaskRowReplacement) {
-            // ListView can complete the inserted delegate before invalidating
-            // the outgoing index. Retry after this model update has unwound.
-            if (root.outgoingTaskRowReplacement(taskItem, true)) {
-                checkingTaskRowReplacement = true;
-                scheduleTaskRowReplacementAnimation();
-            } else {
-                showWindowAnimation.showWindow();
+        if (resetSurvivor) {
+            showWindowAnimation.applySettledTaskState(taskItem);
+        } else {
+            holdForTaskRowReplacement();
+            if (!waitingForTaskRowReplacement) {
+                // ListView can complete the inserted delegate before invalidating
+                // the outgoing index. Retry after this model update has unwound.
+                if (root.outgoingTaskRowReplacement(taskItem, true)) {
+                    checkingTaskRowReplacement = true;
+                    scheduleTaskRowReplacementAnimation();
+                } else {
+                    showWindowAnimation.showWindow();
+                }
             }
         }
         updateAudioPlayer();

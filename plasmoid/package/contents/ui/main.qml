@@ -748,6 +748,10 @@ PlasmoidItem {
             }
         }
 
+        onModelAboutToBeReset: {
+            root.tasksExtendedManager.beginTaskModelReset(icList.contentItem.children);
+        }
+
         Component.onCompleted: {
             ActivitiesTools.launchersOnActivities = root.launchersOnActivities
             ActivitiesTools.currentActivity = String(activityInfo.currentActivity);

@@ -43,6 +43,7 @@ Item {
     //! at the next state must look the same concerning the parabolic effect:
     //! (id, zoom)
     property var frozenTasks: []
+    property var preModelResetTaskKeys: ({})
 
     readonly property int launchersInPausedStateCount: launchersToBeMovedCount + launchersToBeAddedCount + launchersToBeRemovedCount
 
@@ -179,6 +180,91 @@ Item {
         }
 
         return false;
+    }
+
+    function clearWaitingLaunchers() {
+        if (waitingLaunchers.length === 0) {
+            return;
+        }
+
+        const removed = waitingLaunchers.slice(0);
+        waitingLaunchers.splice(0, waitingLaunchers.length);
+
+        for (let i=0; i<removed.length; ++i) {
+            tasksExtManager.waitingLauncherRemoved(removed[i]);
+        }
+    }
+
+    //! Model resets recreate delegates without a real task addition. Keep the
+    //! pre-reset identities only for the current event-loop turn so delegates
+    //! recreated synchronously by the reset can skip the entrance animation.
+    function taskModelResetKeys(task) {
+        const keys = [];
+        if (!task) {
+            return keys;
+        }
+
+        if (task.isWindow || task.isStartup) {
+            const winIds = task.m ? task.m.WinIdList : null;
+            if (winIds) {
+                for (let i=0; i<winIds.length; ++i) {
+                    keys.push("w:" + String(winIds[i]));
+                }
+            }
+        } else if (task.isLauncher) {
+            if (task.launcherUrl && task.launcherUrl !== "") {
+                keys.push("l:" + task.launcherUrl);
+            }
+            if (task.launcherUrlWithIcon && task.launcherUrlWithIcon !== "") {
+                keys.push("l:" + task.launcherUrlWithIcon);
+            }
+        }
+
+        return keys;
+    }
+
+    function beginTaskModelReset(tasks) {
+        const snapshot = {};
+        if (tasks) {
+            for (let i=0; i<tasks.length; ++i) {
+                const task = tasks[i];
+                if (!task || !task.visible || task.inRemoveStage || task.delayingRemove) {
+                    continue;
+                }
+
+                const keys = taskModelResetKeys(task);
+                for (let j=0; j<keys.length; ++j) {
+                    snapshot[keys[j]] = true;
+                }
+            }
+        }
+
+        tasksExtManager.preModelResetTaskKeys = snapshot;
+        tasksExtManager.clearWaitingLaunchers();
+        modelResetSnapshotTimer.restart();
+    }
+
+    function isTaskModelResetSurvivor(task) {
+        const snapshot = tasksExtManager.preModelResetTaskKeys;
+        if (!snapshot || !task) {
+            return false;
+        }
+
+        const keys = taskModelResetKeys(task);
+        for (let i=0; i<keys.length; ++i) {
+            if (snapshot[keys[i]] === true) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    Timer {
+        id: modelResetSnapshotTimer
+        interval: 0
+        repeat: false
+        onTriggered: tasksExtManager.preModelResetTaskKeys = ({})
     }
 
     function equals(waitingLauncher, launcher) {
@@ -476,7 +562,7 @@ Item {
             launchersToBeAdded.splice(0, launchersToBeAdded.length);
             launchersToBeMoved = [];
             launchersToBeRemoved.splice(0, launchersToBeRemoved.length);
-            waitingLaunchers.splice(0, waitingLaunchers.length);
+            tasksExtManager.clearWaitingLaunchers();
             frozenTasks.splice(0, frozenTasks.length);
 
             //! clear up launchers counters

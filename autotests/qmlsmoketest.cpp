@@ -106,6 +106,8 @@ private Q_SLOTS:
     void showWindowAnimationFrozenZoomDecisionLoadsFromSource();
     void newTaskPublishesSlotAfterEntranceSetup();
     void launcherPositionPendingCoversDelayedMove();
+    void tasksModelResetSurvivorSnapshotCoversSurvivorsOnly();
+    void showWindowAnimationSettledStateAppliesWithoutAnimation();
     void positionedSyncedLauncherRequestsDelayedMove();
     void parabolicItemZoomRecoveryLoadsFromSource();
     void hiddenSpacerRetainsSlotWhileSeparatorStateSettles();
@@ -3436,6 +3438,269 @@ Item {
     QVERIFY(!pending.toBool());
     QVERIFY(QMetaObject::invokeMethod(manager, "launcherPositionIsPending", Q_RETURN_ARG(QVariant, pending), Q_ARG(QVariant, thirdLauncher)));
     QVERIFY(!pending.toBool());
+}
+
+void QmlSmokeTest::tasksModelResetSurvivorSnapshotCoversSurvivorsOnly()
+{
+    QQmlEngine engine;
+    auto abilitiesStub = createQmlObject(engine, QByteArrayLiteral(R"(
+import QtQuick
+QtObject {
+    property QtObject launchers: QtObject {
+        signal launcherInRemoving(string launcherUrl)
+        signal launcherInAdding(string launcherUrl)
+        signal launcherInMoving(string launcherUrl, int pos)
+        function syncLauncherOrder() {}
+        function validateSyncedLaunchersOrder() {}
+    }
+}
+)"), QUrl(QStringLiteral("qrc:/reset-survivor-abilities-stub.qml")));
+    QVERIFY(abilitiesStub);
+    engine.rootContext()->setContextProperty(QStringLiteral("appletAbilities"), abilitiesStub.get());
+    auto host = createQmlObject(engine, QByteArrayLiteral(R"(
+import QtQuick
+import "plasmoid/package/contents/ui" as Tasks
+Item {
+    id: host
+    property alias manager: manager
+    property int removedSignals: 0
+    property string lastRemoved: ""
+    Tasks.TasksExtendedManager { id: manager }
+    Connections {
+        target: manager
+        function onWaitingLauncherRemoved(launch) {
+            host.removedSignals++;
+            host.lastRemoved = launch;
+        }
+    }
+    function windowTask(winId, url, removing, delayed, shown) {
+        return {
+            isWindow: true, isStartup: false, isLauncher: false,
+            launcherUrl: url || "", launcherUrlWithIcon: url || "",
+            visible: shown !== false,
+            inRemoveStage: removing === true, delayingRemove: delayed === true,
+            m: { WinIdList: [winId] }
+        };
+    }
+    function launcherTask(url) {
+        return {
+            isWindow: false, isStartup: false, isLauncher: true,
+            launcherUrl: url, launcherUrlWithIcon: url, visible: true,
+            inRemoveStage: false, delayingRemove: false, m: { WinIdList: [] }
+        };
+    }
+    function setupReset() {
+        manager.addWaitingLauncher("applications:stale.desktop");
+        var before = [
+            windowTask(101, "applications:foo.desktop"),
+            windowTask(102, "applications:removing.desktop", true, false),
+            windowTask(103, "applications:delayed.desktop", false, true),
+            windowTask(104, "applications:hidden.desktop", false, false, false),
+            launcherTask("applications:pinned.desktop")
+        ];
+        manager.beginTaskModelReset(before);
+    }
+    function survivorForKind(kind) {
+        if (kind === "sameWin") {
+            return manager.isTaskModelResetSurvivor(windowTask(101, "applications:foo.desktop"));
+        }
+        if (kind === "sameLauncherNewWin") {
+            return manager.isTaskModelResetSurvivor(windowTask(999, "applications:foo.desktop"));
+        }
+        if (kind === "removing") {
+            return manager.isTaskModelResetSurvivor(windowTask(102, "applications:removing.desktop"));
+        }
+        if (kind === "delayed") {
+            return manager.isTaskModelResetSurvivor(windowTask(103, "applications:delayed.desktop"));
+        }
+        if (kind === "hidden") {
+            return manager.isTaskModelResetSurvivor(windowTask(104, "applications:hidden.desktop"));
+        }
+        if (kind === "launcher") {
+            return manager.isTaskModelResetSurvivor(launcherTask("applications:pinned.desktop"));
+        }
+        return false;
+    }
+}
+)"), QUrl::fromLocalFile(QStringLiteral(LATTE_SOURCE_DIR "/tasks-model-reset-survivor.qml")));
+    QVERIFY(host);
+
+    auto invokeKind = [&](const char *kind) {
+        QVariant result;
+        const bool ok = QMetaObject::invokeMethod(host.get(), "survivorForKind",
+                                                  Q_RETURN_ARG(QVariant, result),
+                                                  Q_ARG(QVariant, QString::fromLatin1(kind)));
+        return ok && result.toBool();
+    };
+    auto waitingExists = [&](const QString &launcher) -> bool {
+        QVariant result;
+        const bool ok = QMetaObject::invokeMethod(host->property("manager").value<QObject *>(), "waitingLauncherExists",
+                                                  Q_RETURN_ARG(QVariant, result),
+                                                  Q_ARG(QVariant, launcher));
+        return ok && result.toBool();
+    };
+
+    QVERIFY(QMetaObject::invokeMethod(host.get(), "setupReset"));
+    QVERIFY(!waitingExists(QStringLiteral("applications:stale.desktop")));
+    QCOMPARE(host->property("removedSignals").toInt(), 1);
+    QCOMPARE(host->property("lastRemoved").toString(), QStringLiteral("applications:stale.desktop"));
+
+    QVERIFY(invokeKind("sameWin"));
+    QVERIFY(!invokeKind("sameLauncherNewWin"));
+    QVERIFY(!invokeKind("removing"));
+    QVERIFY(!invokeKind("delayed"));
+    QVERIFY(!invokeKind("hidden"));
+    QVERIFY(invokeKind("launcher"));
+
+    QTest::qWait(10);
+    QVERIFY(!invokeKind("sameWin"));
+    QVERIFY(!invokeKind("launcher"));
+}
+
+void QmlSmokeTest::showWindowAnimationSettledStateAppliesWithoutAnimation()
+{
+    QTemporaryDir importRoot;
+    QQmlEngine engine;
+    addLatteCoreImport(engine, importRoot);
+
+    auto taskItem = createQmlObject(engine, QByteArrayLiteral(R"(
+import QtQuick
+Item {
+    visible: true
+    property bool isVertical: false
+    property bool isWindow: true
+    property int index: 0
+    property bool isForcedHidden: false
+    property bool isStartup: false
+    property bool isLauncher: false
+    property bool isSeparator: false
+    property bool isDemandingAttention: false
+    property bool inBouncingAnimation: false
+    property bool inAddRemoveAnimation: true
+    property bool inAnimation: true
+    property int addEventCount: 0
+    property string launcherUrl: "applications:test.desktop"
+    property string launcherUrlWithIcon: launcherUrl
+    property real iconAnimatedOffsetX: 0
+    property real iconAnimatedOffsetY: 0
+    property bool parabolicAreaIsCurrent: false
+    property bool parabolicAreaContainsMouse: false
+    function taskGroupedWindowAdded() {}
+    property QtObject parabolicItem: QtObject {
+        property real zoom: 1
+        property real zoomLength: 1
+        property real zoomThickness: 1
+        property real opacity: 1
+    }
+    property QtObject abilities: QtObject {
+        property QtObject animations: QtObject {
+            property QtObject speedFactor: QtObject { property real normal: 1; property real current: 1 }
+            property QtObject duration: QtObject { property real large: 100 }
+            property QtObject needLength: QtObject {
+                function addEvent(e) { taskItem.addEventCount++; }
+                function removeEvent(e) {}
+            }
+        }
+        property QtObject metrics: QtObject { property int iconSize: 48 }
+        property QtObject launchers: QtObject { function inCurrentActivity(u) { return false; } }
+    }
+}
+)"), QUrl(QStringLiteral("qrc:/settled-task-item.qml")));
+    QVERIFY(taskItem);
+
+    auto rootStub = createQmlObject(engine, QByteArrayLiteral(R"(
+import QtQuick
+QtObject {
+    property bool newWindowSlidingEnabled: true
+    property bool vertical: false
+    property bool inActivityChange: false
+    property bool inDraggingPhase: false
+    property bool showWindowsOnlyFromLaunchers: false
+    property bool disableAllWindowsFunctionality: false
+}
+)"), QUrl(QStringLiteral("qrc:/settled-root-stub.qml")));
+    QVERIFY(rootStub);
+
+    auto modelStub = createQmlObject(engine, QByteArrayLiteral(R"(
+import QtQuick
+QtObject {
+    property int launcherPos: -1
+    function launcherPosition(url) { return launcherPos; }
+    function launcherActivities(url) { return []; }
+}
+)"), QUrl(QStringLiteral("qrc:/settled-model-stub.qml")));
+    QVERIFY(modelStub);
+
+    auto managerStub = createQmlObject(engine, QByteArrayLiteral(R"(
+import QtQuick
+QtObject {
+    function toBeAddedLauncherExists(url) { return false; }
+    function removeToBeAddedLauncher(url) {}
+    function immediateLauncherExists(url) { return false; }
+    function removeImmediateLauncher(url) {}
+    function getFrozenTask(url) { return null; }
+    function removeFrozenTask(url) {}
+}
+)"), QUrl(QStringLiteral("qrc:/settled-manager-stub.qml")));
+    QVERIFY(managerStub);
+
+    auto icListStub = createQmlObject(engine, QByteArrayLiteral(R"(
+import QtQuick
+QtObject {
+    function childAtIndex(i) {}
+}
+)"), QUrl(QStringLiteral("qrc:/settled-iclist-stub.qml")));
+    QVERIFY(icListStub);
+
+    auto timerStub = createQmlObject(engine, QByteArrayLiteral("import QtQuick\nQtObject { function start() {} }"),
+                                    QUrl(QStringLiteral("qrc:/settled-timer-stub.qml")));
+    QVERIFY(timerStub);
+
+    QObject *parabolicItem = taskItem->property("parabolicItem").value<QObject *>();
+    QVERIFY(parabolicItem);
+
+    QQmlContext context(engine.rootContext());
+    context.setContextProperty(QStringLiteral("taskItem"), taskItem.get());
+    context.setContextProperty(QStringLiteral("root"), rootStub.get());
+    context.setContextProperty(QStringLiteral("tasksModel"), modelStub.get());
+    context.setContextProperty(QStringLiteral("tasksExtendedManager"), managerStub.get());
+    context.setContextProperty(QStringLiteral("icList"), icListStub.get());
+    context.setContextProperty(QStringLiteral("publishGeometryTimer"), timerStub.get());
+    context.setContextProperty(QStringLiteral("activityInfo"), QVariantMap{
+        {QStringLiteral("currentActivity"), QStringLiteral("a")},
+        {QStringLiteral("previousActivity"), QStringLiteral("b")},
+    });
+
+    QQmlComponent component(&engine, QUrl::fromLocalFile(QStringLiteral(LATTE_SHOW_WINDOW_ANIMATION_QML)));
+    const QVariantMap initialProperties{{QStringLiteral("syncingLauncherOrder"), false}};
+    std::unique_ptr<QObject> animation(component.createWithInitialProperties(initialProperties, &context));
+    if (!animation) {
+        qWarning() << component.errors();
+    }
+    QVERIFY(animation);
+
+    auto resetTransientState = [&]() {
+        taskItem->setProperty("isForcedHidden", true);
+        taskItem->setProperty("visible", true);
+        taskItem->setProperty("inAnimation", true);
+        taskItem->setProperty("inAddRemoveAnimation", true);
+        parabolicItem->setProperty("opacity", 0.0);
+        parabolicItem->setProperty("zoomLength", 0.0);
+        parabolicItem->setProperty("zoomThickness", 0.0);
+    };
+
+    resetTransientState();
+    QVariant itemArg = QVariant::fromValue(taskItem.get());
+    QVERIFY(QMetaObject::invokeMethod(animation.get(), "applySettledTaskState",
+                                      Q_ARG(QVariant, itemArg)));
+    QVERIFY(!animation->property("running").toBool());
+    QCOMPARE(parabolicItem->property("opacity").toReal(), 1.0);
+    QCOMPARE(parabolicItem->property("zoomLength").toReal(), 1.0);
+    QCOMPARE(parabolicItem->property("zoomThickness").toReal(), 1.0);
+    QCOMPARE(taskItem->property("isForcedHidden").toBool(), false);
+    QCOMPARE(taskItem->property("inAnimation").toBool(), false);
+    QCOMPARE(taskItem->property("inAddRemoveAnimation").toBool(), false);
+    QCOMPARE(taskItem->property("addEventCount").toInt(), 0);
 }
 
 void QmlSmokeTest::positionedSyncedLauncherRequestsDelayedMove()
