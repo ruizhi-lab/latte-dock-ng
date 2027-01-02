@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+### Added
+
+- Add compositor-displacement contracts and an isolated nested-KWin simulation
+  (`scripts/test-lock-position-simulation.py`) guarding #68 dock position
+  restoration and `#view#` title-prefix isolation after lock screen or display
+  power cycles.
+
 ### Fixed
 
 - Restore rearranging external widgets by dragging them directly in normal

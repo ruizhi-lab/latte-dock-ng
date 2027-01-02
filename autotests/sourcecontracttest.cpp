@@ -386,6 +386,7 @@ private Q_SLOTS:
     void appletItemForAppletExcludedContextsPreservePropertyAccess();
     void viewRecreationSyncsContainmentInterfaces();
     void positionerReassertsCompositorWindowPosition();
+    void positionerCompositorTrackingAndCommitLifecycle();
     // Qt5→Qt6 migration guards — patterns that cause regressions
     void mouseButtonEnumUsesMiddleButtonNotMidButton();
     void taskMouseAreaSkipsInactivePreviewChecks();
@@ -5437,28 +5438,138 @@ void SourceContractTest::viewRecreationSyncsContainmentInterfaces()
     QVERIFY(viewSource.indexOf(QStringLiteral("interfaces->updateView();"), syncMethod) > syncMethod);
 }
 
-void SourceContractTest::positionerReassertsCompositorWindowPosition()
+static QString
+positionerMethodBlock(const QString &source, const QString &signature)
+{
+    const int start = source.indexOf(signature);
+    if (start < 0) {
+        return QString();
+    }
+    const int end = source.indexOf(QStringLiteral("\n}\n"), start);
+    return end > start ? source.mid(start, end - start + 3) : QString();
+}
+
+void
+SourceContractTest::positionerReassertsCompositorWindowPosition()
 {
     QFile positionerFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/positioner.cpp"));
     QVERIFY(positionerFile.open(QFile::ReadOnly));
     const QString positionerSource = QString::fromUtf8(positionerFile.readAll());
 
-    const int nudgeMethod = positionerSource.indexOf(QStringLiteral("void Positioner::reassertWindowPosition()"));
-    QVERIFY(nudgeMethod >= 0);
-    QVERIFY(positionerSource.indexOf(QStringLiteral("m_view->surface()->setPosition(m_targetPosition + QPoint(1, 0));"), nudgeMethod) > nudgeMethod);
+    // Step one commits a distinct position via PlasmaShellSurface and forces a
+    // frame commit; step two must follow on frameSwapped OR the fallback timer so
+    // an occluded window never gets stuck with m_positionNudgeInProgress set.
+    const QString nudge = positionerMethodBlock(positionerSource, QStringLiteral("void Positioner::reassertWindowPosition()"));
+    QVERIFY(!nudge.isEmpty());
+    QVERIFY(nudge.contains(QStringLiteral("positionCorrectionAttemptsExhausted(m_positionCorrectionAttempts)")));
+    QVERIFY(nudge.contains(QStringLiteral("m_positionNudgeInProgress = true;")));
+    QVERIFY(nudge.contains(QStringLiteral("m_view->surface()->setPosition(Latte::ViewPart::positionNudgeStepOne(m_targetPosition));")));
+    QVERIFY(nudge.contains(QStringLiteral("m_view->update();")));
+    QVERIFY(nudge.contains(QStringLiteral("&QQuickWindow::frameSwapped")));
+    QVERIFY(nudge.contains(QStringLiteral("finishPositionNudgeStepTwo")));
+    QVERIFY(nudge.contains(QStringLiteral("Qt::SingleShotConnection")));
+    QVERIFY(nudge.contains(QStringLiteral("m_positionStepTimer.start();")));
+    QVERIFY(nudge.contains(QStringLiteral("m_positionCorrectionAttempts = 0;")));
+    QVERIFY(nudge.contains(QStringLiteral("m_positionVerifyTimer.start();")));
 
-    const int finishMethod = positionerSource.indexOf(QStringLiteral("void Positioner::finishPositionNudgeStepTwo()"), nudgeMethod);
-    QVERIFY(finishMethod > nudgeMethod);
-    QVERIFY(positionerSource.indexOf(QStringLiteral("m_view->surface()->setPosition(m_targetPosition);"), finishMethod) > finishMethod);
-    QVERIFY(positionerSource.indexOf(QStringLiteral("&QQuickWindow::frameSwapped"), nudgeMethod) > nudgeMethod);
+    const QString stepTwo = positionerMethodBlock(positionerSource, QStringLiteral("void Positioner::finishPositionNudgeStepTwo()"));
+    QVERIFY(!stepTwo.isEmpty());
+    QVERIFY(stepTwo.contains(QStringLiteral("m_positionNudgeInProgress = false;")));
+    QVERIFY(stepTwo.contains(QStringLiteral("m_positionStepTimer.stop();")));
+    QVERIFY(stepTwo.contains(QStringLiteral("disconnect(m_frameSwappedConnection);")));
+    QVERIFY(stepTwo.contains(QStringLiteral("m_view->surface()->setPosition(Latte::ViewPart::positionNudgeStepTwo(m_targetPosition));")));
+    QVERIFY(stepTwo.contains(QStringLiteral("m_view->update();")));
+    QVERIFY(stepTwo.contains(QStringLiteral("m_positionVerifyTimer.start();")));
 
+    // Divergence detection uses the PlasmaWindow geometry and debounces through
+    // the correction timer instead of writing the surface position on every notify.
+    const QString check = positionerMethodBlock(positionerSource, QStringLiteral("void Positioner::checkCompositorWindowPosition()"));
+    QVERIFY(!check.isEmpty());
+    QVERIFY(check.contains(QStringLiteral("if (m_positionNudgeInProgress)")));
+    QVERIFY(check.contains(QStringLiteral("canCorrectWindowPosition()")));
+    QVERIFY(check.contains(QStringLiteral("isUsableCompositorGeometry(actual)")));
+    QVERIFY(check.contains(QStringLiteral("compositorPositionMatchesTarget(actual, m_targetPosition)")));
+    QVERIFY(check.contains(QStringLiteral("m_positionCorrectionTimer.stop()")));
+    QVERIFY(check.contains(QStringLiteral("m_positionCorrectionTimer.start()")));
+    QVERIFY(!check.contains(QStringLiteral("surface()->setPosition")));
+}
+
+void
+SourceContractTest::positionerCompositorTrackingAndCommitLifecycle()
+{
+    QFile positionerFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/positioner.cpp"));
+    QVERIFY(positionerFile.open(QFile::ReadOnly));
+    const QString positionerSource = QString::fromUtf8(positionerFile.readAll());
+
+    const QString guards = positionerMethodBlock(positionerSource, QStringLiteral("bool Positioner::canCorrectWindowPosition()"));
+    QVERIFY(!guards.isEmpty());
+    QVERIFY(guards.contains(QStringLiteral("canCorrectCompositorWindowPosition(guards, targetRect, screenGeometry)")));
+    for (const char *member : { "guards.inDelete = m_inDelete",
+                                "guards.inStartup = m_inStartup",
+                                "guards.inLayoutUnloading = m_inLayoutUnloading",
+                                "guards.inSlideAnimation = m_inSlideAnimation",
+                                "guards.slideOffset = m_slideOffset",
+                                "guards.inRelocationAnimationMember = m_inRelocationAnimation",
+                                "guards.inRelocationShowing = m_inRelocationShowing",
+                                "guards.inRelocationAnimationMethod = inRelocationAnimation()",
+                                "guards.screenMatchesFollow",
+                                "guards.followScreenInScreens" }) {
+        QVERIFY(guards.contains(QString::fromLatin1(member)));
+    }
+
+    // Root cause of #68: QWindow::position() does not track internal KWin moves
+    // and a position-only change still needs a frame commit to publish setPosition.
+    const QString updatePos = positionerMethodBlock(positionerSource, QStringLiteral("void Positioner::updatePosition(QRect availableScreenRect)"));
+    QVERIFY(!updatePos.isEmpty());
+    QVERIFY(updatePos.contains(QStringLiteral("m_targetPosition = position;")));
+    QVERIFY(updatePos.contains(QStringLiteral("m_view->surface()->setPosition(position);")));
+    QVERIFY(updatePos.contains(QStringLiteral("m_view->update();")));
+    QVERIFY(!updatePos.contains(QStringLiteral("if (positionChanged)")));
+    QVERIFY(!updatePos.contains(QStringLiteral("if (m_view->position()")));
+
+    const QString syncConn = positionerMethodBlock(positionerSource, QStringLiteral("void Positioner::syncCompositorWindowConnection()"));
+    QVERIFY(!syncConn.isEmpty());
+    QVERIFY(syncConn.contains(QStringLiteral("plasmaWindowForTitle(")));
+    QVERIFY(syncConn.contains(QStringLiteral("&KWayland::Client::PlasmaWindow::geometryChanged")));
+    QVERIFY(syncConn.contains(QStringLiteral("&Positioner::checkCompositorWindowPosition")));
+    QVERIFY(syncConn.contains(QStringLiteral("&QObject::destroyed")));
+    QVERIFY(syncConn.contains(QStringLiteral("m_compositorWindow.clear()")));
+    QVERIFY(syncConn.contains(QStringLiteral("m_positionVerifyTimer.start()")));
+
+    const QString waylandId = positionerMethodBlock(positionerSource, QStringLiteral("void Positioner::updateWaylandId()"));
+    QVERIFY(waylandId.contains(QStringLiteral("syncCompositorWindowConnection();")));
+
+    const QString initBlock = positionerMethodBlock(positionerSource, QStringLiteral("void Positioner::init()"));
+    QVERIFY(initBlock.contains(QStringLiteral("&Positioner::inRelocationAnimationChanged")));
+    QVERIFY(initBlock.contains(QStringLiteral("m_positionVerifyTimer.start()")));
+
+    const QString startupDone = positionerMethodBlock(positionerSource, QStringLiteral("void Positioner::onStartupFinished()"));
+    QVERIFY(startupDone.contains(QStringLiteral("m_positionVerifyTimer.start()")));
+
+    const QString syncGeometry = positionerMethodBlock(positionerSource, QStringLiteral("void Positioner::immediateSyncGeometry()"));
+    QVERIFY(syncGeometry.contains(QStringLiteral("m_positionCorrectionAttempts = 0;")));
+    QVERIFY(syncGeometry.contains(QStringLiteral("m_positionVerifyTimer.start()")));
+
+    // Teardown must stop every pending timer and disconnect frameSwapped so a
+    // delayed nudge or verify cannot fire into a destroyed view.
+    const QString dtor = positionerMethodBlock(positionerSource, QStringLiteral("Positioner::~Positioner()"));
+    QVERIFY(!dtor.isEmpty());
+    QVERIFY(dtor.contains(QStringLiteral("disconnect(m_frameSwappedConnection);")));
+    QVERIFY(dtor.contains(QStringLiteral("m_positionCorrectionTimer.stop();")));
+    QVERIFY(dtor.contains(QStringLiteral("m_positionVerifyTimer.stop();")));
+    QVERIFY(dtor.contains(QStringLiteral("m_positionStepTimer.stop();")));
+
+    // Title lookup must separate the prefix with a space or compare exactly so
+    // #view#1 never binds to #view#12 on multi-dock desktops.
     QFile waylandWmFile(QStringLiteral(LATTE_SOURCE_DIR "/app/wm/waylandinterface.cpp"));
     QVERIFY(waylandWmFile.open(QFile::ReadOnly));
     const QString waylandWmSource = QString::fromUtf8(waylandWmFile.readAll());
-    const int lookupMethod = waylandWmSource.indexOf(QStringLiteral("WaylandInterface::plasmaWindowForTitle("));
-    QVERIFY(lookupMethod >= 0);
-    QVERIFY(waylandWmSource.indexOf(QStringLiteral("titlePrefix + QLatin1Char(' ')"), lookupMethod) > lookupMethod);
-    QVERIFY(waylandWmSource.indexOf(QStringLiteral("startsWith(titlePrefix);"), lookupMethod) == -1);
+    const QString lookup = positionerMethodBlock(waylandWmSource, QStringLiteral("KWayland::Client::PlasmaWindow *WaylandInterface::plasmaWindowForTitle("));
+    QVERIFY(!lookup.isEmpty());
+    QVERIFY(lookup.contains(QStringLiteral("if (titlePrefix.isEmpty())")));
+    QVERIFY(lookup.contains(QStringLiteral("w->title() == titlePrefix")));
+    QVERIFY(lookup.contains(QStringLiteral("w->title().startsWith(titlePrefix + QLatin1Char(' '))")));
+    QVERIFY(!lookup.contains(QStringLiteral("startsWith(titlePrefix);")));
 }
 
 void SourceContractTest::mouseButtonEnumUsesMiddleButtonNotMidButton()

@@ -323,6 +323,59 @@ inline QMargins externalPanelContentMargins(const QRect &screen, const QRect &do
     return vertical ? margins : QMargins(margins.top(), 0, margins.bottom(), 0);
 }
 
+constexpr int MaxPositionCorrectionAttempts = 5;
+
+struct CompositorPositionGuards
+{
+    bool inDelete{ true };
+    bool inStartup{ true };
+    bool inLayoutUnloading{ false };
+    bool inSlideAnimation{ false };
+    int slideOffset{ 0 };
+    bool inRelocationAnimationMember{ false };
+    bool inRelocationShowing{ false };
+    bool inRelocationAnimationMethod{ false };
+    bool viewVisible{ false };
+    bool hasViewScreen{ false };
+    bool screenMatchesFollow{ false };
+    bool followScreenInScreens{ false };
+};
+
+inline bool
+canCorrectCompositorWindowPosition(const CompositorPositionGuards &guards, const QRect &targetRect, const QRect &screenGeometry)
+{
+    if (guards.inDelete || guards.inStartup || guards.inLayoutUnloading || guards.inSlideAnimation || guards.slideOffset != 0 || guards.inRelocationAnimationMember || guards.inRelocationShowing ||
+        guards.inRelocationAnimationMethod) {
+        return false;
+    }
+
+    if (!guards.viewVisible || !guards.hasViewScreen || !guards.screenMatchesFollow || !guards.followScreenInScreens) {
+        return false;
+    }
+
+    return targetRect.intersects(screenGeometry);
+}
+
+inline bool
+isUsableCompositorGeometry(const QRect &geometry)
+{ return geometry.isValid() && geometry.width() > 0 && geometry.height() > 0; }
+
+inline bool
+compositorPositionMatchesTarget(const QRect &geometry, const QPoint &targetPosition, int tolerancePx = 1)
+{ return qAbs(geometry.left() - targetPosition.x()) <= tolerancePx && qAbs(geometry.top() - targetPosition.y()) <= tolerancePx; }
+
+inline QPoint
+positionNudgeStepOne(const QPoint &targetPosition)
+{ return targetPosition + QPoint(1, 0); }
+
+inline QPoint
+positionNudgeStepTwo(const QPoint &targetPosition)
+{ return targetPosition; }
+
+inline bool
+positionCorrectionAttemptsExhausted(int attempts)
+{ return attempts >= MaxPositionCorrectionAttempts; }
+
 }
 }
 

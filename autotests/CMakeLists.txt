@@ -1224,6 +1224,10 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME logoutsimulationtest
         COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/test_logout_simulation.py)
     set_property(TEST logoutsimulationtest PROPERTY TIMEOUT 60)
+    # Parsers and safety guards of scripts/test-lock-position-simulation.py; needs no KWin, bus or dock build.
+    add_test(NAME lockpositionsimulationtest
+        COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/test_lock_position_simulation.py)
+    set_property(TEST lockpositionsimulationtest PROPERTY TIMEOUT 60)
     # R5's KSycoca validity rule of the performance collector; needs no dock, process or desktop.
     add_test(NAME measurefamilyrulestest
         COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/test_measure_process_family.py)

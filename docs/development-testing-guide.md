@@ -263,6 +263,40 @@ up processes marked as belonging to the simulation. Requirements include
 runtime for `blocker`. `logoutsimulationtest` covers the script's parsers and
 safety guards.
 
+## Lock / compositor window position simulation (#68)
+
+`scripts/test-lock-position-simulation.py` exercises `Positioner`'s compositor
+position reassertion in a nested `kwin_wayland --virtual --no-lockscreen`. It
+uses KWin scripting to move a dock's window internally (the compositor-side
+displacement that `QWindow::position()` cannot see, as after lock screen or
+display power cycles) and verifies that the dock pulls itself back to its target
+position within +/-1 px and stays there without drift. It also checks
+`#view#1` vs `#view#12` title-prefix isolation between two docks, sibling
+windows staying put, and clean exit on SIGTERM. It tests KWin-internal window
+displacement, not a full logind/VT lock screen session.
+
+```bash
+python3 scripts/test-lock-position-simulation.py --install
+python3 scripts/test-lock-position-simulation.py --latte /usr/bin/latte-dock-ng
+python3 scripts/test-lock-position-simulation.py --latte ~/.local/bin/latte-dock-ng
+python3 scripts/test-lock-position-simulation.py --latte ~/.local/bin/latte-dock-ng --negative-control
+```
+
+Each scenario runs on a private bus from `dbus-run-session` with a config that
+has no service directories, a fresh simulation HOME and XDG tree, and a short
+private `XDG_RUNTIME_DIR` and `TMPDIR`. It never passes `--replace` and stops
+leftover processes by an exact per-run environment marker. It seeds
+`org.kde.latte-dock.desktop` with `Exec=<latte>` and `X-KDE-Wayland-Interfaces`
+so KWin grants `org_kde_plasma_window_management`; if KWin denies that interface
+the scenario exits 2 (setup error) rather than reporting a vacuous pass.
+
+`--negative-control` runs `edge-nudge` with that privilege omitted and succeeds
+only when the displaced window fails to pull back, proving the harness detects
+broken compositor tracking. Exit status is 0 on pass, 1 on failed check, 2 on
+setup error; logs and `result.json` are written below
+`~/.cache/latte-lock-position-simulation/runs/`. `lockpositionsimulationtest`
+covers the script's parsers and safety guards in ctest.
+
 ## Coverage Estimate
 
 Estimates the fraction of production `.cpp` files referenced by tests (not line/branch coverage).

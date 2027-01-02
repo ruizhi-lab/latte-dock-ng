@@ -758,19 +758,23 @@ void Positioner::syncCompositorWindowConnection()
 
 bool Positioner::canCorrectWindowPosition()
 {
-    if (m_inDelete || m_inStartup || m_inLayoutUnloading || m_inSlideAnimation
-        || m_slideOffset != 0 || m_inRelocationAnimation || m_inRelocationShowing
-        || inRelocationAnimation()) {
-        return false;
-    }
+    Latte::ViewPart::CompositorPositionGuards guards;
+    guards.inDelete = m_inDelete;
+    guards.inStartup = m_inStartup;
+    guards.inLayoutUnloading = m_inLayoutUnloading;
+    guards.inSlideAnimation = m_inSlideAnimation;
+    guards.slideOffset = m_slideOffset;
+    guards.inRelocationAnimationMember = m_inRelocationAnimation;
+    guards.inRelocationShowing = m_inRelocationShowing;
+    guards.inRelocationAnimationMethod = inRelocationAnimation();
+    guards.viewVisible = m_view && m_view->isVisible();
+    guards.hasViewScreen = m_view && m_view->screen();
+    guards.screenMatchesFollow = guards.hasViewScreen && m_screenToFollow && m_view->screen() == m_screenToFollow;
+    guards.followScreenInScreens = m_screenToFollow && qGuiApp->screens().contains(m_screenToFollow);
 
-    if (!m_view || !m_view->isVisible() || !m_view->screen() || !m_screenToFollow
-        || m_view->screen() != m_screenToFollow
-        || !qGuiApp->screens().contains(m_screenToFollow)) {
-        return false;
-    }
-
-    return QRect(m_targetPosition, m_view->size()).intersects(m_screenToFollow->geometry());
+    const QRect targetRect = m_view ? QRect(m_targetPosition, m_view->size()) : QRect();
+    const QRect screenGeometry = m_screenToFollow ? m_screenToFollow->geometry() : QRect();
+    return Latte::ViewPart::canCorrectCompositorWindowPosition(guards, targetRect, screenGeometry);
 }
 
 void Positioner::checkCompositorWindowPosition()
@@ -788,11 +792,11 @@ void Positioner::checkCompositorWindowPosition()
     }
 
     const QRect actual = m_compositorWindow->geometry();
-    if (!actual.isValid() || actual.width() <= 0 || actual.height() <= 0) {
+    if (!Latte::ViewPart::isUsableCompositorGeometry(actual)) {
         return;
     }
 
-    if (qAbs(actual.left() - m_targetPosition.x()) <= 1 && qAbs(actual.top() - m_targetPosition.y()) <= 1) {
+    if (Latte::ViewPart::compositorPositionMatchesTarget(actual, m_targetPosition)) {
         m_positionCorrectionAttempts = 0;
         m_positionCorrectionTimer.stop();
         return;
@@ -817,7 +821,7 @@ void Positioner::reassertWindowPosition()
     }
 
     const QRect actual = m_compositorWindow->geometry();
-    if (actual.isValid() && qAbs(actual.left() - m_targetPosition.x()) <= 1 && qAbs(actual.top() - m_targetPosition.y()) <= 1) {
+    if (actual.isValid() && Latte::ViewPart::compositorPositionMatchesTarget(actual, m_targetPosition)) {
         m_positionCorrectionAttempts = 0;
         return;
     }
@@ -826,7 +830,7 @@ void Positioner::reassertWindowPosition()
     //! value differs from the last committed one. KWin can move a window on its
     //! own without updating that stored value, so two different positions in
     //! separate surface commits are required to force KWin to move it back.
-    if (m_positionCorrectionAttempts >= 5) {
+    if (Latte::ViewPart::positionCorrectionAttemptsExhausted(m_positionCorrectionAttempts)) {
         m_positionCorrectionAttempts = 0;
         m_positionVerifyTimer.start();
         return;
@@ -837,7 +841,7 @@ void Positioner::reassertWindowPosition()
 
     qCDebug(latteView) << "Reasserting dock window position:" << m_targetPosition << "actual:" << actual.topLeft();
 
-    m_view->surface()->setPosition(m_targetPosition + QPoint(1, 0));
+    m_view->surface()->setPosition(Latte::ViewPart::positionNudgeStepOne(m_targetPosition));
     m_view->update();
 
     m_frameSwappedConnection = connect(m_view, &QQuickWindow::frameSwapped, this, &Positioner::finishPositionNudgeStepTwo, Qt::SingleShotConnection);
@@ -856,7 +860,7 @@ void Positioner::finishPositionNudgeStepTwo()
     m_frameSwappedConnection = QMetaObject::Connection();
 
     if (!m_inDelete && m_view && m_view->surface()) {
-        m_view->surface()->setPosition(m_targetPosition);
+        m_view->surface()->setPosition(Latte::ViewPart::positionNudgeStepTwo(m_targetPosition));
         m_view->update();
     }
 

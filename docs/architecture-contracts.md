@@ -91,7 +91,38 @@
   `Interfaces` outlives `View`. `GenericLayout::addView()` calls `View::syncContainmentInterfaces()`
   after `setContainment()`; `View::~View()` clears `_latte_view_object` pointers to itself.
 
-- **KWin window position** — `Positioner` tracks `PlasmaWindow` geometry because
-  `QWindow::position()` misses internal KWin moves, and KWin ignores a
-  `PlasmaShellSurface` position equal to the last commit. Reasserting an unchanged
-  position therefore needs two distinct positions in separate surface commits.
+- **KWin window position (#68)** — on Wayland `QWindow::position()` misses
+  positions KWin applies internally (lock screen, display power cycles), and KWin
+  ignores a `PlasmaShellSurface` position equal to its last commit. `Positioner`
+  must therefore:
+  - Track the window's `PlasmaWindow` via `plasmaWindowForTitle`, which matches
+    either `title == titlePrefix` or `title.startsWith(titlePrefix + ' ')` so
+    `#view#1` never binds to `#view#12`. Reconnect in `updateWaylandId`, connect
+    `geometryChanged` to `checkCompositorWindowPosition`, and on `destroyed`
+    clear `m_compositorWindow` and schedule verification.
+  - Correct only through `canCorrectWindowPosition` (pure predicate
+    `canCorrectCompositorWindowPosition`): never during delete, startup, layout
+    unload, slide animation (`slideOffset != 0`) or relocation animation/showing
+    (member and method flags), only while visible on its follow screen, and only
+    when the target rect intersects the screen. Compare `PlasmaWindow` top-left
+    within +/-1 px (`compositorPositionMatchesTarget`), ignore size-only changes
+    and unusable geometry (`isUsableCompositorGeometry`), and debounce through
+    `m_positionCorrectionTimer` while skipping `m_positionNudgeInProgress`.
+  - Nudge in two distinct commits: step one `positionNudgeStepOne` (`target +
+    (1, 0)`) plus `m_view->update()`, step two `positionNudgeStepTwo` (`target`)
+    on single-shot `frameSwapped` **or** the `m_positionStepTimer` fallback
+    (an occluded window must still finish step two), resetting
+    `m_positionNudgeInProgress` and scheduling `m_positionVerifyTimer` outside
+    `m_inDelete`. Cap bursts at `MaxPositionCorrectionAttempts` (5) with a verify
+    timer backoff.
+  - Always commit `updatePosition` (`m_targetPosition`, `setPosition` and
+    unconditional `m_view->update()`, never gated on `positionChanged` or
+    `QWindow::position()`). Verify after `onStartupFinished`, non-startup
+    `immediateSyncGeometry` (resetting attempts) and leaving relocation
+    animation. Destructor stops all three position timers and disconnects
+    `m_frameSwappedConnection`.
+  - Covered by `positionergeometrytest`, `sourcecontracttest`
+    (`positionerReassertsCompositorWindowPosition`,
+    `positionerCompositorTrackingAndCommitLifecycle`) and the nested-KWin
+    simulation `scripts/test-lock-position-simulation.py` (`lockpositionsimulationtest`
+    covers its parsers and safety guards).

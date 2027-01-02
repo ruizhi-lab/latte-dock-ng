@@ -7,6 +7,7 @@
 
 #include <QRect>
 #include <QTest>
+#include <functional>
 #include <Plasma/Plasma>
 
 using namespace Latte::ViewPart;
@@ -62,6 +63,14 @@ private Q_SLOTS:
     void panelsOnOtherScreensAreIgnoredForContentMargins();
     void contentMarginsRequireActualPerpendicularOverlap();
     void configWindowReservesFloatingPanelsAndEditedCanvas();
+
+    // #68 compositor-side position correction contract
+    void compositorCorrectionGuardsBlockAllTransientStates();
+    void compositorCorrectionRequiresTargetIntersectingScreen();
+    void compositorPositionToleranceIsOnePixelAndIgnoresSize();
+    void compositorUsableGeometryRequiresPositiveSize();
+    void positionNudgeStepsAreDistinctAndSettleOnTarget();
+    void positionCorrectionAttemptBudgetCapsAtFive();
 };
 
 void PositionerGeometryTest::emptyPanelListPreservesScreenGeometry()
@@ -352,6 +361,122 @@ PositionerGeometryTest::configWindowReservesFloatingPanelsAndEditedCanvas()
     QCOMPARE(configViewAvailableGeometry(screen, available, {}, {}, Plasma::Types::LeftEdge), available);
     QVERIFY(configViewAvailableGeometry(screen, {}, panels, canvas, Plasma::Types::BottomEdge).isEmpty());
     QVERIFY(configViewAvailableGeometry(screen, available, panels, screen, Plasma::Types::TopEdge).isEmpty());
+}
+
+static CompositorPositionGuards
+clearPositionGuards()
+{
+    CompositorPositionGuards guards;
+    guards.inDelete = false;
+    guards.inStartup = false;
+    guards.viewVisible = true;
+    guards.hasViewScreen = true;
+    guards.screenMatchesFollow = true;
+    guards.followScreenInScreens = true;
+    return guards;
+}
+
+void
+PositionerGeometryTest::compositorCorrectionGuardsBlockAllTransientStates()
+{
+    const QRect target(0, 696, 1920, 80);
+    const QRect screen(0, 0, 1920, 1080);
+
+    QVERIFY(!canCorrectCompositorWindowPosition(CompositorPositionGuards(), target, screen));
+    const CompositorPositionGuards base = clearPositionGuards();
+    QVERIFY(canCorrectCompositorWindowPosition(base, target, screen));
+
+    QList<std::function<void(CompositorPositionGuards &)>> blockers{
+        [](CompositorPositionGuards &g) { g.inDelete = true; },
+        [](CompositorPositionGuards &g) { g.inStartup = true; },
+        [](CompositorPositionGuards &g) { g.inLayoutUnloading = true; },
+        [](CompositorPositionGuards &g) { g.inSlideAnimation = true; },
+        [](CompositorPositionGuards &g) { g.slideOffset = 1; },
+        [](CompositorPositionGuards &g) { g.inRelocationAnimationMember = true; },
+        [](CompositorPositionGuards &g) { g.inRelocationShowing = true; },
+        [](CompositorPositionGuards &g) { g.inRelocationAnimationMethod = true; },
+        [](CompositorPositionGuards &g) { g.viewVisible = false; },
+        [](CompositorPositionGuards &g) { g.hasViewScreen = false; },
+        [](CompositorPositionGuards &g) { g.screenMatchesFollow = false; },
+        [](CompositorPositionGuards &g) { g.followScreenInScreens = false; },
+    };
+    for (const auto &block : blockers) {
+        CompositorPositionGuards guards = base;
+        block(guards);
+        QVERIFY(!canCorrectCompositorWindowPosition(guards, target, screen));
+    }
+
+    CompositorPositionGuards negativeOffset = base;
+    negativeOffset.slideOffset = -40;
+    QVERIFY(!canCorrectCompositorWindowPosition(negativeOffset, target, screen));
+}
+
+void
+PositionerGeometryTest::compositorCorrectionRequiresTargetIntersectingScreen()
+{
+    const CompositorPositionGuards base = clearPositionGuards();
+    const QRect screen(0, 0, 1920, 1080);
+
+    QVERIFY(!canCorrectCompositorWindowPosition(base, QRect(0, 1200, 1920, 80), screen));
+    QVERIFY(!canCorrectCompositorWindowPosition(base, QRect(-50, 696, 50, 80), screen));
+    QVERIFY(canCorrectCompositorWindowPosition(base, QRect(-1, 696, 2, 80), screen));
+    QVERIFY(!canCorrectCompositorWindowPosition(base, QRect(0, 696, 1920, 80), QRect()));
+    QVERIFY(canCorrectCompositorWindowPosition(base, QRect(-1920, 400, 60, 80), QRect(-1920, 0, 1920, 1080)));
+}
+
+void
+PositionerGeometryTest::compositorPositionToleranceIsOnePixelAndIgnoresSize()
+{
+    const QPoint target(100, 696);
+    QVERIFY(compositorPositionMatchesTarget(QRect(100, 696, 1200, 80), target));
+    QVERIFY(compositorPositionMatchesTarget(QRect(101, 696, 1200, 80), target));
+    QVERIFY(compositorPositionMatchesTarget(QRect(99, 695, 1200, 80), target));
+    QVERIFY(compositorPositionMatchesTarget(QRect(101, 697, 10, 2), target));
+    QVERIFY(!compositorPositionMatchesTarget(QRect(102, 696, 1200, 80), target));
+    QVERIFY(!compositorPositionMatchesTarget(QRect(98, 696, 1200, 80), target));
+    QVERIFY(!compositorPositionMatchesTarget(QRect(100, 698, 1200, 80), target));
+    QVERIFY(!compositorPositionMatchesTarget(QRect(100, 694, 1200, 80), target));
+
+    QVERIFY(compositorPositionMatchesTarget(QRect(102, 696, 1200, 80), target, 2));
+    QVERIFY(!compositorPositionMatchesTarget(QRect(103, 696, 1200, 80), target, 2));
+
+    QVERIFY(compositorPositionMatchesTarget(QRect(100, 696, 2400, 400), target));
+}
+
+void
+PositionerGeometryTest::compositorUsableGeometryRequiresPositiveSize()
+{
+    QVERIFY(!isUsableCompositorGeometry(QRect()));
+    QVERIFY(!isUsableCompositorGeometry(QRect(0, 0, 0, 0)));
+    QVERIFY(!isUsableCompositorGeometry(QRect(10, 10, 0, 50)));
+    QVERIFY(!isUsableCompositorGeometry(QRect(10, 10, 50, 0)));
+    QVERIFY(!isUsableCompositorGeometry(QRect(10, 10, -5, 50)));
+    QVERIFY(isUsableCompositorGeometry(QRect(10, 10, 50, 40)));
+}
+
+void
+PositionerGeometryTest::positionNudgeStepsAreDistinctAndSettleOnTarget()
+{
+    const QList<QPoint> targets{ QPoint(0, 696), QPoint(1271, 1494), QPoint(-1920, 400), QPoint(3, -450) };
+    for (const QPoint &target : targets) {
+        const QPoint stepOne = positionNudgeStepOne(target);
+        const QPoint stepTwo = positionNudgeStepTwo(target);
+        QVERIFY(stepOne != target);
+        QVERIFY(stepOne != stepTwo);
+        QCOMPARE(stepOne, target + QPoint(1, 0));
+        QCOMPARE(stepTwo, target);
+    }
+}
+
+void
+PositionerGeometryTest::positionCorrectionAttemptBudgetCapsAtFive()
+{
+    QCOMPARE(MaxPositionCorrectionAttempts, 5);
+    for (int attempts = 0; attempts < MaxPositionCorrectionAttempts; ++attempts) {
+        QVERIFY(!positionCorrectionAttemptsExhausted(attempts));
+    }
+    QVERIFY(positionCorrectionAttemptsExhausted(MaxPositionCorrectionAttempts));
+    QVERIFY(positionCorrectionAttemptsExhausted(MaxPositionCorrectionAttempts + 1));
 }
 
 QTEST_APPLESS_MAIN(PositionerGeometryTest)
