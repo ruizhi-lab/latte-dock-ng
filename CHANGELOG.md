@@ -1,15 +1,12 @@
-## [Unreleased]
+## [v1.6.5]
 
 ### Fixed
 
-- Retry task audio stream matching during startup until the Plasma volume
-  context reaches Ready, with a bounded retry window and daemon reconnect only
-  while the context is not Ready.
-
-- Harden task audio stream matching and monitoring: resolve stream parent PIDs
-  from `/proc` instead of the compatibility `Backend.parentPid()` stub that
-  returns `-1`, and read the `PulseObject` model role explicitly so Plasma QML
-  type names cannot shadow it and leave volume monitors unattached.
+- Restore volume badges on task icons by resolving audio stream parent processes
+  from `/proc` and attaching volume monitors to the actual stream role object.
+- Retry stream model matching on a bounded startup window until the Plasma
+  volume context is ready, preventing missing audio badges after session login
+  without reconnecting healthy audio streams.
 
 ## [v1.6.4]
 
