@@ -244,7 +244,7 @@ Item {
 
     property bool isScheduledForDestruction: (fastLayoutManager && applet && fastLayoutManager.appletsInScheduledDestruction.indexOf(applet.id)>=0)
     property bool isSortDragging: appletSortDragHandler.active || editModeDragArea.dragging
-    readonly property bool canSortApplet: root.blueprintEditing
+    readonly property bool canSortApplet: (root.editMode || appletItem.externalAppletDrawsAboveTasks)
                                           && !indexerIsSupported && !isInternalViewSplitter && !plasmoid.immutable
 
     onCanSortAppletChanged: {
@@ -708,12 +708,49 @@ Item {
 
     /// BEGIN functions
     function isSortCandidate(item) {
-        return item && item !== appletItem
-                    && !item.isParabolicEdgeSpacer
+        if (!item || item === appletItem) {
+            return false;
+        }
+
+        // In edit mode, all visible applets (except splitters and spacers) are sort candidates.
+        if (root.editMode) {
+            return !item.isParabolicEdgeSpacer
                     && !item.isPlaceHolder
                     && !item.isScheduledForDestruction
                     && !item.isHidden
                     && !item.isInternalViewSplitter;
+        }
+
+        return item.externalAppletDrawsAboveTasks
+                && !item.isParabolicEdgeSpacer
+                && !item.isPlaceHolder
+                && !item.isScheduledForDestruction
+                && !item.isHidden
+                && !item.isInternalViewSplitter;
+    }
+
+    function isSortBoundaryItem(item) {
+        if (!item || item === appletItem) {
+            return false;
+        }
+
+        var isBoundary = item.pluginName === "org.kde.latte.plasmoid" || item.indexerIsSupported;
+
+        // In edit mode, treat all non-hidden items as potential boundaries for side-layout placement.
+        if (root.editMode) {
+            return !item.isParabolicEdgeSpacer
+                    && !item.isPlaceHolder
+                    && !item.isScheduledForDestruction
+                    && !item.isHidden
+                    && !item.isInternalViewSplitter;
+        }
+
+        return isBoundary
+                && !item.isParabolicEdgeSpacer
+                && !item.isPlaceHolder
+                && !item.isScheduledForDestruction
+                && !item.isHidden
+                && !item.isInternalViewSplitter;
     }
 
     function normalizeTrackedAppId(rawId) {
@@ -986,7 +1023,7 @@ Item {
         for (var i = 0; i < children.length; ++i) {
             var child = children[i];
 
-            if (!isSortCandidate(child)) {
+            if (!isSortBoundaryItem(child)) {
                 continue;
             }
 
@@ -1566,9 +1603,12 @@ Item {
     MouseArea {
         id: editModeDragArea
         anchors.fill: parent
+        // Sit above inner applet MouseAreas so the fallback owns press and drag
+        // (and shields clicks) when the settings window holds pointer focus.
+        z: 2000
         // Only activate when DragHandler is NOT active — avoids double-processing
         // which would feed updateSortDrag from two independent paths.
-        enabled: appletItem.canSortApplet
+        enabled: appletItem.root.editMode && appletItem.canSortApplet
                  && !appletItem.isSeparator
                  && !appletItem.isSpacer
                  && !appletSortDragHandler.active
@@ -1627,6 +1667,12 @@ Item {
 
         onCanceled: {
             if (dragging) {
+                appletItem.cancelSortDrag();
+            }
+        }
+
+        onEnabledChanged: {
+            if (!enabled && dragging) {
                 appletItem.cancelSortDrag();
             }
         }

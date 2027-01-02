@@ -75,7 +75,10 @@ Settings windows under [app/view/settings](../app/view/settings) pass `latteView
 `plasmoid`, `viewConfig` and application services to QML roots as nullable root
 properties (not context properties). See [subconfigview.h](../app/view/settings/subconfigview.h)
 for publication and dock-switch rules; a new input needs declaration in all three
-roots. Derived geometry, hover state and cached metadata need explicit invalidation;
+roots. `SubConfigView` instances keep private QML engines (settings palette and
+context stay isolated from the panel) and set non-persistent scene graph/graphics
+resources so hiding releases GPU render contexts without unloading QML root state.
+Derived geometry, hover state and cached metadata need explicit invalidation;
 never create a second authority to work around an unexplained sync failure.
 
 ## Compatibility and evolution

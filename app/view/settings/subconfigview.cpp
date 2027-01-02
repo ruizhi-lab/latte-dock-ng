@@ -60,6 +60,12 @@ SubConfigView::SubConfigView(Latte::View *view, const QString &title, const bool
       m_isNormalWindow(isNormalWindow),
       m_panelSurfaceRole(panelSurface)
 {
+    // Settings windows stay alive hidden for reuse: free the GPU scene graph
+    // and render context on hide while keeping the private engine, QML item
+    // tree and inputs (keeps settings palette and context isolated).
+    setPersistentSceneGraph(false);
+    setPersistentGraphics(false);
+
     m_corona = qobject_cast<Latte::Corona *>(view->containment()->corona());
 
     setupWaylandIntegration();

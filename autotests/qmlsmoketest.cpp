@@ -84,7 +84,8 @@ private Q_SLOTS:
     void containmentWheelScrollsTaskViewport();
     void widgetScrollWorksOutsideEditMode();
     void editModeBlockerLeavesRightClicksToContextMenu();
-    void appletSortRequiresPencil();
+    void editModeGuardRoutesSortableWidgetDrag();
+    void appletSortInNormalAndEditModes();
     void blueprintRulerHandlesWheelAndPencil();
     void activeTaskScrollsIntoView();
     void edgeHoverScrollsWithStationaryPointer_data();
@@ -1410,7 +1411,132 @@ Item {
     QCOMPARE(object->property("menuPresses").toInt(), 3);
 }
 
-void QmlSmokeTest::appletSortRequiresPencil()
+void QmlSmokeTest::editModeGuardRoutesSortableWidgetDrag()
+{
+    QFile containment(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/main.qml"));
+    QVERIFY(containment.open(QFile::ReadOnly));
+    const QString source = QString::fromUtf8(containment.readAll());
+    const int blockerStart = source.indexOf(QStringLiteral("    // In edit mode, block"));
+    const int blockerEnd = source.indexOf(QStringLiteral("    Colorizer.Manager {"), blockerStart);
+    QVERIFY(blockerStart >= 0 && blockerEnd > blockerStart);
+
+    QQuickView view;
+    QQmlComponent component(view.engine());
+    const QByteArray harness = QByteArrayLiteral(R"(
+import QtQuick
+Item {
+    id: root
+    width: 360; height: 100
+    property bool editMode: true
+    property bool blueprintEditing: false
+    property bool scrollAppletsEnabled: false
+    property int menuPresses: 0
+    property int sortAreaPresses: 0
+    property int sortAreaMoves: 0
+    property int contentClicks: 0
+    property int taskPresses: 0
+
+    Item {
+        id: layoutsContainer
+        width: 360; height: 100
+        readonly property alias startLayout: _startLayout
+        readonly property alias mainLayout: _mainLayout
+        readonly property alias endLayout: _endLayout
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+            onPressed: (mouse) => { root.menuPresses++; }
+        }
+
+        Item {
+            id: _startLayout
+            x: 0; width: 120; height: 100
+            Item {
+                id: sortableWidget
+                x: 0; y: 0; width: 100; height: 100
+                readonly property bool canSortApplet: root.editMode
+                readonly property bool isSeparator: false
+                readonly property bool isSpacer: false
+                readonly property bool isHidden: false
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: root.contentClicks++
+                }
+                MouseArea {
+                    id: standInSortArea
+                    anchors.fill: parent
+                    z: 2000
+                    enabled: root.editMode
+                    onPressed: (mouse) => { root.sortAreaPresses++; }
+                    onPositionChanged: (mouse) => { if (pressed) root.sortAreaMoves++; }
+                }
+            }
+        }
+        Item {
+            id: _mainLayout
+            x: 120; width: 120; height: 100
+            Item {
+                id: taskTarget
+                x: 20; y: 0; width: 80; height: 100
+                readonly property bool indexerIsSupported: true
+                readonly property bool isHidden: false
+                MouseArea {
+                    anchors.fill: parent
+                    onPressed: (mouse) => { root.taskPresses++; }
+                }
+            }
+        }
+        Item { id: _endLayout; x: 240; width: 120; height: 100 }
+    }
+)") + source.mid(blockerStart, blockerEnd - blockerStart).toUtf8() + QByteArrayLiteral("\n}");
+
+    const QUrl url(QStringLiteral("qrc:/edit-guard-sort-routing-test.qml"));
+    component.setData(harness, url);
+    QObject *object = component.create();
+    QVERIFY2(object, qPrintable(component.errorString()));
+    view.setContent(url, &component, object);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+    // Edit mode, left click on sortable widget: drag area shields content click.
+    QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, QPoint(50, 50));
+    QCOMPARE(object->property("sortAreaPresses").toInt(), 1);
+    QCOMPARE(object->property("contentClicks").toInt(), 0);
+    QCOMPARE(object->property("menuPresses").toInt(), 0);
+
+    // Edit mode, drag on sortable widget reaches its drag MouseArea.
+    QTest::mousePress(&view, Qt::LeftButton, Qt::NoModifier, QPoint(40, 50));
+    for (int step = 1; step <= 4; ++step) {
+        QTest::mouseMove(&view, QPoint(40 + step * 10, 50));
+        QTest::qWait(20);
+    }
+    QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, QPoint(80, 50));
+    QCOMPARE(object->property("sortAreaPresses").toInt(), 2);
+    QVERIFY(object->property("sortAreaMoves").toInt() > 0);
+    QCOMPARE(object->property("contentClicks").toInt(), 0);
+
+    // Right click on sortable widget still reaches context menu layer.
+    QTest::mouseClick(&view, Qt::RightButton, Qt::NoModifier, QPoint(50, 50));
+    QCOMPARE(object->property("menuPresses").toInt(), 1);
+
+    // Tasks area press passes through to internal task MouseArea.
+    QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, QPoint(180, 50));
+    QCOMPARE(object->property("taskPresses").toInt(), 1);
+
+    // Non-sortable gap press is still blocked by editInputGuard.
+    QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, QPoint(110, 50));
+    QCOMPARE(object->property("contentClicks").toInt(), 0);
+    QCOMPARE(object->property("taskPresses").toInt(), 1);
+    QCOMPARE(object->property("menuPresses").toInt(), 1);
+
+    // Leaving edit mode restores normal widget click and disables routing.
+    QVERIFY(object->setProperty("editMode", false));
+    QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, QPoint(50, 50));
+    QCOMPARE(object->property("contentClicks").toInt(), 1);
+}
+
+void QmlSmokeTest::appletSortInNormalAndEditModes()
 {
     QFile file(QStringLiteral(LATTE_SOURCE_DIR "/containment/package/contents/ui/applet/AppletItem.qml"));
     QVERIFY(file.open(QFile::ReadOnly | QIODevice::Text));
@@ -1430,12 +1556,14 @@ Item {
     id: root
     width: 240
     height: 100
-    property bool editMode: true
+    property bool editMode: false
     property bool blueprintEditing: false
     property bool tasksWidget: false
+    property bool externalWidget: true
     property int previews: 0
     property int commits: 0
     property int cancellations: 0
+    property int contentClicks: 0
     readonly property QtObject myView: QtObject { readonly property bool isShownFully: true }
 
     QtObject { id: plasmoid; readonly property bool immutable: false }
@@ -1449,9 +1577,16 @@ Item {
         readonly property bool isInternalViewSplitter: false
         readonly property bool isSeparator: false
         readonly property bool isSpacer: false
+        readonly property bool externalAppletDrawsAboveTasks: appletRoot.externalWidget && !isSeparator && !isSpacer
         property bool sortDragMoved: false
         property Item tooltipVisualParent: null
         readonly property QtObject thinTooltip: QtObject { function hide(item) {} }
+
+        MouseArea {
+            anchors.fill: parent
+            z: 0
+            onClicked: ++root.contentClicks
+        }
 
         function resetSortDragHistory() {}
         function updateSortDrag(x, y) {
@@ -1477,7 +1612,7 @@ Item {
         + source.mid(handlersStart, handlersEnd - handlersStart).toUtf8()
         + QByteArrayLiteral("\n    }\n}\n");
 
-    const QUrl url(QStringLiteral("qrc:/pencil-applet-sort-test.qml"));
+    const QUrl url(QStringLiteral("qrc:/normal-applet-sort-test.qml"));
     component.setData(harness, url);
     QObject *object = component.create();
     QVERIFY2(object, qPrintable(component.errorString()));
@@ -1494,28 +1629,50 @@ Item {
         QTest::mouseMove(&view, to, 20);
     };
 
-    startDrag();
-    QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, to);
+    // Normal mode, plain click on external widget reaches its content (no overlay shield).
+    QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, from);
+    QCOMPARE(object->property("contentClicks").toInt(), 1);
     QCOMPARE(object->property("previews").toInt(), 0);
     QCOMPARE(object->property("commits").toInt(), 0);
 
-    QVERIFY(object->setProperty("blueprintEditing", true));
+    // Normal mode, deliberate drag on external widget sorts it without edit mode.
     startDrag();
     QTRY_VERIFY(object->property("previews").toInt() > 0);
-    QVERIFY(object->setProperty("blueprintEditing", false));
-    QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, to);
-    QCOMPARE(object->property("cancellations").toInt(), 1);
-    QCOMPARE(object->property("commits").toInt(), 0);
-
-    QVERIFY(object->setProperty("blueprintEditing", true));
-    const int before = object->property("previews").toInt();
-    startDrag();
-    QTRY_VERIFY(object->property("previews").toInt() > before);
     QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, to);
     QTRY_COMPARE(object->property("commits").toInt(), 1);
 
+    // Non-external internal item cannot sort in normal mode.
+    QVERIFY(object->setProperty("externalWidget", false));
+    const int previewsBeforeInternal = object->property("previews").toInt();
+    startDrag();
+    QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, to);
+    QCOMPARE(object->property("previews").toInt(), previewsBeforeInternal);
+    QVERIFY(object->setProperty("externalWidget", true));
+
+    // Edit mode sorts widgets directly even with the pencil toggled off.
+    QVERIFY(object->setProperty("editMode", true));
+    const int previewsBeforeEdit = object->property("previews").toInt();
+    startDrag();
+    QTRY_VERIFY(object->property("previews").toInt() > previewsBeforeEdit);
+    QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, to);
+    QTRY_COMPARE(object->property("commits").toInt(), 2);
+
+    // Leaving edit mode mid-drag cancels the edit-mode preview without committing.
+    const int previewsBeforeCancel = object->property("previews").toInt();
+    startDrag();
+    QTRY_VERIFY(object->property("previews").toInt() > previewsBeforeCancel);
+    QVERIFY(object->setProperty("editMode", false));
+    QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, to);
+    QCOMPARE(object->property("cancellations").toInt(), 1);
+    QCOMPARE(object->property("commits").toInt(), 2);
+
+    // Tasks plasmoid keeps ownership of internal task sorting in both modes.
     QVERIFY(object->setProperty("tasksWidget", true));
     const int beforeTasks = object->property("previews").toInt();
+    startDrag();
+    QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, to);
+    QCOMPARE(object->property("previews").toInt(), beforeTasks);
+    QVERIFY(object->setProperty("editMode", true));
     startDrag();
     QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, to);
     QCOMPARE(object->property("previews").toInt(), beforeTasks);

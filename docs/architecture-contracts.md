@@ -57,10 +57,16 @@
     uses native blur plus the same QML acrylic and hairline border. Forced solid or
     transparent background disables the plugin path.
 
-- **Blueprint editor** — the pencil gates widget reordering and Dock/Panel handles;
-  turning it off cancels pending reorder. Layout previews drag changes and saves
-  on drop. Widget Explorer insertion and task sorting stay separate. Ruler arrows
-  and wheel input share one bounded length operation.
+- **Blueprint editor** — external widget drag-to-reorder works in normal mode
+  via the thresholded passive `DragHandler` (clicks and hover stay with the
+  widget; `editModeDragArea` stays disabled outside Edit mode) and in Edit
+  mode without requiring the pencil (the Tasks plasmoid keeps internal task
+  sorting). Normal-mode sorting uses external widgets as candidates and the
+  Tasks/Latte plasmoid boundary as drop reference. Leaving Edit mode cancels
+  pending edit-mode reorder. The pencil gates widget action popups and Dock/Panel
+  boundary handles. Layout previews drag changes and saves on drop. Widget
+  Explorer insertion and task sorting stay separate. Ruler arrows and wheel
+  input share one bounded length operation.
 
 - **Blue edit canvas (`CanvasConfigView`)** — must use non-panel plasma surface
   (`SubConfigView` `panelSurface=false`, `Role::ToolTip`, keep-above,

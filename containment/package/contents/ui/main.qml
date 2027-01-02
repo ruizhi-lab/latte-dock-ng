@@ -533,6 +533,17 @@ ContainmentItem {
             layouter.updateSizeForAppletsInFill();
         }
 
+        // Cancel any in-progress edit-mode sort-drag when leaving edit mode.
+        if (!editMode) {
+            for (const layout of [layoutsContainer.startLayout, layoutsContainer.mainLayout, layoutsContainer.endLayout]) {
+                for (const child of layout.children) {
+                    if (child && child.isSortDragging) {
+                        child.cancelSortDrag();
+                    }
+                }
+            }
+        }
+
         //! This is used in case the dndspacer has been left behind
         //! e.g. the user drops a folder and a context menu is appearing
         //! but the user decides to not make a choice for the applet type
@@ -1774,13 +1785,13 @@ ContainmentItem {
     }
 
     // In edit mode, block mouse interactions on external applets so only
-    // drag-to-reorder works: their left clicks, press-and-hold and wheel end
-    // here. Applet sort-drag still works because the press also reaches the
-    // AppletItem DragHandler as a passive grab, and the handler takes the grab
-    // over past its drag threshold, so this area must never keep the grab.
-    // Events over the tasks plasmoid area are passed through so internal task
-    // drag (MouseArea-based) continues to function; TaskMouseArea.qml applies
-    // the task-side edit-mode guards.
+    // drag-to-reorder works: left clicks on non-sortable areas end here. Over
+    // sortable widgets the press passes down to AppletItem's top-level
+    // editModeDragArea MouseArea, which both shields clicks and drives drag
+    // sorting directly (DragHandler passive grab is unreliable while the
+    // settings window holds pointer focus on Wayland). Events over the tasks
+    // plasmoid area are passed through so internal task drag (MouseArea-based)
+    // continues to function; TaskMouseArea.qml applies task-side edit guards.
     //
     // The right button is deliberately not accepted. Right-clicks belong to
     // LatteApp.ContextMenuLayer beneath the applets (LayoutsContainer.qml), and
@@ -1799,11 +1810,11 @@ ContainmentItem {
         acceptedButtons: Qt.AllButtons & ~Qt.RightButton
 
         function eventIsOverTasksPlasmoid(x, y) {
-            var layouts = [layoutsContainer.startLayout, layoutsContainer.mainLayout, layoutsContainer.endLayout];
-            for (var li = 0; li < layouts.length; ++li) {
-                var children = layouts[li].children;
-                for (var i = 0; i < children.length; ++i) {
-                    var child = children[i];
+            const layouts = [layoutsContainer.startLayout, layoutsContainer.mainLayout, layoutsContainer.endLayout];
+            for (let li = 0; li < layouts.length; ++li) {
+                const children = layouts[li].children;
+                for (let i = 0; i < children.length; ++i) {
+                    const child = children[i];
                     if (child && child.indexerIsSupported && !child.isHidden) {
                         var local = mapToItem(child, x, y);
                         if (local.x >= 0 && local.x <= child.width
@@ -1816,7 +1827,30 @@ ContainmentItem {
             return false;
         }
 
-        onPressed: (mouse) => { mouse.accepted = root.editMode && !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
+        function canSortWidgetAt(x, y) {
+            if (!root.editMode) {
+                return false;
+            }
+            const layouts = [layoutsContainer.startLayout, layoutsContainer.mainLayout, layoutsContainer.endLayout];
+            for (let li = 0; li < layouts.length; ++li) {
+                const children = layouts[li].children;
+                for (let i = 0; i < children.length; ++i) {
+                    const child = children[i];
+                    if (child && child.canSortApplet === true
+                            && child.isSeparator === false && child.isSpacer === false
+                            && !child.isHidden) {
+                        const local = mapToItem(child, x, y);
+                        if (local.x >= 0 && local.x <= child.width
+                                && local.y >= 0 && local.y <= child.height) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        onPressed: (mouse) => { mouse.accepted = root.editMode && !eventIsOverTasksPlasmoid(mouse.x, mouse.y) && !canSortWidgetAt(mouse.x, mouse.y); }
         onReleased: (mouse) => { mouse.accepted = root.editMode && !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
         onClicked: (mouse) => { mouse.accepted = root.editMode && !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }
         onDoubleClicked: (mouse) => { mouse.accepted = root.editMode && !eventIsOverTasksPlasmoid(mouse.x, mouse.y); }

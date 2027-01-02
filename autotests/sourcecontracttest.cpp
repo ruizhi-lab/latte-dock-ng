@@ -213,6 +213,7 @@ private Q_SLOTS:
     void themeChangeRefreshesFrameSvgWithoutConfigToggle();
     void singleModeLayoutSwitchDebouncesPendingReloads();
     void helperSubWindowsUsePlainQWindowBackingStore();
+    void settingsViewsKeepPrivateEngineAndReleaseSceneGraphOnHide();
     void previewCaptureHasBoundedRetryAndIconFallback();
     void launchersRestoreContractMovedToQmlSmokeTest();
     void activitiesDelegatePaintSkipsUnknownActivityIds();
@@ -1513,6 +1514,17 @@ void SourceContractTest::helperSubWindowsUsePlainQWindowBackingStore()
         QVERIFY(!src.contains(QStringLiteral("setColor(")));
         QVERIFY(!src.contains(QStringLiteral("setSource(")));
     }
+}
+
+void SourceContractTest::settingsViewsKeepPrivateEngineAndReleaseSceneGraphOnHide()
+{
+    QFile cppFile(QStringLiteral(LATTE_SOURCE_DIR "/app/view/settings/subconfigview.cpp"));
+    QVERIFY(cppFile.open(QFile::ReadOnly));
+    const QString cpp = withoutComments(QString::fromUtf8(cppFile.readAll()));
+    QVERIFY(cpp.contains(QStringLiteral(": QQuickView(nullptr)")));
+    QVERIFY(!cpp.contains(QStringLiteral("containmentViewEngine")));
+    QVERIFY(cpp.contains(QStringLiteral("setPersistentSceneGraph(false)")));
+    QVERIFY(cpp.contains(QStringLiteral("setPersistentGraphics(false)")));
 }
 
 void SourceContractTest::previewCaptureHasBoundedRetryAndIconFallback()

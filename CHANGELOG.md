@@ -1,3 +1,18 @@
+## [Unreleased]
+
+### Fixed
+
+- Restore rearranging external widgets by dragging them directly in normal
+  mode (after a deliberate drag threshold, so clicks still activate widgets)
+  or in Edit Dock mode without toggling pencil mode first, including moving
+  widgets past the task launcher area while internal task sorting stays in
+  the Tasks widget (#81).
+- Reduce VRAM and GPU context memory retained after opening and closing dock
+  settings: settings windows release their scene graph and GPU render
+  context on hide while keeping their private QML engine (preserving the
+  light application palette and QML context isolation) and QML root state
+  for fast reopen.
+
 ## [v1.6.3]
 
 ### Fixed
